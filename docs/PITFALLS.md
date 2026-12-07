@@ -23,3 +23,6 @@
   `UnitySetup-Android-Support-for-Editor-<ver>.exe /S /D=<editor root>`), then unpack the SDK/NDK/JDK zips into
   `Editor/Data/PlaybackEngines/AndroidPlayer/`: `OpenJDK/`, `NDK/`, and
   `SDK/{build-tools/34.0.0, platforms/android-3x, platform-tools, tools, cmdline-tools/6.0}`. (2026-12-07)
+- **Never write a knowledge-base folder README with `cat >` without checking it exists first.** On 2026-12-07 the
+  KB's existing `android/README.md` was overwritten this way (the KB is not under git, no backup). It was rebuilt
+  from the guides' headings. Check with `ls` first, and append or edit instead of replacing.
