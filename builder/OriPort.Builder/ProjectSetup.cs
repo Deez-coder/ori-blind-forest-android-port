@@ -35,7 +35,23 @@ public static class ProjectSetup
         SetInputHandling(Path.Combine(projectDir, "ProjectSettings", "ProjectSettings.asset"));
         MoveFrameworkDlls(Path.Combine(assets, "Plugins"), Path.Combine(projectDir, "OriPortRemovedPlugins"));
         InstallOriPort(oriPortAssets, Path.Combine(assets, "OriPort"), link);
+        InstallManifest(Path.Combine(oriPortAssets, "Android", "AndroidManifest.xml"),
+                        Path.Combine(assets, "Plugins", "Android", "AndroidManifest.xml"));
         return 0;
+    }
+
+    // Unity only takes a custom main manifest from Assets/Plugins/Android/.
+    static void InstallManifest(string source, string target)
+    {
+        if (!File.Exists(source)) throw new FileNotFoundException(source);
+        if (File.Exists(target) && File.ReadAllText(target) == File.ReadAllText(source))
+        {
+            Console.WriteLine("already  Assets/Plugins/Android/AndroidManifest.xml");
+            return;
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        File.Copy(source, target, overwrite: true);
+        Console.WriteLine("copied   AndroidManifest.xml -> Assets/Plugins/Android/");
     }
 
     static void AddPackages(string manifestPath)

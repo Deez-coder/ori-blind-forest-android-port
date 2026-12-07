@@ -9,6 +9,7 @@
 // so the touch path can be tested in the editor.
 //
 // Button and axis numbers are the game's XboxControllerInput.Button / .Axis values.
+using System;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -40,14 +41,21 @@ public static class OriPortVirtualPad
     static readonly float[] s_axes = new float[AxisCount];
     static int s_frame = -1;
     static float s_lastGamepadInput = -100f;
+    static bool s_refreshing;
 
-    /// <summary>Called by the Android touch bridge once per frame. Sticks are -1..1, y up.</summary>
+    /// <summary>
+    /// Pulled once per frame, the first time the game reads input (the game reads in FixedUpdate, which runs
+    /// before Update, so pushing from an Update would always be a frame late). Set by OriPortAndroid.
+    /// </summary>
+    public static Action PollTouch;
+
+    /// <summary>Touch state: button bits (game numbers, d-pad 16..19); sticks -1..1, y up.</summary>
     public static void SetTouchState(int buttons, Vector2 leftStick, Vector2 rightStick)
     {
         s_touchButtons = buttons;
         s_touchLeft = Vector2.ClampMagnitude(leftStick, 1f);
         s_touchRight = Vector2.ClampMagnitude(rightStick, 1f);
-        s_frame = -1;   // recombine on next read
+        if (!s_refreshing) s_frame = -1;   // pushed from outside: recombine on next read
     }
 
     public static float GetAxis(int axis)
@@ -76,6 +84,13 @@ public static class OriPortVirtualPad
     {
         if (s_frame == Time.frameCount) return;
         s_frame = Time.frameCount;
+
+        if (PollTouch != null)
+        {
+            s_refreshing = true;
+            try { PollTouch(); }
+            finally { s_refreshing = false; }
+        }
 
         for (int i = 0; i < ButtonCount; i++) s_buttons[i] = (s_touchButtons & (1 << i)) != 0;
         s_axes[LeftStickX] = s_touchLeft.x;

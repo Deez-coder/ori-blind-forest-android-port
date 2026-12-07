@@ -39,6 +39,10 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 - Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder, virtual pad
   for touch + Input System gamepads (D9 to D11). Builder: 18 patch rules, `convert-videos` (videos staged in
   `<private workspace>/extracted/datapack/StreamingAssets`).
+- **Android layer written, compiles with javac** (against android-35 and, for the guards, android-26):
+  `unity/Assets/OriPort/Android/` = kit KitActivity/Ini/TouchControlsView/TouchRenderer/TouchLayoutEditorActivity
+  (package com.oriport.android), Ori TouchLayout, OriLauncherActivity, OriGameActivity, AndroidManifest.xml; C#
+  `OriPortAndroid.cs` (JNI glue). Not yet built into an APK or run on a phone (D12).
 - Builder `setup-project` done (packages, input handling, framework DLLs, OriPort folder; idempotent). Still to do:
   export step (AssetRipper headless), Unity build step, data pack, one `build` command chaining every step.
   Note: the running import's export was prepared by hand before `setup-project` existed; Input System +

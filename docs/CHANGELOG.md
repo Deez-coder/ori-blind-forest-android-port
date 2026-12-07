@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+- Android layer: launcher (kit), game activity with touch overlay (kit), Ori touch layout, JNI glue, manifest;
+  minSdk 26 (guarded the one API-30 helper). Verified: javac against android-35 (0 errors) and android-26 (only
+  guarded calls). setup-project also installs the manifest.
+
 - Builder `setup-project` + builder README. Verified on a scratch project (two runs, second is a no-op).
 
 - Input: OriPortVirtualPad (touch state + Input System gamepads) injected at XboxControllerInput; XInput skipped

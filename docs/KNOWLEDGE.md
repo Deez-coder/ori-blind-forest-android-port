@@ -203,3 +203,9 @@ about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. 
 - Builder rules (5): `OriPortVirtualPad` answers first in GetAxis/GetButton (Exclusive on Android); XInput
   polling/vibration skipped on Android, rumble → Input System gamepad. Needs `com.unity.inputsystem` 1.7.0 and
   `activeInputHandler: 2` (Both) — compiles with 0 errors (code-only project).
+
+### Frame timing consequence (from playerData.txt, not yet measured in-engine `?`)
+`Time.fixedDeltaTime = Time.maximumDeltaTime = 1/60 s`. Unity never advances game time by more than
+maximumDeltaTime per frame, so below 60 fps **the game runs slower than real time** instead of skipping steps. On
+phones the frame rate must hold 60; graphics options trade quality/resolution, and a 30 fps cap would mean
+half-speed play. To confirm in the editor (force a slow frame, measure Time.time vs real time).

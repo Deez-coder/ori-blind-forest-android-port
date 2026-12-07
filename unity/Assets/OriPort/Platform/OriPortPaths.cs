@@ -16,6 +16,15 @@ public static class OriPortPaths
         set => s_dataRoot = string.IsNullOrEmpty(value) ? null : value;
     }
 
+    static string s_configDir;
+
+    /// <summary>The launcher's settings folder (graphics.ini, controls.ini); null when running from the project.</summary>
+    public static string ConfigDir
+    {
+        get => s_configDir;
+        set => s_configDir = string.IsNullOrEmpty(value) ? null : value;
+    }
+
     /// <summary>Folder holding the converted videos (.mp4) and other streamed files.</summary>
     public static string StreamingAssets =>
         s_dataRoot != null ? Path.Combine(s_dataRoot, "StreamingAssets") : Application.streamingAssetsPath;

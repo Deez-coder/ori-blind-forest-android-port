@@ -109,3 +109,17 @@ covers gameplay and menus, and the game's own bindings stay as they are. `OriPor
 touch-controls state (from the Android overlay) and Input System gamepads (Unity's Input System normalises Android
 controller layouts, while the game's legacy path assumes Windows axis numbers). Exclusive on Android, merged on PC
 for testing. Input handling is "Both" so the game's keyboard/legacy code still compiles and runs.
+
+## D12: Android app = kit launcher + UnityPlayerActivity subclass in ":game"; minSdk 26, target 35 (2026-12-07)
+
+- `OriLauncherActivity` (KitActivity) is the only entry point (launcher requirement); Play is locked until a data
+  pack with `oriport-datapack.json` is in `<external files>/data/`. `OriGameActivity` extends `UnityPlayerActivity`,
+  runs in `:game`, overlays the kit's `TouchControlsView`, and leaves the touch state in static fields read by
+  `OriPortAndroid.cs` (cached JNI field IDs, no allocations, pulled at the first input read of each frame).
+- Touch layout: the kit's bit order is kept (its touch rules depend on it); face buttons moved to Xbox positions
+  (A bottom, B right, X left, Y top) with their own letters, since Ori's prompts are Xbox ones; SHAKE, R3 and PLUS
+  hidden (`TouchLayout.HIDDEN`); the house button pulses Start (pause menu). One mapping table in OriGameActivity.
+- **minSdk 26 (Android 8.0)** instead of the kits' 30: compiling against android-26 showed only one helper
+  (`TouchLayoutEditorActivity.fullScreen`) needs newer APIs; it now has a guard plus the immersive-sticky fallback.
+  Reaches more low-end phones. **targetSdk 35** (needed for `setFrameRateBoostOnTouchEnabled`).
+- No FPS-cap option: see the `maximumDeltaTime` note in KNOWLEDGE (the game would slow down, not skip).
