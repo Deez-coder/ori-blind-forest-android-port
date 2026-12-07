@@ -17,3 +17,9 @@
 - **The Unity editor installer always asks for admin rights**, even with the CLI's `--no-elevate` and `-d <user
   folder>`. A UAC prompt with nobody to answer times out (`ELEVATION_CANCELLED`). Run the install while someone can
   approve it; the downloads are cached for `--resume`. (2026-12-07)
+- **Unity CLI 1.3.0 went silent** (no output, exit 0, nothing installed) after an install that failed on UAC; even
+  `--dry-run` printed nothing. What worked: run the cached installers in `%APPDATA%/UnityHub/downloads/portable-*`
+  directly and elevated (`UnitySetup64-<ver>.exe /S /D=<editor root>`, then
+  `UnitySetup-Android-Support-for-Editor-<ver>.exe /S /D=<editor root>`), then unpack the SDK/NDK/JDK zips into
+  `Editor/Data/PlaybackEngines/AndroidPlayer/`: `OpenJDK/`, `NDK/`, and
+  `SDK/{build-tools/34.0.0, platforms/android-3x, platform-tools, tools, cmdline-tools/6.0}`. (2026-12-07)

@@ -22,10 +22,9 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## In progress
 
-- **Unity 2022.3.62f3 install: blocked on a Windows UAC prompt.** The downloads finished (cached by the Unity CLI),
-  but the editor installer always asks for administrator rights, even with `--no-elevate -d <user folder>`.
-  Nobody was there to approve it, so it timed out. The user reruns it with UAC approval (command in
-  `guides/setup.md`).
+- **Unity 2022.3.62f3 + Android installed** (2026-12-07) in `C:\Program Files\Unity\Hub\Editor\2022.3.62f3`: SDK
+  platforms 34/35/36, build-tools 34.0.0, NDK r23b (23.1.7779620), OpenJDK 11.0.14.1. Batch mode starts with the
+  user's Personal licence (checked with `-batchmode -createProject`).
 - Compatibility layer, started: stand-ins for every removed component type found in scenes/prefabs (legacy
   particles, WorldParticleCollider, GUIText, GUITexture) in `unity/Assets/OriPort/Compat/`, plus the builder step
   `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files). Not yet compiled
@@ -33,8 +32,7 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## Next checks, in order
 
-1. Finish installing Unity 2022.3.62f3 + Android (`unity install 2022.3.62f3 -m android --cm --accept-eula`).
-2. **Milestone 0, PC smoke test:** open the exported project in 2022.3 with the compat shims, play the first
+1. **Milestone 0, PC smoke test:** open the exported project in 2022.3 with the compat shims, play the first
    scene in the editor on Windows. This proves the code + asset upgrade before any Android work.
 3. **Milestone 1, one scene on a phone:** Android build (IL2CPP arm64, Vulkan + GLES 3), placeholder shaders,
    touch controls bridge. Measure frame time on a low-end phone.
@@ -52,4 +50,4 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## Blockers
 
-- Unity editor install needs the user to approve the UAC prompt.
+None.

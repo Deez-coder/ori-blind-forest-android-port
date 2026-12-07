@@ -13,4 +13,5 @@
    ```
 
    Expected: a UAC prompt appears; approve it; the install finishes with all 11 items installed.
+   If the CLI fails or prints nothing, use the fallback in `PITFALLS.md` (cached installers + zips).
 6. Build the builder: `dotnet build -c Release builder/OriPort.Builder`.
