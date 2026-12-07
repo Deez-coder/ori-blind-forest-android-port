@@ -1,0 +1,84 @@
+# Knowledge: Ori and the Blind Forest: Definitive Edition (Steam, Windows)
+
+Confirmed facts about this target. Every fact names the build it applies to and how it was confirmed.
+Unconfirmed items carry `?`. General Unity/Android facts live in the shared knowledge base
+(`<shared knowledge base>`), linked at the bottom.
+
+## Build pinned
+
+| File | SHA-256 |
+| --- | --- |
+| `oriDE.exe` | `37b444a1406f9ae8ced538959c62ef5c624148a3c1f8403a392c2971fdf87972` |
+| `oriDE_Data/Managed/Assembly-CSharp.dll` | `18e70a4c96f093b6dc0ece83ad2842fd45a130196f17a13008d202e7b69c1d88` |
+| `oriDE_Data/Managed/Assembly-CSharp-firstpass.dll` | `e817ad34c43b16695d7877c78cd01c54ebab1735b632ba5b886648ef1df06db5` |
+| `oriDE_Data/Managed/UnityEngine.dll` | `f98945f391961d1d86d7e891834137e584db7678270f68365195a9d48aec4b47` |
+| `oriDE_Data/globalgamemanagers` | `2820d447129b0a18b90d50aca6a2186dc42439c41a465db0a2d13605bdf6925a` |
+
+`svnRevision.txt` = 45939, `playerData.txt` "Build Number = 5963". Everything below refers to this build
+unless stated otherwise.
+
+## Engine and runtime (confirmed 2026-12-07, file listing + exe version info)
+
+- Unity **5.3.2** (`oriDE.exe` FileVersion 5.3.2.9582331), **Mono** scripting backend (`Managed/` + `Mono/`, no
+  `GameAssembly.dll`).
+- Built for D3D11 (`PlayerSettings.useDirect3D11= True` in `playerData.txt`). vSync 1, fixedDeltaTime and
+  maximumDeltaTime both 1/60 s, so the game is built around a fixed 60 Hz step.
+- Data: `oriDE_Data/` is about 11 GB: 303 `level*` scene files, `sharedassets*`, `resources.assets` (+ 286 MB
+  `.resS`), `resources.resource` (40 MB, likely audio `?`).
+- Cutscenes and trailers: `StreamingAssets/*.avi`, played through AVPro Windows Media (native, Windows only).
+- Native plugins: `AVProWindowsMedia.dll`, `XInputInterface.dll`. Steam: `steam_api.dll`, `SteamworksNative.dll`,
+  `SteamworksManaged.dll`.
+- Other managed libraries: `J2i.Net.XInputWrapper`, `LibTessDotNet`, `LostPolygon.SpriteSharp.Clipper`,
+  `UnityEngine.UI`, `UnityEngine.Networking`.
+
+## Game code (confirmed by decompiling with ilspycmd 9.1.0.7988)
+
+- `Assembly-CSharp.dll` → 2,047 `.cs` files, about 145k lines. `Assembly-CSharp-firstpass.dll` → 21 files.
+- No `System.Threading` threads or thread pool use (grep for `new Thread(` and `ThreadPool`: 0 files). The game
+  logic is single threaded.
+- No `BinaryFormatter`, no legacy Unity networking.
+
+### What blocks a modern Unity / Android build (counts are files that use it)
+
+| Feature | Files | Why it matters |
+| --- | --- | --- |
+| Legacy particles (`ParticleEmitter`, `ParticleAnimator`) | 20 | Removed from Unity in 2018.3. Used by gameplay effects (`PlayerParticlesController`, `UberWaterSplash`, `OneShotEmitter`, ...). |
+| `GUIText` / `GUITexture` | 18 | Removed in 2019.3. Mostly debug displays (`FPSCounter`, `DebugMenuB`), but also `Fader`, `MessageBoxMessageScreen`, `ResampleCameraDrawing`. |
+| `MovieTexture` | 8 | Removed in 2018.2. |
+| AVPro (`DllImport("AVProWindowsMedia")`) | 12 (52 imports) | Windows-only native video. |
+| `user32.dll` / `Kernel32.dll` imports | 3 | Windows window/console calls. |
+| Steamworks | 11 | Achievements, leaderboards, Steam overlay. |
+| XInput | 2 | Controller input. |
+| `Application.LoadLevel*` | 11 (+5 async) | Deprecated, still exists as `SceneManager` wrappers in 2022 `?`. |
+| `WWW` | 3 | Deprecated, removed in 2023 `?`. |
+
+### Shaders
+
+- The game uses a generated **uber shader** system. `Shader.Find` names include 15 `Hidden/UberShader/<32-hex>`
+  shaders (several with an `_FB` fallback twin), plus `Hidden/SeinWaterBlur`, `Hidden/SeinWaterUpdate`,
+  `Hidden/DOFBlur`, `Hidden/SeparableBlur` and built-in particle/GUI shaders. Supporting classes:
+  `UberShaderPrewarmer`, `ShaderWarmMeUp`, `UberAtlas*`, `UberGaussianBlur`, `UberDofTextureGenerator`,
+  `UberGhostTrail`.
+- The build only has D3D shader bytecode (built for D3D11), so every one of these shaders has to be rewritten
+  for GLES 3 / Vulkan.
+- How many uber-shader variants are actually referenced by assets: `?` (counting after the AssetRipper export).
+
+### Saves
+
+- `SaveGameController.GetSaveFilePath(slot, backup)` → `OutputFolder.PlayerDataFolderPath` +
+  `saveFile{slot}.sav` or `saveFile{slot}_bkup{backup}.sav`.
+- `OutputFolder.PlayerDataFolderPath` = `%LOCALAPPDATA%\Ori and the Blind Forest DE` (built by hand from an
+  AppData folder plus `AppData\Local`; the trial uses `Ori and the Blind Forest DE Trial`).
+- Android: redirect to `Application.persistentDataPath`. The format is unchanged, so PC saves should load `?`
+  (to test).
+
+### Platform checks
+
+- Only two `RuntimePlatform` uses: `WindowsPlayer` and `XBOX360`. The code has almost no platform branching to
+  untangle.
+
+## Shared knowledge-base topics used
+
+- `unity/old-unity-to-modern-android.md`
+- `tools/ilspycmd.md`
+- `tools/assetripper-headless.md`

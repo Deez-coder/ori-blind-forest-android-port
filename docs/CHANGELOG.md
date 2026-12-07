@@ -1,0 +1,10 @@
+# Changelog
+
+## 2026-12-07
+
+- Project started. Fingerprinted Ori DE (Unity 5.3.2 Mono), pinned hashes, decompiled the game code into the private
+  workspace, surveyed porting blockers. Verified by: exe version info, file listing, ilspycmd output, grep counts
+  (see `KNOWLEDGE.md`).
+- Chose the architecture (`DECISIONS.md` D1 to D6): managed rebuild on Unity 2022.3 LTS with IL2CPP; shareable
+  as source + builder; data pack imported by the launcher.
+- Added the user's launcher and touch-controls UI kits (`ui-kits/`, GPL-3.0-or-later).

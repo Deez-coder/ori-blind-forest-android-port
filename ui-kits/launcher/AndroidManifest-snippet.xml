@@ -1,0 +1,23 @@
+<!-- The launcher's entry in the app's AndroidManifest.xml (inside <application>). The game activity follows it as in
+     SMO Android Port: a NativeActivity in a process of its own, so leaving the game ends that process and the launcher stays.
+     Rename com.example.launcher to the app's package, and the lib_name to the native library (libNAME.so -> NAME). -->
+<activity
+    android:name="com.example.launcher.ExampleLauncherActivity"
+    android:exported="true"
+    android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+    <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+    </intent-filter>
+</activity>
+
+<activity
+    android:name="com.example.launcher.GameActivity"
+    android:process=":game"
+    android:exported="false"
+    android:launchMode="singleTask"
+    android:screenOrientation="sensorLandscape"
+    android:resizeableActivity="false"
+    android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density">
+    <meta-data android:name="android.app.lib_name" android:value="mygame" />
+</activity>

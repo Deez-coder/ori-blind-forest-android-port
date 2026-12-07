@@ -1,0 +1,18 @@
+# Never commit game content, decompiled code or extracted assets.
+*.assets
+*.resS
+*.resource
+level[0-9]*
+sharedassets*
+Assembly-CSharp*.dll
+*.sav
+*.avi
+decomp/
+extracted/
+# Build output
+Library/
+Temp/
+Build/
+*.apk
+*.aab
+*.obb

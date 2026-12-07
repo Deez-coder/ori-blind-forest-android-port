@@ -1,0 +1,78 @@
+# Decisions
+
+## D1: A managed rebuild, not a matching decomp (2026-12-07)
+
+Ori is Unity 5.3.2 + Mono. All game logic is C# in `Assembly-CSharp.dll`, which ILSpy turns back into readable C#.
+There is no native game code to split, match or statically recompile. N64Recomp-style or splat-style matching
+work does not apply.
+
+**Route:** decompiled C# + AssetRipper project → patched for a modern Unity → built for Android with IL2CPP. IL2CPP
+compiles the C# ahead of time into native arm64 code; that is the "native" part.
+
+Rejected: running the Windows build through Winlator/Box64 + DXVK (not a port, slow on low-end phones). Kept as
+an oracle for comparing behaviour.
+
+## D2: Shareable = our code only, and every player builds from their own copy (2026-12-07)
+
+The user wants to share the port. Decompiled code, extracted assets and original binaries can never be published.
+What we publish:
+
+1. **This repository**: launcher (from the user's launcher UI kit), touch controls (from the touch controls kit),
+   the Android platform layer, rewritten shaders, compatibility shims, patches as diffs, and the builder.
+2. **OriPort Builder** (Windows tool): points at the player's Steam install, checks the hashes in
+   `KNOWLEDGE.md`, decompiles and patches the code, exports the assets, and runs Unity in batch mode. It produces
+   two outputs: a personal **APK** and a **data pack**.
+3. The launcher on the phone **imports the data pack**, and Play stays locked until it is there.
+
+Why the data pack is separate from the APK: about 11 GB of data cannot go inside an APK (a 4 GB zip limit applies
+in practice), and keeping it separate means a launcher or code update doesn't require recopying the data.
+
+Why a PC step at all: the Windows build's assets are Unity 5.3 D3D-only serialized files. Turning them into
+Android data needs the Unity Editor (AssetBundle build, texture compression, shader compilation). This can't be
+done on a phone.
+
+**Alternative kept open (D2b):** a fully shareable APK with no game code, which loads the player's patched
+`Assembly-CSharp.dll` at runtime through **HybridCLR** (an IL interpreter for IL2CPP). It is easier to distribute,
+but the interpreter slows down game logic. We'll revisit once there are frame-time numbers from D2's build on a
+low-end phone.
+
+## D3: Unity 2022.3 LTS, arm64 + armv7, Vulkan with GLES 3 fallback (2026-12-07)
+
+- Unity 5.3's Android player builds 32-bit ARMv7 only. Many recent phones (Pixel 7 and later, newer ARMv9 chips)
+  cannot run 32-bit apps at all.
+- Modern Unity supports arm64 only with IL2CPP (Mono on Android is ARMv7 only); that's from Unity's docs and
+  hasn't been re-checked here `?`.
+- 2022.3 is the last LTS that still has GLES 3.0 and a mature Vulkan backend; GLES 2 is gone, and every GPU since
+  about 2014 has GLES 3. Unity 6 is not needed.
+- armv7 is kept as a second ABI for old 32-bit-only phones; it costs only build time.
+
+## D4: Compatibility shims instead of rewriting gameplay files (2026-12-07)
+
+The removed APIs (`ParticleEmitter`/`ParticleAnimator`, `GUIText`/`GUITexture`, `MovieTexture`, AVPro, user32,
+Steamworks, XInput) are reimplemented as **our own** classes with the same names and members, in a `Compat`
+assembly. The builder rewrites references with a small, reviewable patch set. Patches stay small, and the same
+shims can serve other old Unity ports (they will go into the knowledge base).
+
+- Legacy particles → shim on top of `ParticleSystem`.
+- `GUIText`/`GUITexture` → shim on top of TextMesh / a screen-space quad.
+- AVPro / `MovieTexture` → `VideoPlayer`. The builder transcodes `StreamingAssets/*.avi` to H.264 `.mp4` (ffmpeg).
+- Steamworks → a no-op platform layer (local achievements at most). The builder requires the player's own install
+  files, and nothing in the port defeats any check.
+- XInput → Unity's Input System gamepad + the touch controls.
+
+## D5: Launcher and touch controls from the user's kits; project licence GPL-3.0-or-later (2026-12-07)
+
+Both kits come from the user's SMO Android Port and are GPL-3.0-or-later, so this project uses the same licence.
+
+- The launcher is `KitActivity` (plain Java, no AndroidX), the entry activity. The game runs as a subclass of
+  `UnityPlayerActivity` in its own `:game` process, started only by the launcher ("launcher requirement").
+- Touch controls: `TouchControlsView` sits over Unity's view; its state reaches Unity through a small Java↔C# bridge
+  that is polled once a frame. The layout is rearranged for Ori's actions (jump, Bash, Spirit Flame, Charge Flame,
+  Glide/Grab, map, ability menu), not the Switch layout.
+- Settings: the kits' `Ini` files in `files/config/` (`graphics.ini`, `controls.ini`), read by the Unity side
+  at start; `controls.ini` is reread while the game runs.
+
+## D6: Saves go to `persistentDataPath` (2026-12-07)
+
+`OutputFolder.PlayerDataFolderPath` is patched to `Application.persistentDataPath`. The launcher offers save
+import/export (copying PC `saveFileN.sav` files) once loading a PC save on Android has been tested.
