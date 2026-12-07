@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- OriPortBoot (60 fps target, resolution scale, FPS counter, device log) and OriPortSettings (kit Ini reader).
+  Verified: code-only project compiles.
+
 - Android layer: launcher (kit), game activity with touch overlay (kit), Ori touch layout, JNI glue, manifest;
   minSdk 26 (guarded the one API-30 helper). Verified: javac against android-35 (0 errors) and android-26 (only
   guarded calls). setup-project also installs the manifest.

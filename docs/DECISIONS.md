@@ -123,3 +123,10 @@ for testing. Input handling is "Both" so the game's keyboard/legacy code still c
   (`TouchLayoutEditorActivity.fullScreen`) needs newer APIs; it now has a guard plus the immersive-sticky fallback.
   Reaches more low-end phones. **targetSdk 35** (needed for `setFrameRateBoostOnTouchEnabled`).
 - No FPS-cap option: see the `maximumDeltaTime` note in KNOWLEDGE (the game would slow down, not skip).
+
+## D13: 60 fps target set at boot; resolution scale from the launcher (2026-12-07)
+
+Unity on Android defaults to 30 fps. With Ori's `maximumDeltaTime = 1/60` that would halve the game's speed, so
+`OriPortBoot` (BeforeSceneLoad) sets `Application.targetFrameRate = 60` on every platform. It also applies
+`graphics.ini` (resolution scale 50-100% via `Screen.SetResolution`, FPS counter) and logs device facts.
+Quality presets will hook in with the mobile shaders.
