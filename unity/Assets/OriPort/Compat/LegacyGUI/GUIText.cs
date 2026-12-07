@@ -29,6 +29,10 @@ public class GUIText : MonoBehaviour
     public int fontSize { get => m_FontSize; set { m_FontSize = value; m_Style = null; } }
     public TextAnchor anchor { get => (TextAnchor)m_Anchor; set => m_Anchor = (int)value; }
     public Vector2 pixelOffset { get => m_PixelOffset; set => m_PixelOffset = value; }
+    public FontStyle fontStyle { get => (FontStyle)m_FontStyle; set { m_FontStyle = (int)value; m_Style = null; } }
+    public TextAlignment alignment { get => (TextAlignment)m_Alignment; set { m_Alignment = (int)value; m_Style = null; } }
+    public float lineSpacing { get => m_LineSpacing; set => m_LineSpacing = value; }
+    public bool richText { get => m_RichText; set { m_RichText = value; m_Style = null; } }
 
     void OnGUI()
     {

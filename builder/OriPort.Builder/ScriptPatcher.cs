@@ -1,0 +1,98 @@
+// OriPort Builder. GPL-3.0-or-later.
+//
+// Source fixes for the player's own decompiled game scripts, expressed as rules (file + pattern +
+// replacement) rather than copies or diffs of the game's code. Each rule says why it exists.
+// A rule that no longer matches is reported, so a different game build is noticed instead of being
+// silently half-patched.
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace OriPort.Builder;
+
+public static class ScriptPatcher
+{
+    // Guard: text that is only present once the rule has been applied (for rules whose pattern still
+    // matches afterwards), so running the patcher twice is harmless.
+    sealed record Rule(string File, string Pattern, string Replacement, string Why, int ExpectedMatches = 1,
+                       string? Guard = null);
+
+    static readonly Rule[] Rules =
+    {
+        new("InstantiateAnimator.cs",
+            @"\[SerializePrivateVariables\]",
+            "[SerializeField]",
+            "SerializePrivateVariables was removed from Unity; on a field it meant SerializeField."),
+
+        // Profiler moved from UnityEngine to UnityEngine.Profiling (Unity 5.5).
+        ProfilingUsing("BinaryProfilerLogMaker.cs"),
+        ProfilingUsing("DisplayMemoryData.cs"),
+        ProfilingUsing("MemoryCounter.cs"),
+        ProfilingUsing("SceneFPSTest.cs"),
+        ProfilingUsing("YouCanLeaveYourHatOn.cs"),
+
+        // Application.CaptureScreenshot became ScreenCapture.CaptureScreenshot (Unity 2017.1).
+        Screenshot("BinaryProfilerLogMaker.cs"),
+        Screenshot("SceneFPSTest.cs"),
+        Screenshot("TestReporter.cs"),
+
+        new("IsWebBuildCondition.cs",
+            @"Application\.isWebPlayer",
+            "false",
+            "The web player platform and Application.isWebPlayer were removed; it is never a web build."),
+    };
+
+    static Rule ProfilingUsing(string file) =>
+        new(file, @"^using UnityEngine;\r?$", "using UnityEngine;\nusing UnityEngine.Profiling;",
+            "Profiler moved to the UnityEngine.Profiling namespace.", Guard: "using UnityEngine.Profiling;");
+
+    static Rule Screenshot(string file) =>
+        new(file, @"\bApplication\.CaptureScreenshot\(", "ScreenCapture.CaptureScreenshot(",
+            "Application.CaptureScreenshot moved to ScreenCapture.");
+
+    public static int Run(string scriptsDir, bool dryRun)
+    {
+        if (!Directory.Exists(scriptsDir)) throw new DirectoryNotFoundException(scriptsDir);
+        int failures = 0, applied = 0, already = 0;
+        foreach (var group in Rules.GroupBy(r => r.File))
+        {
+            var path = Directory.EnumerateFiles(scriptsDir, group.Key, SearchOption.AllDirectories).FirstOrDefault();
+            if (path == null)
+            {
+                Console.Error.WriteLine($"MISSING  {group.Key}");
+                failures++;
+                continue;
+            }
+            string text = File.ReadAllText(path);
+            string original = text;
+            foreach (var rule in group)
+            {
+                var re = new Regex(rule.Pattern, RegexOptions.Multiline);
+                int n = re.Matches(text).Count;
+                if (rule.Guard != null && text.Contains(rule.Guard))
+                {
+                    already++;
+                    Console.WriteLine($"already  {rule.File}: {rule.Why}");
+                }
+                else if (n == rule.ExpectedMatches)
+                {
+                    text = re.Replace(text, rule.Replacement);
+                    applied++;
+                    Console.WriteLine($"applied  {rule.File}: {rule.Why}");
+                }
+                else if (n == 0 && text.Contains(rule.Replacement))
+                {
+                    already++;
+                    Console.WriteLine($"already  {rule.File}: {rule.Why}");
+                }
+                else
+                {
+                    failures++;
+                    Console.Error.WriteLine($"NOMATCH  {rule.File}: expected {rule.ExpectedMatches}, found {n} for /{rule.Pattern}/");
+                }
+            }
+            if (text != original && !dryRun) File.WriteAllText(path, text, new UTF8Encoding(false));
+        }
+        Console.WriteLine($"rules applied {applied}, already applied {already}, failed {failures}" + (dryRun ? " (dry run)" : ""));
+        return failures == 0 ? 0 : 1;
+    }
+}

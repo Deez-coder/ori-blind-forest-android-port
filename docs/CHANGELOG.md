@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+- Unity 2022.3.62f3 + Android installed. Game code compiles on it with 0 errors (code-only project); added
+  GUILayer and MovieTexture stand-ins and the builder `patch-scripts` step (10 rules). Verified by: Unity batch
+  compile log and the built Assembly-CSharp.dll.
+
 - AssetRipper export done; measured the uber-shader feature set (1,549 property sets over about 40 modules).
   Verified by: parsing every exported uber shader's Properties block.
 - Installed Unity Hub (by the user) and Unity CLI 1.3.0.

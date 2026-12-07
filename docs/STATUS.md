@@ -27,8 +27,12 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   user's Personal licence (checked with `-batchmode -createProject`).
 - Compatibility layer, started: stand-ins for every removed component type found in scenes/prefabs (legacy
   particles, WorldParticleCollider, GUIText, GUITexture) in `unity/Assets/OriPort/Compat/`, plus the builder step
-  `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files). Not yet compiled
-  inside Unity.
+  `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files).
+- **Milestone 0, part 1 done: the game code compiles on 2022.3** (code-only project, 0 errors; see `KNOWLEDGE.md`).
+  Builder `patch-scripts` holds the source-fix rules (10 so far, idempotent).
+- **Milestone 0, part 2 (full asset import + first scene) waits on disk space:** C: has about 34 GB free. The full
+  project (AssetRipper export + Unity's Library cache for 10k textures / 191k materials / 3.8k shaders) may need
+  more than that. Options: free space, use another drive, or import a reduced subset first.
 
 ## Next checks, in order
 

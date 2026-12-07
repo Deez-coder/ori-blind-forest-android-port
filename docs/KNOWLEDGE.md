@@ -134,3 +134,26 @@ joints, colliders, LineRenderer, TrailRenderer, Animation, TextMesh) still exist
   startEnergy/size/rotation/angularVelocity/color).
 - GUIText: `text` only. GUITexture: `color`, `texture`, `material`. MovieTexture: `Play`, `Stop`, `Pause`,
   `isPlaying`, `loop`, `audioClip` (AVPro-based classes; still to do).
+
+## Compiling the game code on Unity 2022.3.62f3 (confirmed 2026-12-07)
+
+Code-only project (`<private workspace>\work\codeonly`): AssetRipper's `Scripts/Assembly-CSharp` (2,047 files) +
+`Plugins/Assembly-CSharp-firstpass` + the managed plugins J2i.Net.XInputWrapper, LibTessDotNet,
+LostPolygon.SpriteSharp.Clipper, SteamworksManaged + `OriPort/Compat` (junction to this repo). AssetRipper's own
+`System.*`/`Mono.Posix` DLLs are left out (the editor supplies them).
+
+**Result: `Assembly-CSharp.dll` and `Assembly-CSharp-firstpass.dll` compile with 0 errors** after:
+- Compat stand-ins: legacy particles (5 types), GUIText (+ fontStyle/alignment/lineSpacing/richText), GUITexture,
+  GUILayer (no-op), MovieTexture (compile-only).
+- 10 builder `patch-scripts` rules: `[SerializePrivateVariables]` → `[SerializeField]` (InstantiateAnimator);
+  `using UnityEngine.Profiling;` in 5 files; `Application.CaptureScreenshot` → `ScreenCapture.CaptureScreenshot`
+  in 3 files; `Application.isWebPlayer` → `false`.
+- Error counts by pass: 3 → 25 → 0 (C# stops at type-resolution errors, so the second pass showed more).
+- 189 CS0618 (obsolete API) warnings remain: deprecated but still present in 2022 (e.g. `Application.LoadLevel*`).
+
+Compiles ≠ runs: AVPro (`DllImport("AVProWindowsMedia")`), user32/Kernel32 imports, XInput and Steamworks still
+compile but will fail at runtime outside Windows. Each needs a runtime replacement (next work).
+
+Global-namespace stand-ins win over Unity 2022's own `[Obsolete(error)]` stubs (`UnityEngine.ParticleEmitter`,
+`GUIText`, `MovieTexture` still exist as stubs) because the game code is in the global namespace, so C# finds
+the global type before the `using UnityEngine;` one.

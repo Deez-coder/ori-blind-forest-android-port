@@ -15,6 +15,9 @@ public static class Program
                 case "convert-legacy-particles":
                     if (args.Length < 2) return Usage();
                     return LegacyParticleConverter.Run(args[1], dryRun: args.Contains("--dry-run"));
+                case "patch-scripts":
+                    if (args.Length < 2) return Usage();
+                    return ScriptPatcher.Run(args[1], dryRun: args.Contains("--dry-run"));
                 default:
                     return Usage();
             }
@@ -35,6 +38,9 @@ public static class Program
                   Rewrite legacy particle components (EllipsoidParticleEmitter, ParticleAnimator,
                   ParticleRenderer) in .unity/.prefab files into OriPort's compatibility MonoBehaviours,
                   so Unity 2022 keeps them on import.
+
+              patch-scripts <Scripts folder> [--dry-run]
+                  Apply OriPort's source-fix rules to the decompiled game scripts.
             """);
         return 2;
     }

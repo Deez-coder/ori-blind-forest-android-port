@@ -76,3 +76,15 @@ Both kits come from the user's SMO Android Port and are GPL-3.0-or-later, so thi
 
 `OutputFolder.PlayerDataFolderPath` is patched to `Application.persistentDataPath`. The launcher offers save
 import/export (copying PC `saveFileN.sav` files) once loading a PC save on Android has been tested.
+
+## D7: Compile the code alone before importing the assets (2026-12-07)
+
+A code-only Unity project (scripts + managed plugins + compat) compiles in minutes and needs almost no disk, while
+the full import (10k textures, 191k materials) takes hours and a lot of disk. All compile errors were fixed this
+way first.
+
+## D8: Source fixes are builder rules, not shipped patch files (2026-12-07)
+
+`builder patch-scripts` applies rules (file, regex, replacement, reason) to the player's own decompiled scripts.
+The repo then holds no copies or diffs of game code beyond the short patterns themselves. A rule that stops
+matching fails loudly (so a different game build is noticed), and rerunning is harmless (guards).
