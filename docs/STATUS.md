@@ -42,4 +42,7 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## Blockers
 
-None. The user has allowed installing any tools needed.
+- **Unity Hub + licence (user step).** `winget install Unity.UnityHub` reported success but no Hub executable or
+  uninstall entry exists (probably a UAC prompt that got no answer during a silent install). The user installs Unity
+  Hub from unity.com, signs in with their Unity account (a free Personal licence), then installs **2022.3 LTS** with
+  *Android Build Support* (+ OpenJDK and Android SDK & NDK). Claude can't sign in for them.
