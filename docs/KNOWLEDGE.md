@@ -79,6 +79,6 @@ unless stated otherwise.
 
 ## Shared knowledge-base topics used
 
-- `unity/old-unity-to-modern-android.md`
+- `unity/old-unity-to-modern-android.md` (also links `godot/phone-performance.md` for engine-independent phone measuring)
 - `tools/ilspycmd.md`
 - `tools/assetripper-headless.md`
