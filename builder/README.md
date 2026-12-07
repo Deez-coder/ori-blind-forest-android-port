@@ -1,0 +1,21 @@
+# OriPort Builder
+
+A .NET 8 command-line tool that turns **your own** Ori and the Blind Forest: Definitive Edition install into an
+Android build. It contains no game code or assets; every step works on files from your install, on your PC.
+
+Build it: `dotnet build -c Release builder/OriPort.Builder` → `builder/OriPort.Builder/bin/Release/net8.0/oriport-builder.dll`.
+Run a step: `dotnet oriport-builder.dll <command> ...`.
+
+## Steps (in pipeline order)
+
+| Command | What it does |
+| --- | --- |
+| `setup-project <ExportedProject> <repo>/unity/Assets/OriPort [--link]` | Adds the Input System package, sets input handling to Both, moves AssetRipper's framework DLLs out of `Assets/Plugins`, installs OriPort's Unity code into `Assets/OriPort`. |
+| `convert-legacy-particles <ExportedProject>/Assets [--dry-run]` | Rewrites component types Unity 2022 no longer has (legacy particles, WorldParticleCollider, GUIText, GUITexture) in scenes and prefabs into OriPort's stand-in scripts, before Unity imports them. |
+| `patch-scripts <ExportedProject>/Assets/Scripts [--dry-run]` | Applies OriPort's source-fix rules (see `ScriptPatcher.cs`, each rule says why) to the decompiled game scripts. Fails loudly if a rule no longer matches. |
+| `convert-videos <ExportedProject>/Assets/StreamingAssets <datapack>/StreamingAssets` | .avi → .mp4 for Android (H.264 copied, AAC audio, faststart). Needs FFmpeg (`winget install Gyan.FFmpeg`). |
+
+Still to come: the export step (AssetRipper), the Unity build step, data-pack packaging, and one `build`
+command that chains everything from a Steam install path.
+
+All steps can be run again safely.

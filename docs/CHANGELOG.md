@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+- Builder `setup-project` + builder README. Verified on a scratch project (two runs, second is a no-op).
+
 - Input: OriPortVirtualPad (touch state + Input System gamepads) injected at XboxControllerInput; XInput skipped
   on Android. 5 rules (18 total). Verified: code-only project compiles with the Input System package.
 

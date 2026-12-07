@@ -18,6 +18,9 @@ public static class Program
                 case "patch-scripts":
                     if (args.Length < 2) return Usage();
                     return ScriptPatcher.Run(args[1], dryRun: args.Contains("--dry-run"));
+                case "setup-project":
+                    if (args.Length < 3) return Usage();
+                    return ProjectSetup.Run(args[1], args[2], link: args.Contains("--link"));
                 case "convert-videos":
                     if (args.Length < 3) return Usage();
                     int fi = Array.IndexOf(args, "--ffmpeg");
@@ -45,6 +48,10 @@ public static class Program
 
               patch-scripts <Scripts folder> [--dry-run]
                   Apply OriPort's source-fix rules to the decompiled game scripts.
+
+              setup-project <ExportedProject folder> <repo unity/Assets/OriPort folder> [--link]
+                  Packages (Input System), input handling "Both", framework DLLs out of Plugins, and OriPort's
+                  Unity code into Assets/OriPort (copied; --link makes a directory link for development).
 
               convert-videos <StreamingAssets folder> <output folder> [--ffmpeg <path>]
                   Turn the game's .avi videos into Android-friendly .mp4 (H.264 copied when possible, AAC audio).
