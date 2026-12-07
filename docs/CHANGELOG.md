@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Controller support checked against the game code; added pause-on-disconnect and the launcher Vibration switch
+  (OriPortControllerHooks). Verified: code-only project compiles.
+
 - OriPortBoot (60 fps target, resolution scale, FPS counter, device log) and OriPortSettings (kit Ini reader).
   Verified: code-only project compiles.
 

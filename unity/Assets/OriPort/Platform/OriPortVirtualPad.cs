@@ -70,9 +70,13 @@ public static class OriPortVirtualPad
         return button >= 0 && button < ButtonCount && s_buttons[button];
     }
 
+    /// <summary>The launcher's Vibration switch (controls.ini), set at boot.</summary>
+    public static bool VibrationEnabled = true;
+
     /// <summary>Rumble from the game (0..1 low/high frequency motors).</summary>
     public static void Vibrate(Vector2 magnitude)
     {
+        if (!VibrationEnabled) magnitude = Vector2.zero;
 #if ENABLE_INPUT_SYSTEM
         var pad = Gamepad.current;
         if (pad != null) pad.SetMotorSpeeds(Mathf.Clamp01(magnitude.x), Mathf.Clamp01(magnitude.y));

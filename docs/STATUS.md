@@ -43,6 +43,9 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   `unity/Assets/OriPort/Android/` = kit KitActivity/Ini/TouchControlsView/TouchRenderer/TouchLayoutEditorActivity
   (package com.oriport.android), Ori TouchLayout, OriLauncherActivity, OriGameActivity, AndroidManifest.xml; C#
   `OriPortAndroid.cs` (JNI glue). Not yet built into an APK or run on a phone (D12).
+- **Controller support** (user asked to make sure of it): Bluetooth/USB gamepads via the Input System into the
+  virtual pad (gameplay, menus, prompts), touch overlay hides while a pad is used, pause on disconnect, rumble
+  (launcher switch). To test on a phone with a real pad; also check the launcher can be navigated with a d-pad.
 - Builder `setup-project` done (packages, input handling, framework DLLs, OriPort folder; idempotent). Still to do:
   export step (AssetRipper headless), Unity build step, data pack, one `build` command chaining every step.
   Note: the running import's export was prepared by hand before `setup-project` existed; Input System +

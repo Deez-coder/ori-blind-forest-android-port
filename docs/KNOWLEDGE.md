@@ -209,3 +209,13 @@ about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. 
 maximumDeltaTime per frame, so below 60 fps **the game runs slower than real time** instead of skipping steps. On
 phones the frame rate must hold 60; graphics options trade quality/resolution, and a 30 fps cap would mean
 half-speed play. To confirm in the editor (force a slow frame, measure Time.time vs real time).
+
+### Controller support (checked 2026-12-07)
+- `PlayerInput.RefreshControlScheme` always adds controller + Xbox One + keyboard bindings; nothing is gated on
+  "controller connected". Button prompts (`ButtonIconUtility`), rumble (`ControllerShakeLogic`) and a charge-jump
+  rule follow `PlayerInput.WasKeyboardUsedLast`, which is false after any controller-path input (our virtual pad
+  feeds ControllerButtonInput / ControllerAxisInput), so controller prompts show for gamepad *and* touch input.
+- `XboxLiveController.OnControllerStateChange` (Xbox Live event, no other callers) shows the pause screen
+  (`Game.UI.Menu.ShowResumeScreen`) when the controller disconnects. It never fires on Android, so there is no false
+  "reconnect" screen; `OriPortControllerHooks` recreates the behaviour with Input System device-change events.
+- Android gamepad rumble through `Gamepad.SetMotorSpeeds` depends on the controller and Android version `?`.
