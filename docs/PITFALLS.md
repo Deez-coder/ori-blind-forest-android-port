@@ -8,3 +8,9 @@
   PowerShell `Expand-Archive`. (2026-12-07)
 - **`winget install Unity.UnityHub --silent` can "succeed" without installing anything** (no folder, no uninstall
   entry), likely a UAC prompt that got no answer. Install the Hub interactively. (2026-12-07)
+- **Unity Hub 4 from the Microsoft Store lives in `C:\Program Files\WindowsApps\UnityTechnologies.UnityHub_*`** and
+  has no CLI (`editors` → "not supported by the native Unity Hub"). Use the standalone Unity CLI. (2026-12-07)
+- **The Unity CLI installer installs "skills" into every AI agent client** unless `UNITY_CLI_SKIP_SETUP=1` is set.
+  Set it. (2026-12-07)
+- **`unity editors -r` lists only current streams (Unity 6+);** 2022.3 still installs by exact version
+  (`2022.3.62f3`). (2026-12-07)

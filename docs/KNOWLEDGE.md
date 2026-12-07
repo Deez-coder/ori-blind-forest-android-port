@@ -61,7 +61,27 @@ unless stated otherwise.
   `UberGhostTrail`.
 - The build only has D3D shader bytecode (built for D3D11), so every one of these shaders has to be rewritten
   for GLES 3 / Vulkan.
-- How many uber-shader variants are actually referenced by assets: `?` (counting after the AssetRipper export).
+- **AssetRipper 2.0.0 export (2026-12-07): 3,811 shaders.** 3,761 are `Hidden/UberShader/<32-hex>` (some with an
+  `_FB` twin); about 50 have names (Sein water top/edge/cross/lava, Sein post-processing, bloom bright pass, blurs,
+  upsample, lens flare, additive/alpha blend families, particles, AVPro colour conversion, an Xbox One video shader).
+- AssetRipper writes each shader as a **placeholder** (a default surface shader); the original code is gone, but the
+  `Properties` block is intact.
+- **The uber variants are combinations of about 40 feature modules**, which can be read from their properties
+  (3,761 variants, 1,549 distinct property sets, 198 distinct property names). Main texture + atlas + screen mask (in
+  nearly all), up to three multiply layers and two additive layers (each with a mask, some with distortion or
+  parallax), mask and dissolve mask, distortion (+ extra), turbulence (rotation, scale, translation, distortion,
+  transparency), interaction (rotation, punch, light), animation curves (rotation, translate X/Y, scale,
+  transparency), waterline (above and below), spirit light mask, character light, outline, cluster bone animation,
+  environment tint, hurt colour, hue shift, fade, text.
+- Consequence: the mobile port needs **one** hand-written uber shader with feature keywords, and a builder step
+  that maps each variant's property set to its keywords. Not 3,761 shaders. The exact maths comes from the
+  original DXBC (to be extracted) and from the C# that sets these properties.
+- Raw data: `<private workspace>\notes\uber_propsets.txt` (one line per variant, sorted property names).
+
+### Exported asset counts (AssetRipper 2.0.0, 2026-12-07)
+
+Material 191,037 · Shader 3,811 · Texture2D 10,304 · Mesh 13,191 · AudioClip 2,161 · GameObject (prefabs) 2,001 ·
+MonoBehaviour assets 5,578 · RenderTexture 148 · scenes 602 files · Scripts 2,047.
 
 ### Saves
 

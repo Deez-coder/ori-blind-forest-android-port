@@ -2,6 +2,10 @@
 
 ## 2026-12-07
 
+- AssetRipper export done; measured the uber-shader feature set (1,549 property sets over about 40 modules).
+  Verified by: parsing every exported uber shader's Properties block.
+- Installed Unity Hub (by the user) and Unity CLI 1.3.0.
+
 - Project started. Fingerprinted Ori DE (Unity 5.3.2 Mono), pinned hashes, decompiled the game code into the private
   workspace, surveyed porting blockers. Verified by: exe version info, file listing, ilspycmd output, grep counts
   (see `KNOWLEDGE.md`).
