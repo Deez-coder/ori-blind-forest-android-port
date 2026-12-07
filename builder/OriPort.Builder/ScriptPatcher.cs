@@ -35,6 +35,29 @@ public static class ScriptPatcher
         Screenshot("SceneFPSTest.cs"),
         Screenshot("TestReporter.cs"),
 
+        // Steam is never present on Android: Steam.Initialize() throws DllNotFoundException and the game's own
+        // Steamworks component switches to offline (SteamInterface = null, achievements/leaderboards off).
+        // Every Steam call is guarded by that, except one at the end of the game.
+        new("AchievementsLogic.cs",
+            @"^(\s*)Steamworks\.SteamInterface\.Stats\.StoreStats\(\);",
+            "${1}if (Steamworks.SteamInterface != null) Steamworks.SteamInterface.Stats.StoreStats();",
+            "The end-of-game StoreStats call has no offline guard (null reference when Steam is absent).",
+            Guard: "if (Steamworks.SteamInterface != null) Steamworks.SteamInterface.Stats.StoreStats();"),
+
+        // Video: the only AVPro user is WindowsVideoPlayer; MultiplatformVideoPlayer picks it here.
+        new("MultiplatformVideoPlayer.cs",
+            @"windowsVideoPlayer\.GetComponent<WindowsVideoPlayer>\(\)",
+            "OriPortVideoPlayer.For(windowsVideoPlayer)",
+            "Play videos with OriPort's VideoPlayer-based IVideoPlayer instead of AVPro (Windows only)."),
+
+        // Saves: the game builds %LOCALAPPDATA%\Ori and the Blind Forest DE by hand. Return the app's own folder
+        // first; the original body stays below it (unreachable).
+        new("OutputFolder.cs",
+            @"(public static string PlayerDataFolderPath\r?\n(\s*)\{\r?\n\s*get\r?\n(\s*)\{\r?\n)",
+            "${1}${3}\treturn OriPortPaths.Saves;\n",
+            "Save files go to the app's persistent data folder instead of %LOCALAPPDATA%.",
+            Guard: "return OriPortPaths.Saves;"),
+
         new("IsWebBuildCondition.cs",
             @"Application\.isWebPlayer",
             "false",

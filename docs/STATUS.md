@@ -34,6 +34,9 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   earlier; probably the Unity installer cache being cleaned up). Plan: import in place in the AssetRipper export
   (it can be regenerated), not a copy, and watch the size of `Library/` (10k textures, 191k materials,
   3.8k shaders). Stop the import if free space drops below about 10 GB.
+  **Running since 18:52** (watchdog log: `<private workspace>/notes/full-import-watch.log`). The export got
+  patch rules 1 to 10 before the import; apply the newer rules (Steam guard, video, saves) after it finishes.
+- Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder (D9, D10).
 
 ## Next checks, in order
 

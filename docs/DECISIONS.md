@@ -88,3 +88,16 @@ way first.
 `builder patch-scripts` applies rules (file, regex, replacement, reason) to the player's own decompiled scripts.
 The repo then holds no copies or diffs of game code beyond the short patterns themselves. A rule that stops
 matching fails loudly (so a different game build is noticed), and rerunning is harmless (guards).
+
+## D9: No Steam stand-in; let the game's own offline path run (2026-12-07)
+
+The game already handles a missing Steam DLL by going offline (achievements and leaderboards off). Faking Steam
+(e.g. a stub that says "logged in, owns the app") would gain nothing and would look like bypassing an ownership
+check. So SteamworksManaged.dll stays as it is, and with no native library on Android it fails into offline mode.
+One unguarded call gets a null check. Possible later: local achievements shown in the launcher.
+
+## D10: Videos through UnityEngine.Video, converted to H.264 MP4 (2026-12-07)
+
+The only AVPro user is WindowsVideoPlayer behind the game's IVideoPlayer interface, so an OriPort implementation
+plugs in with one rule. H.264 (Main profile) MP4 with AAC is hardware-decoded on every Android phone; the builder
+converts the 10 .avi files (ffmpeg) into the data pack.

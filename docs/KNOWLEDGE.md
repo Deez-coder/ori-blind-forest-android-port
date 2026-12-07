@@ -157,3 +157,28 @@ compile but will fail at runtime outside Windows. Each needs a runtime replaceme
 Global-namespace stand-ins win over Unity 2022's own `[Obsolete(error)]` stubs (`UnityEngine.ParticleEmitter`,
 `GUIText`, `MovieTexture` still exist as stubs) because the game code is in the global namespace, so C# finds
 the global type before the `using UnityEngine;` one.
+
+## Platform services (confirmed by reading the decompiled code, 2026-12-07)
+
+### Steam
+- All Steam use goes through `Steamworks.SteamInterface` (SteamworksManaged.dll wrapper). Init (`Steamworks`
+  component) catches `DllNotFoundException` / `SteamInitializeFailedException` / ... and goes offline:
+  `SteamInterface = null`, `EnableAchievements = EnableLeaderboards = false`, component destroyed so
+  `Steamworks.Ready` (= `Instance != null`) is false.
+- Achievements, leaderboards, telemetry and the debug menu check `EnableAchievements` / `EnableLeaderboards` /
+  `Ready`. One call does not: the end-of-game `StoreStats()` in `AchievementsLogic` → builder rule adds a null guard.
+- `Apps.IsSubscribedApp` result is never used (empty branch). `Steam.RestartAppIfNecessary` is only reached when
+  Steam initialised. **The port needs no Steam stand-in**: with no native Steam library the game's own offline
+  path runs. Nothing is faked or bypassed.
+
+### Video
+- `IVideoPlayer` (OnPlaybackFinished, Filename setter, IsPlaying, IsPaused, Play, Pause (toggle), Stop) with
+  implementations WindowsVideoPlayer (AVPro), XboxOneVideoPlayer, UWPVideoPlayer.
+- `MultiplatformVideoPlayer.Perform()` takes `WindowsVideoPlayer` from its `windowsVideoPlayer` GameObject;
+  builder rule swaps in `OriPortVideoPlayer.For(...)` (UnityEngine.Video, plays `<StreamingAssets>/<name>.mp4`).
+- The 10 `StreamingAssets/*.avi` (about 1.5 GB) are extras-menu videos (trailers, concept art, making-of, music),
+  not gameplay cutscenes. Filenames are passed without extension (Windows appends `.avi`).
+
+### Saves
+- Builder rule: `OutputFolder.PlayerDataFolderPath` returns `OriPortPaths.Saves`
+  (`Application.persistentDataPath/saves`).

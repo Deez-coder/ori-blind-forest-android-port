@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Platform services: Steam left to the game's offline path (+1 null guard); videos via OriPortVideoPlayer
+  (UnityEngine.Video); saves to persistentDataPath. 13 patch rules, still compiles (code-only project).
+
 - Unity 2022.3.62f3 + Android installed. Game code compiles on it with 0 errors (code-only project); added
   GUILayer and MovieTexture stand-ins and the builder `patch-scripts` step (10 rules). Verified by: Unity batch
   compile log and the built Assembly-CSharp.dll.
