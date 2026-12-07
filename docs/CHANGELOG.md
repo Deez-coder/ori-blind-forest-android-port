@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Builder `convert-videos` (FFmpeg 9.1): .avi → .mp4 with stream copy + AAC. Verified with ffprobe (durations,
+  codecs, faststart).
+
 - Platform services: Steam left to the game's offline path (+1 null guard); videos via OriPortVideoPlayer
   (UnityEngine.Video); saves to persistentDataPath. 13 patch rules, still compiles (code-only project).
 

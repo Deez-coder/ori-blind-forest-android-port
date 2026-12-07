@@ -182,3 +182,9 @@ the global type before the `using UnityEngine;` one.
 ### Saves
 - Builder rule: `OutputFolder.PlayerDataFolderPath` returns `OriPortPaths.Saves`
   (`Application.persistentDataPath/saves`).
+
+### Video files (ffprobe, 2026-12-07)
+All 10 `StreamingAssets/*.avi`: H.264 **High** 1280x720 30 fps + PCM s16le stereo (1411 kbps). `builder
+convert-videos` copies the video stream into MP4 and encodes AAC-LC 160k with `+faststart`: 1.46 GB → 0.99 GB in
+about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. Output staged in
+`<private workspace>\extracted\datapack\StreamingAssets` (private: game content).
