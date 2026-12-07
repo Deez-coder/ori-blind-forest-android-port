@@ -16,3 +16,5 @@ Build/
 *.apk
 *.aab
 *.obb
+bin/
+obj/

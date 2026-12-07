@@ -14,3 +14,6 @@
   Set it. (2026-12-07)
 - **`unity editors -r` lists only current streams (Unity 6+);** 2022.3 still installs by exact version
   (`2022.3.62f3`). (2026-12-07)
+- **The Unity editor installer always asks for admin rights**, even with the CLI's `--no-elevate` and `-d <user
+  folder>`. A UAC prompt with nobody to answer times out (`ELEVATION_CANCELLED`). Run the install while someone can
+  approve it; the downloads are cached for `--resume`. (2026-12-07)

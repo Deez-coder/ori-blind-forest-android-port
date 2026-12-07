@@ -22,9 +22,14 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## In progress
 
-- Installing Unity **2022.3.62f3** (the last 2022.3 patch; the CLI release list only shows Unity 6+, but archived
-  versions install by number) + Android modules, about 5.6 GB. Waiting on the user's OK to accept the module
-  licence agreements (Android SDK/NDK, OpenJDK).
+- **Unity 2022.3.62f3 install: blocked on a Windows UAC prompt.** The downloads finished (cached by the Unity CLI),
+  but the editor installer always asks for administrator rights, even with `--no-elevate -d <user folder>`.
+  Nobody was there to approve it, so it timed out. The user reruns it with UAC approval (command in
+  `guides/setup.md`).
+- Compatibility layer, started: stand-ins for every removed component type found in scenes/prefabs (legacy
+  particles, WorldParticleCollider, GUIText, GUITexture) in `unity/Assets/OriPort/Compat/`, plus the builder step
+  `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files). Not yet compiled
+  inside Unity.
 
 ## Next checks, in order
 
@@ -47,4 +52,4 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 ## Blockers
 
-- The user's OK to accept the Unity/Android licence agreements for the editor install.
+- Unity editor install needs the user to approve the UAC prompt.
