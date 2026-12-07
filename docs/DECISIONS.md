@@ -101,3 +101,11 @@ One unguarded call gets a null check. Possible later: local achievements shown i
 The only AVPro user is WindowsVideoPlayer behind the game's IVideoPlayer interface, so an OriPort implementation
 plugs in with one rule. H.264 (Main profile) MP4 with AAC is hardware-decoded on every Android phone; the builder
 converts the 10 .avi files (ffmpeg) into the data pack.
+
+## D11: One virtual pad at XboxControllerInput for touch and Android gamepads (2026-12-07)
+
+Every gamepad binding in the game goes through `XboxControllerInput.GetAxis/GetButton`, so one injection point
+covers gameplay and menus, and the game's own bindings stay as they are. `OriPortVirtualPad` merges the
+touch-controls state (from the Android overlay) and Input System gamepads (Unity's Input System normalises Android
+controller layouts, while the game's legacy path assumes Windows axis numbers). Exclusive on Android, merged on PC
+for testing. Input handling is "Both" so the game's keyboard/legacy code still compiles and runs.

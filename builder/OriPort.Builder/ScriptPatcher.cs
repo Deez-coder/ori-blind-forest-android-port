@@ -58,6 +58,38 @@ public static class ScriptPatcher
             "Save files go to the app's persistent data folder instead of %LOCALAPPDATA%.",
             Guard: "return OriPortPaths.Saves;"),
 
+        // Input: every gamepad binding is read through XboxControllerInput. OriPortVirtualPad (touch controls +
+        // Input System gamepads) answers first; on Android it is the only source, so the Windows-only XInput
+        // wrapper (J2i, native XInputInterface) is never called there.
+        new("XboxControllerInput.cs",
+            @"(public static float GetAxis\(Axis axis\)\r?\n(\s*)\{\r?\n)",
+            "${1}${2}\tif (OriPortVirtualPad.Active) { float oriPortValue = OriPortVirtualPad.GetAxis((int)axis); " +
+            "if (OriPortVirtualPad.Exclusive || oriPortValue != 0f) return oriPortValue; }\n",
+            "Read the virtual pad (touch + Input System gamepads) before XInput.",
+            Guard: "OriPortVirtualPad.GetAxis((int)axis)"),
+        new("XboxControllerInput.cs",
+            @"(public static bool GetButton\(Button button, int userIndex = -1\)\r?\n(\s*)\{\r?\n)",
+            "${1}${2}\tif (OriPortVirtualPad.Active) { bool oriPortPressed = OriPortVirtualPad.GetButton((int)button); " +
+            "if (OriPortVirtualPad.Exclusive || oriPortPressed) return oriPortPressed; }\n",
+            "Read the virtual pad (touch + Input System gamepads) before XInput.",
+            Guard: "OriPortVirtualPad.GetButton((int)button)"),
+        new("XboxControllerManager.cs",
+            @"^(\s*)XboxController\.StartPolling\(\);",
+            "${1}if (!OriPortVirtualPad.Exclusive) XboxController.StartPolling();",
+            "Don't start XInput polling where the native XInput DLL doesn't exist.",
+            Guard: "if (!OriPortVirtualPad.Exclusive) XboxController.StartPolling();"),
+        new("XboxControllerManager.cs",
+            @"^(\s*)XboxController\.StopPolling\(\);",
+            "${1}if (!OriPortVirtualPad.Exclusive) XboxController.StopPolling();",
+            "Don't stop XInput polling where it never started.",
+            Guard: "if (!OriPortVirtualPad.Exclusive) XboxController.StopPolling();"),
+        new("XboxControllerManager.cs",
+            @"^(\s*)XboxController\.RetrieveController\(\(int\)controllerIndex\)\.Vibrate\(magnitude\.x, magnitude\.y\);",
+            "${1}if (OriPortVirtualPad.Exclusive) OriPortVirtualPad.Vibrate(magnitude); " +
+            "else XboxController.RetrieveController((int)controllerIndex).Vibrate(magnitude.x, magnitude.y);",
+            "Rumble goes to the Input System gamepad on Android instead of XInput.",
+            Guard: "OriPortVirtualPad.Vibrate(magnitude)"),
+
         new("IsWebBuildCondition.cs",
             @"Application\.isWebPlayer",
             "false",

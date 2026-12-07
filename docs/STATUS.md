@@ -36,7 +36,12 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   3.8k shaders). Stop the import if free space drops below about 10 GB.
   **Running since 18:52** (watchdog log: `<private workspace>/notes/full-import-watch.log`). The export got
   patch rules 1 to 10 before the import; apply the newer rules (Steam guard, video, saves) after it finishes.
-- Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder (D9, D10).
+- Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder, virtual pad
+  for touch + Input System gamepads (D9 to D11). Builder: 18 patch rules, `convert-videos` (videos staged in
+  `<private workspace>/extracted/datapack/StreamingAssets`).
+- To do in the builder: a `setup-project` step (add `com.unity.inputsystem` 1.7.0 to the manifest, set
+  `activeInputHandler: 2`, link `OriPort/`, move AssetRipper's System.*/Mono.Posix DLLs out of Plugins), then one
+  `build` command chaining every step.
 
 ## Next checks, in order
 

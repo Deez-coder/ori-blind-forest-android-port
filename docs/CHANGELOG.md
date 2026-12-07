@@ -2,6 +2,9 @@
 
 ## 2026-12-07
 
+- Input: OriPortVirtualPad (touch state + Input System gamepads) injected at XboxControllerInput; XInput skipped
+  on Android. 5 rules (18 total). Verified: code-only project compiles with the Input System package.
+
 - Builder `convert-videos` (FFmpeg 9.1): .avi → .mp4 with stream copy + AAC. Verified with ffprobe (durations,
   codecs, faststart).
 

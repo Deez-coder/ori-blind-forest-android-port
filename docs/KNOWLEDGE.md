@@ -188,3 +188,18 @@ All 10 `StreamingAssets/*.avi`: H.264 **High** 1280x720 30 fps + PCM s16le stere
 convert-videos` copies the video stream into MP4 and encodes AAC-LC 160k with `+faststart`: 1.46 GB → 0.99 GB in
 about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. Output staged in
 `<private workspace>\extracted\datapack\StreamingAssets` (private: game content).
+
+### Input (confirmed by reading the decompiled code, 2026-12-07)
+- `PlayerInput` builds the game's actions (Jump, SpiritFlame, SoulFlame, Bash, ChargeJump, Glide/Grab, menus...)
+  from compound inputs. All gamepad bindings go through `SmartInput.XboxControllerInput.GetAxis(Axis)` /
+  `GetButton(Button, int userIndex)`. Button: A 0, X 1, Y 2, B 3, LT 4, RT 5, LB 6, RB 7, LS 8, RS 9, Select 10,
+  Start 11 (+ Button10/11 = 12/13). Axis: LeftStickX/Y 0/1, RightStickX/Y 2/3, DpadX/Y 4/5.
+- Default pad mapping (`AddControllerControls`): A Jump, X Spirit Flame, B Soul Flame (Charge Flame? `?`), Y Bash,
+  LT Charge Jump / zoom out, RT Glide + Grab / zoom in, LB/RB shoulders, Select/Start, sticks. Menus: d-pad or
+  left stick past 0.5, A confirm, B cancel, LT/RT page.
+- Hardware reads: `MoonInput` (Unity Input with Windows joystick axis numbers) and the J2i XInput wrapper
+  (`XboxController.StartPolling/StopPolling/RetrieveController/Vibrate` → native XInputInterface), used only in
+  `XboxControllerInput` and `Core/Devices/XboxControllerManager`.
+- Builder rules (5): `OriPortVirtualPad` answers first in GetAxis/GetButton (Exclusive on Android); XInput
+  polling/vibration skipped on Android, rumble → Input System gamepad. Needs `com.unity.inputsystem` 1.7.0 and
+  `activeInputHandler: 2` (Both) — compiles with 0 errors (code-only project).
