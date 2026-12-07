@@ -30,9 +30,10 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files).
 - **Milestone 0, part 1 done: the game code compiles on 2022.3** (code-only project, 0 errors; see `KNOWLEDGE.md`).
   Builder `patch-scripts` holds the source-fix rules (10 so far, idempotent).
-- **Milestone 0, part 2 (full asset import + first scene) next:** C: now has about 66 GB free (34 GB earlier; the Unity installer cache was likely cleaned up). Plan: import in place in the AssetRipper export (it can be regenerated), not a copy. The full
-  project (AssetRipper export + Unity's Library cache for 10k textures / 191k materials / 3.8k shaders) may need
-  more than that. Options: free space, use another drive, or import a reduced subset first.
+- **Milestone 0, part 2 (full asset import + first scene) next.** C: (the only drive) has about 66 GB free (34 GB
+  earlier; probably the Unity installer cache being cleaned up). Plan: import in place in the AssetRipper export
+  (it can be regenerated), not a copy, and watch the size of `Library/` (10k textures, 191k materials,
+  3.8k shaders). Stop the import if free space drops below about 10 GB.
 
 ## Next checks, in order
 
