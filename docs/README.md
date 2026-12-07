@@ -18,6 +18,7 @@ patches and the builder. It contains no game code or assets, and never will.
 | `DECISIONS.md` | Architecture choices and the alternatives that were rejected. |
 | `PITFALLS.md` | Dead ends and tool problems. |
 | `CHANGELOG.md` | Dated changes. |
+| `BACKLOG.md` | Features for after the port is playable (custom touch buttons, ...). |
 
 General Unity/Android porting knowledge goes to the shared knowledge base: `<shared knowledge base>`.
 
