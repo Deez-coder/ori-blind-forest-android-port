@@ -45,6 +45,14 @@ public static class ScriptPatcher
         Renamed("PrewarmParticles.cs", @"particle\.lifetime\b", "particle.remainingLifetime", 1, "ParticleSystem.Particle.lifetime became remainingLifetime."),
         Renamed("Rope.cs", @"\.solverIterationCount\b", ".solverIterations", 1, "Rigidbody.solverIterationCount became solverIterations."),
 
+        // Game bug: the music layer counter only wraps when it *equals* LoopCount. After a switch from a 2-loop
+        // composition (counter at 1) to a 1-loop one, it steps past 1 and never wraps; the next 2-loop piece then
+        // indexes LoopsToPlay out of range every loop (ArgumentOutOfRange each ~37 s, music layers stop).
+        new("SoundCompositionPlayer.cs",
+            @"if \(m_loop == SoundComposition\.LoopCount\)",
+            "if (m_loop >= SoundComposition.LoopCount)",
+            "The music layer counter only wrapped on equality and could run past LoopCount after a composition switch."),
+
         new("InstantiateAnimator.cs",
             @"\[SerializePrivateVariables\]",
             "[SerializeField]",

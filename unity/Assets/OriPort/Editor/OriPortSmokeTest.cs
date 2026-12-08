@@ -3,6 +3,7 @@
 //   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
 //             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
 //             [-oriPress "15:A,18:A,22:Start,30:Left/2"]   (seconds:button[/hold seconds], through OriPortVirtualPad)
+//             [-oriKeepPause]   (leave the pause screen open; by default a focus-loss pause is closed)
 //             [-oriAudioSolo 30]   (from 30 s, mute the playing sounds one at a time for 8 s, name shown in the Game
 //                                    view: a listening test to find which sound is bad)
 // Opens the scene, enters play mode, records every error/exception (unique, with counts) and renders the game's
@@ -22,6 +23,7 @@ public static class OriPortSmokeTest
     static string s_out;
     static double s_start, s_nextShot;
     static float s_seconds;
+    static bool s_keepPause;
     static int s_shot;
     static readonly Dictionary<string, int> s_errors = new Dictionary<string, int>();
     static readonly List<string> s_order = new List<string>();
@@ -35,6 +37,7 @@ public static class OriPortSmokeTest
         s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
         Directory.CreateDirectory(s_out);
         s_presses = ParsePresses(Arg("-oriPress", ""));
+        s_keepPause = System.Environment.GetCommandLineArgs().Contains("-oriKeepPause");
         s_soloStart = float.Parse(Arg("-oriAudioSolo", "-1"), System.Globalization.CultureInfo.InvariantCulture);
         s_abClip = Arg("-oriAudioAB", null);   // with -oriAudioSolo: alternate muting this one clip, 10 s each way
         Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}, {s_presses.Count} presses");
@@ -84,6 +87,14 @@ public static class OriPortSmokeTest
         // The game ignores menu input while its window is unfocused (GameController.IsFocused), and a test's
         // editor window usually is in the background.
         GameController.IsFocused = true;
+        // Clicking another window makes the game show its pause screen (GameController.OnApplicationFocus),
+        // which would stop an unattended run. Close it again, unless the test itself paused on purpose
+        // (-oriKeepPause).
+        if (!s_keepPause && UI.Menu != null && UI.Menu.ResumeScreenVisible)
+        {
+            UI.Menu.HideResumeScreen();
+            Note("pause screen from focus loss closed");
+        }
         SampleAudio();
         AudioSolo(t);
         if (t >= s_seconds) Finish();
