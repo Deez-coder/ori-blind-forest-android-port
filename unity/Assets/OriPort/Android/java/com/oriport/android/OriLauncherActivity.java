@@ -187,7 +187,15 @@ public class OriLauncherActivity extends KitActivity {
         else if (req == REQ_LOGS) background("Exporting the logs…", () -> exportLogs(u), () -> toast("Logs exported"));
     }
 
-    boolean dataInstalled() { return new File(data, MARKER).isFile(); }
+    boolean dataInstalled() { return new File(data, MARKER).isFile() || embeddedData(); }
+
+    /** Test builds made by OriPortBuild with the scenes inside the APK carry this marker (StreamingAssets root). */
+    static final String EMBEDDED_MARKER = "oriport-embedded.txt";
+
+    boolean embeddedData() {
+        try (java.io.InputStream in = getAssets().open(EMBEDDED_MARKER)) { return true; }
+        catch (java.io.IOException e) { return false; }
+    }
 
     void copyTree(Uri tree, String docId, File dest) throws Exception {
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
