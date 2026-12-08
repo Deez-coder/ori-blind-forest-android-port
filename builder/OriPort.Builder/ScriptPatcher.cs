@@ -16,6 +16,12 @@ public static class ScriptPatcher
     sealed record Rule(string File, string Pattern, string Replacement, string Why, int ExpectedMatches = 1,
                        string? Guard = null);
 
+    // A renamed API: the replacement text doubles as the "already applied" guard.
+    // Without a guard, a rerun counts as "already applied" when the pattern no longer matches and the
+    // replacement text is present.
+    static Rule Renamed(string file, string pattern, string replacement, int count, string why, string? guard = null) =>
+        new(file, pattern, replacement, why, ExpectedMatches: count, Guard: guard);
+
     static readonly Rule[] Rules =
     {
         // EnvironmentLight.ClearBind writes the light *texture* slots (LightNames[.., 0]) as colours. Unity 5.3
@@ -28,6 +34,16 @@ public static class ScriptPatcher
             "${1}// OriPort: no-op (was SetColor on a texture slot; see builder ScriptPatcher)",
             "ClearBind sets texture slots as colours; harmless in Unity 5.3, breaks later SetTexture in 2022.",
             ExpectedMatches: 2, Guard: "// OriPort: no-op (was SetColor on a texture slot"),
+
+        // Old calls Unity's API Updater offers to rewrite (the "Script Updating Consent" dialog). Rewriting them
+        // here keeps the project identical for every player and stops the dialog. Same behaviour, new names.
+        Renamed("ChangeDifficultyScreen.cs", @"\.FindChild\(", ".Find(", 1, "Transform.FindChild became Find."),
+        Renamed("DoorWithSlots.cs", @"\.FindChild\(", ".Find(", 2, "Transform.FindChild became Find."),
+        Renamed("GameMapTeleporter.cs", @"\.FindChild\(", ".Find(", 2, "Transform.FindChild became Find."),
+        Renamed("CustomWater.cs", @"GL\.SetRevertBackfacing\((true|false)\);", "GL.invertCulling = $1;", 2, "GL.SetRevertBackfacing became GL.invertCulling.", "GL.invertCulling = "),
+        Renamed("UberWaterReflection.cs", @"GL\.SetRevertBackfacing\((true|false)\);", "GL.invertCulling = $1;", 2, "GL.SetRevertBackfacing became GL.invertCulling.", "GL.invertCulling = "),
+        Renamed("PrewarmParticles.cs", @"particle\.lifetime\b", "particle.remainingLifetime", 1, "ParticleSystem.Particle.lifetime became remainingLifetime."),
+        Renamed("Rope.cs", @"\.solverIterationCount\b", ".solverIterations", 1, "Rigidbody.solverIterationCount became solverIterations."),
 
         new("InstantiateAnimator.cs",
             @"\[SerializePrivateVariables\]",
