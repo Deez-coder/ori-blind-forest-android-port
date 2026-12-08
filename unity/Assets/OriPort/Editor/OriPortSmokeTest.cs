@@ -84,7 +84,10 @@ public static class OriPortSmokeTest
         tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
         RenderTexture.active = prevActive;
         RenderTexture.ReleaseTemporary(rt);
-        string file = Path.Combine(s_out, $"shot-{s_shot++:00}.png");
+        string file = Path.Combine(s_out, $"shot-{s_shot:00}.png");
+        // In a windowed editor also save the Game view as the player would see it (written at the end of the frame).
+        if (!Application.isBatchMode) ScreenCapture.CaptureScreenshot(Path.Combine(s_out, $"gameview-{s_shot:00}.png"));
+        s_shot++;
         File.WriteAllBytes(file, tex.EncodeToPNG());
         UnityEngine.Object.DestroyImmediate(tex);
         Note($"screenshot {Path.GetFileName(file)} ({cams.Length} cameras: {string.Join(", ", cams.Select(c => c.name))})");

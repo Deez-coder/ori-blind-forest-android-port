@@ -233,3 +233,22 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
   `maximumDeltaTime = 1/60` (D-section "Timing"): every frame under 60 fps slows the game down.
 - In `-batchmode`, `WaitForEndOfFrame` never resumes (no Game view renders), so the boot stops after the warm-up.
   Play-mode tests must run in a windowed editor.
+
+## Export defects found in play mode (2026-12-08)
+
+- **All 3,816 exported shaders are placeholders** (3,761 `Hidden/UberShader/*`, 20 image effects, 34 particle/FX
+  and Unity built-in names like `Particles/Additive`, plus `Hidden/Uber Sein Post Processing`). The placeholder
+  body is a lit Lambert surface shader; Ori's scenes have no lights and every frame passes through the post shader,
+  so the picture is black. Builder `replace-shaders` writes stand-ins (confirmed count by its dry run).
+- Uber shader inputs (from `AtlasSpriteTextureBinder`, `UberShaderTextureBase`): `_MainTex_US_ATLAS` = sprite rect
+  in the atlas (x, y, w, h, normalised); `_MainTex_US_ATLAS_ST` = trimmed area within the sprite quad (x0, y0, w, h);
+  `_MainTex_US_ST` = (scroll x, scroll y, rotation rad, rotation speed rad/s); `_UberShaderBlendModeDst` /
+  `_UberShaderColorMask` = blend destination factor and colour mask.
+- Post-processing (`UberPostProcess.DoPost`): pass 1 = bloom bright pass at 1/4 size, pass 0 = composite into
+  PostTarget (`_ColorBuffer` = blurred bloom), sub-cameras and the UI camera render onto PostTarget, pass 3 = to the
+  screen. `_ContrastBright`/`_ContrastBrightUI` = (contrast, brightness) applied as `c * x + y`. The original shader
+  declared `_Intensity` as a Vector and `_ContrastBrightUI` as a texture while the code sets a float and a vector:
+  2022.3 logs "already exists in the property sheet with a different type".
+- **Duplicate file IDs** in 4 UI prefabs (`optionsScreen`, `inventoryScreen`, `skillTreeUI`, `areaMapUI`; 29 IDs):
+  two different objects share one local ID, Unity refuses to load the file, and `MenuScreenManager.OptionsPrefab`
+  shows as a MissingReferenceException. Builder `fix-duplicate-ids` (dry run: 29 renumbered, 0 guessed).

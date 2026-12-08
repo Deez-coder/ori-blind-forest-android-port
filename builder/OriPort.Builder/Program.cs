@@ -21,6 +21,12 @@ public static class Program
                 case "setup-project":
                     if (args.Length < 3) return Usage();
                     return ProjectSetup.Run(args[1], args[2], link: args.Contains("--link"));
+                case "fix-duplicate-ids":
+                    if (args.Length < 2) return Usage();
+                    return DuplicateIdFixer.Run(args[1], dryRun: args.Contains("--dry-run"));
+                case "replace-shaders":
+                    if (args.Length < 2) return Usage();
+                    return ShaderReplacer.Run(args[1], dryRun: args.Contains("--dry-run"));
                 case "convert-videos":
                     if (args.Length < 3) return Usage();
                     int fi = Array.IndexOf(args, "--ffmpeg");
@@ -52,6 +58,13 @@ public static class Program
               setup-project <ExportedProject folder> <repo unity/Assets/OriPort folder> [--link]
                   Packages (Input System), input handling "Both", framework DLLs out of Plugins, and OriPort's
                   Unity code into Assets/OriPort (copied; --link makes a directory link for development).
+
+              fix-duplicate-ids <Assets folder> [--dry-run]
+                  Renumber objects that share a file ID inside one prefab/scene (Unity 2022 won't load those).
+
+              replace-shaders <Assets folder> [--dry-run]
+                  Rewrite AssetRipper's placeholder shaders into working stand-ins with the same names and
+                  properties (uber shaders, post-processing, image effects, particles/FX).
 
               convert-videos <StreamingAssets folder> <output folder> [--ffmpeg <path>]
                   Turn the game's .avi videos into Android-friendly .mp4 (H.264 copied when possible, AAC audio).
