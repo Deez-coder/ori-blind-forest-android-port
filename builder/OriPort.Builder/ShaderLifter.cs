@@ -528,6 +528,16 @@ public static class ShaderLifter
                 "ne" => $"(float4)({Src(args[1])} != {Src(args[2])})",
                 "movc" => $"lerp({Src(args[3])}, {Src(args[2])}, (float4)({Src(args[1])} != 0))",
                 "and" => And(args),
+                // Integers are kept as plain numbers in float registers. A D3D boolean is an integer -1 (all bits
+                // set) or 0; ours are 1.0 / 0.0, so integer ops read boolean components as their integer value.
+                "iadd" => $"({IntSrc(args[1])} + {IntSrc(args[2])})",
+                "ineg" => $"(-{IntSrc(args[1])})",
+                "itof" or "utof" => IntSrc(args[1]),
+                "ftoi" or "ftou" => $"trunc({Src(args[1])})",
+                "ilt" or "ult" => $"(float4)({IntSrc(args[1])} < {IntSrc(args[2])})",
+                "ige" or "uge" => $"(float4)({IntSrc(args[1])} >= {IntSrc(args[2])})",
+                "ieq" => $"(float4)({IntSrc(args[1])} == {IntSrc(args[2])})",
+                "ine" => $"(float4)({IntSrc(args[1])} != {IntSrc(args[2])})",
                 "deriv_rtx" or "deriv_rtx_coarse" or "deriv_rtx_fine" => $"ddx({Src(args[1])})",
                 "deriv_rty" or "deriv_rty_coarse" or "deriv_rty_fine" => $"ddy({Src(args[1])})",
                 "sample" => Sample(args, null),
@@ -535,7 +545,39 @@ public static class ShaderLifter
                 "sample_b" => Sample(args, "b"),
                 _ => throw new LiftException("unsupported instruction", bop),
             };
+            TrackKind(args[0], bop is "lt" or "ge" or "eq" or "ne" or "ilt" or "ult" or "ige" or "uge" or "ieq" or "ine"
+                || (bop == "and" && !Regex.IsMatch(args[2].Trim(), @"^l\(")));
             return Assign(args[0], expr, sat);
+        }
+
+        // Register components that currently hold a boolean (1.0 / 0.0 here, -1 / 0 as a D3D integer).
+        readonly HashSet<string> _bools = new();
+
+        void TrackKind(string dst, bool isBool)
+        {
+            var m = Regex.Match(dst.Trim(), @"^r(\d+)(?:\.([xyzw]+))?$");
+            if (!m.Success) return;
+            foreach (char c in m.Groups[2].Success ? m.Groups[2].Value : "xyzw")
+            {
+                string k = $"r{m.Groups[1].Value}.{c}";
+                if (isBool) _bools.Add(k); else _bools.Remove(k);
+            }
+        }
+
+        // A source operand for an integer instruction: boolean components become -1 / 0.
+        string IntSrc(string op)
+        {
+            string t = op.Trim();
+            bool neg = t.StartsWith("-");
+            if (neg) t = t[1..];
+            var m = Regex.Match(t, @"^r(\d+)(?:\.([xyzw]+))?$");
+            if (!m.Success) return Src(op);
+            string swz = Swizzle4(m.Groups[2].Success ? m.Groups[2].Value : "xyzw");
+            if (!swz.Any(c => _bools.Contains($"r{m.Groups[1].Value}.{c}"))) return Src(op);
+            var comps = swz.Select(c => _bools.Contains($"r{m.Groups[1].Value}.{c}")
+                ? $"(-r{m.Groups[1].Value}.{c})" : $"r{m.Groups[1].Value}.{c}");
+            string e = $"float4({string.Join(", ", comps)})";
+            return neg ? $"(-{e})" : e;
         }
 
         // Booleans are kept as 1.0 / 0.0 (comparisons produce them), so "and" is a logical AND: with another
