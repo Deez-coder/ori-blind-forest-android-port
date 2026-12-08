@@ -18,6 +18,17 @@ public static class ScriptPatcher
 
     static readonly Rule[] Rules =
     {
+        // EnvironmentLight.ClearBind writes the light *texture* slots (LightNames[.., 0]) as colours. Unity 5.3
+        // accepted that silently and it changed nothing on screen (the shaders sample textures there). Unity 2022
+        // records the slot as a colour and then refuses the next SetTexture on it ("already exists in the property
+        // sheet with a different type"), which can leave the environment light unbound. Keep the original
+        // on-screen behaviour: the two calls become no-ops.
+        new("EnvironmentLight.cs",
+            @"^(\s*)bindMaterial\.SetColor\(LightNames\[(0|1), num, 0\], Color\.clear\);",
+            "${1}// OriPort: no-op (was SetColor on a texture slot; see builder ScriptPatcher)",
+            "ClearBind sets texture slots as colours; harmless in Unity 5.3, breaks later SetTexture in 2022.",
+            ExpectedMatches: 2, Guard: "// OriPort: no-op (was SetColor on a texture slot"),
+
         new("InstantiateAnimator.cs",
             @"\[SerializePrivateVariables\]",
             "[SerializeField]",
