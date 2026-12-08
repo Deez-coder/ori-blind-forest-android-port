@@ -150,3 +150,30 @@ Unity then compiles it for Vulkan and GLES 3. Like every other step, this runs o
 - The `replace-shaders` stand-ins stay as the fallback for any shader the lifter can't handle.
 - Risk: PC-grade shaders may be heavy on low-end phones (vertex-side interaction effects, many texture layers).
   Measure in milestone 1, then optimise the costly modules by hand.
+
+## D15: Players must be able to build on the phone, with no PC (2026-12-08, user requirement)
+
+The user: requiring a PC to *build* is a deal breaker for a public release. How players obtain their game files
+is out of scope; turning their files into a native, runnable Android game must happen on the phone.
+
+**Architecture this forces (supersedes D2's "builder on the PC" for players; D2b becomes the main route):**
+- **One shareable APK** with only OriPort's own work: the Unity 2022 engine runtime, OriPort code (launcher,
+  touch, compat layer), the on-device converter, and empty template bundles built by us. No game code or data.
+- **On-device converter** (runs once, with a progress screen, PortMaster-style):
+  1. *Game code:* the player's `Assembly-CSharp.dll` is patched on the phone (our patch rules re-expressed as IL
+     edits with Mono.Cecil instead of source edits) and loaded with **HybridCLR** (IL2CPP + interpreter).
+  2. *Assets:* the Unity 5.3 files are read (AssetsTools.NET / AssetRipper's GPL core) and written as Unity
+     2022.3.62f3 runtime bundles, filled into our template bundles. The fixers that already exist (audio channel
+     byte, bool lists, duplicate IDs, legacy particles) become steps of this conversion.
+  3. *Textures:* DXT -> ASTC on the phone (Arm astc-encoder, NEON).
+  4. *Shaders:* the D14 lifter gets a **GLSL ES 3 backend** and runs on the phone. Unity's GLES programs are GLSL
+     source compiled by the driver, so no Unity shader compiler is needed. GLES3 first; Vulkan later (SPIR-V via
+     glslang on the device) or never.
+  5. *Videos:* remux/transcode on the device (MediaCodec).
+- **The PC pipeline stays as the development oracle:** the Unity-editor build is the reference the on-phone
+  output is compared against, and it keeps working for development and testing.
+
+**Deciding spike (first):** write one converted Texture2D and one Mesh from the 5.3 files into a Unity 2022.3
+bundle in pure C# and load it in our build; then a scene with a GameObject + game MonoBehaviour via HybridCLR.
+**Risks:** the 2022 runtime serialized layout for every used type (Mesh, Material, AnimationClip, scenes...);
+HybridCLR with scene-attached MonoBehaviours from bundles; conversion time and storage on low-end phones.
