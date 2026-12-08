@@ -73,3 +73,8 @@ refuses to save .mat files while playing; smoke test 15 logged "Not saving 242 m
 colours were restored from AssetRipper Yaml exports of the played scenes (levels 0-3, 59, 60, 302 with their
 sharedassets and resources.assets): 171 materials restored, 66 left unmatched (not from those scenes). Builds made
 by the builder never enter play mode, so players are not affected.
+
+## AssetRipper writes bool lists as hex strings (2026-12-08)
+
+`List<bool> LoopsToPlay` came out as `LoopsToPlay: 0001` (the byte-array form); Unity 2022 loads it short and the
+music player indexed past the end. `fix-bool-lists` rewrites such fields as YAML lists.

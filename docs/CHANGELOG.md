@@ -66,3 +66,7 @@
 
 - Title logo restored: editor play sessions had saved faded materials into the test project; added
   `OriPortMaterialGuard` and restored 171 materials. Smoke test 15: logo visible, 0 errors.
+- Builder `export-project` / `export-yaml` (AssetRipper headless from the builder). `export-yaml` covers all 3,811
+  shaders and all 2,161 clips; `fix-audio-channels` found 23 more quad clips (250 in all).
+- Builder `fix-bool-lists`: `List<bool>` fields exported as hex strings broke the dynamic music
+  (`SoundCompositionPlayer` ArgumentOutOfRange, smoke test 16).

@@ -30,6 +30,9 @@ public static class Program
                 case "fix-duplicate-ids":
                     if (args.Length < 2) return Usage();
                     return DuplicateIdFixer.Run(args[1], dryRun: args.Contains("--dry-run"));
+                case "fix-bool-lists":
+                    if (args.Length < 2) return Usage();
+                    return BoolListFixer.Run(args[1], dryRun: args.Contains("--dry-run"));
                 case "fix-audio-channels":
                     if (args.Length < 3) return Usage();
                     return AudioChannelFixer.Run(args[1], args[2], dryRun: args.Contains("--dry-run"));
@@ -87,6 +90,9 @@ public static class Program
 
               fix-duplicate-ids <Assets folder> [--dry-run]
                   Renumber objects that share a file ID inside one prefab/scene (Unity 2022 won't load those).
+
+              fix-bool-lists <Assets folder> [--dry-run]
+                  Rewrite List<bool>/bool[] fields AssetRipper wrote as hex strings into YAML lists.
 
               fix-audio-channels <yaml audio export folder> <Assets folder> [--dry-run]
                   Correct the channel count in exported Ogg clips (4-channel clips come out labelled mono).
