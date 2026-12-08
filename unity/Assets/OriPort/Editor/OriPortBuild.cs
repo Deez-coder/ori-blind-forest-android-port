@@ -91,6 +91,9 @@ public static class OriPortBuild
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.android");
         PlayerSettings.productName = "Ori DE (OriPort)";
+        // The PC game never had an Android version code; Gradle refuses 0.
+        PlayerSettings.Android.bundleVersionCode = Math.Max(1, PlayerSettings.Android.bundleVersionCode);
+        PlayerSettings.bundleVersion = "0.1.0";
         PlayerSettings.companyName = "OriPort";
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;
