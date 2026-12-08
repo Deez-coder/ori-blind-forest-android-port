@@ -130,3 +130,23 @@ Unity on Android defaults to 30 fps. With Ori's `maximumDeltaTime = 1/60` that w
 `OriPortBoot` (BeforeSceneLoad) sets `Application.targetFrameRate = 60` on every platform. It also applies
 `graphics.ini` (resolution scale 50-100% via `Screen.SetResolution`, FPS counter) and logs device facts.
 Quality presets will hook in with the mobile shaders.
+
+## D14: Lift the original D3D11 shader programs to HLSL on the player's PC (2026-12-08)
+
+AssetRipper's free edition only exports placeholder shaders (decompilation is a paid feature). Its "Yaml Asset"
+export, however, keeps every shader's compiled D3D11 programs (LZ4 blob) and the ShaderLab skeleton (passes,
+blend/ZTest/ColorMask, tags, fallback). Unity's binding table next to each program gives the constant and texture
+names (see the knowledge base topic `unity/shader-bytecode-unity5.md`).
+
+The programs use a small instruction set (about 30 Shader Model 4 instructions cover nearly all of them). So the
+builder will **translate each program mechanically into HLSL** and write a Unity shader with the original state.
+Unity then compiles it for Vulkan and GLES 3. Like every other step, this runs on the player's own install
+(disassembly with `d3dcompiler_47.dll`, which every Windows 10/11 has), so the repository still holds no game code.
+
+- Why: exact look for 3,816 shaders at once. A hand rewrite would take weeks and still differ in the details.
+- Rejected: hand-writing every module first (slow, inexact; kept as the later mobile-optimisation path where a
+  lifted shader turns out too heavy for phones); HLSLcc to GLSL (GLES only, no Vulkan, harder to integrate in
+  Unity 2022); buying AssetRipper Premium for its decompiler (paid, and not something each player could run).
+- The `replace-shaders` stand-ins stay as the fallback for any shader the lifter can't handle.
+- Risk: PC-grade shaders may be heavy on low-end phones (vertex-side interaction effects, many texture layers).
+  Measure in milestone 1, then optimise the costly modules by hand.
