@@ -36,4 +36,4 @@ Editor doesn't run on Android). Possible later routes, in order of preference:
 2. **Build in the player's own cloud account** (GitHub Actions / GameCI): upload their files, download the APK.
    Legal (their account, their copy) but needs a Unity licence in CI and an ~11 GB upload; fragile.
 Never: building for someone else and sharing the result (that distributes the game).
-Revisit after milestone 1 and the mobile shader rewrite.
+Revisit after milestone 1 and the mobile shader rewrite. Research and the deciding spike: `docs/research/no-pc-build.md`.
