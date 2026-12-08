@@ -12,6 +12,8 @@ Run a step: `dotnet oriport-builder.dll <command> ...`.
 | --- | --- |
 | `setup-project <ExportedProject> <repo>/unity/Assets/OriPort [--link]` | Adds the Input System package, sets input handling to Both, moves AssetRipper's framework DLLs out of `Assets/Plugins`, installs OriPort's Unity code into `Assets/OriPort`. |
 | `convert-legacy-particles <ExportedProject>/Assets [--dry-run]` | Rewrites component types Unity 2022 no longer has (legacy particles, WorldParticleCollider, GUIText, GUITexture) in scenes and prefabs into OriPort's stand-in scripts, before Unity imports them. |
+| `export-project <game folder> <output> [--assetripper <exe>]` | Starts AssetRipper 2.0 headless on a free port and exports the install as a Unity project (shaders as placeholders). |
+| `export-yaml <game folder> <export-project output> <output> [--assetripper <exe>]` | Second, small AssetRipper export in "Yaml Asset" mode of only the files holding shaders or audio clips (picked from `AuxiliaryFiles/path_id_map.json`): 258 files, about 5 min. Input for `lift-shaders` and `fix-audio-channels`. |
 | `patch-scripts <ExportedProject>/Assets/Scripts [--dry-run]` | Applies OriPort's source-fix rules (see `ScriptPatcher.cs`, each rule says why) to the decompiled game scripts. Fails loudly if a rule no longer matches. |
 | `fix-duplicate-ids <ExportedProject>/Assets [--dry-run]` | Renumbers objects that share a file ID inside one prefab (4 UI prefabs in the export: options, inventory, skill tree, area map); Unity 2022 refuses to load such files. Each reference goes to the right copy by back-links, mention order or field name vs script type. |
 | `lift-shaders <yaml shader export> <ExportedProject>/Assets [--dry-run] [--only <name>]` | D14: rebuilds each shader from this install's own compiled D3D11 programs (AssetRipper "Yaml Asset" export): disassembled with the system `d3dcompiler_47.dll`, translated instruction by instruction to HLSL, keyword variants as `multi_compile`, original blend/ZTest/ColorMask kept. Shaders it can't translate keep their stand-ins (report in `Logs/oriport-lift-shaders.txt`). |
@@ -19,7 +21,7 @@ Run a step: `dotnet oriport-builder.dll <command> ...`.
 | `replace-shaders <ExportedProject>/Assets [--dry-run]` | Rewrites AssetRipper's placeholder shaders (all 3,816) into working stand-ins with the same names and properties, so materials keep their links. |
 | `convert-videos <ExportedProject>/Assets/StreamingAssets <datapack>/StreamingAssets` | .avi → .mp4 for Android (H.264 copied, AAC audio, faststart). Needs FFmpeg (`winget install Gyan.FFmpeg`). |
 
-Still to come: the export step (AssetRipper), the Unity build step, data-pack packaging, and one `build`
+Still to come: the Unity build step, data-pack packaging, and one `build`
 command that chains everything from a Steam install path.
 
 All steps can be run again safely.

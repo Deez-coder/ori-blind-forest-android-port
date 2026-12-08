@@ -12,6 +12,12 @@ public static class Program
         {
             switch (args[0])
             {
+                case "export-project":
+                    if (args.Length < 3) return Usage();
+                    return AssetRipperExport.RunProject(args[1], args[2], Opt(args, "--assetripper"));
+                case "export-yaml":
+                    if (args.Length < 4) return Usage();
+                    return AssetRipperExport.RunYaml(args[1], args[2], args[3], Opt(args, "--assetripper"));
                 case "convert-legacy-particles":
                     if (args.Length < 2) return Usage();
                     return LegacyParticleConverter.Run(args[1], dryRun: args.Contains("--dry-run"));
@@ -49,10 +55,23 @@ public static class Program
         }
     }
 
+    static string? Opt(string[] args, string name)
+    {
+        int i = Array.IndexOf(args, name);
+        return i > 0 && i + 1 < args.Length ? args[i + 1] : null;
+    }
+
     static int Usage()
     {
         Console.Error.WriteLine("""
             usage: oriport-builder <command> [args]
+
+              export-project <game folder> <output folder> [--assetripper <exe>]
+                  Export the install as a Unity project with AssetRipper (headless).
+
+              export-yaml <game folder> <export-project output> <output folder> [--assetripper <exe>]
+                  Small "Yaml Asset" export of only the files holding shaders or audio clips (input for
+                  lift-shaders and fix-audio-channels).
 
               convert-legacy-particles <Assets folder> [--dry-run]
                   Rewrite legacy particle components (EllipsoidParticleEmitter, ParticleAnimator,
