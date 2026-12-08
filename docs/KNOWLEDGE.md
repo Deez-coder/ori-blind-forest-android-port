@@ -319,3 +319,16 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
   dayTwoSeinBeforeBerries, nightTime, theGift. Loops play continuously; layers play on the loops marked in
   `LoopsToPlay`. `theGift` (first playable scene) has one layer but `LoopCount: 0` and an empty list: the original
   threw ArgumentOutOfRange every loop and that layer never played. OriPort skips it quietly (same sound).
+
+## On the phone (first runs, 2026-12-08)
+
+- Device 1: Samsung Galaxy S24 Ultra (SM-S928B), Snapdragon 8 Gen 3, Adreno 750 (Vulkan), 11 GB RAM, Android 16,
+  2340x1080, `ro.product.cpu.abilist = arm64-v8a` only (no 32-bit: confirms Unity 5.3's ARMv7-only Android output
+  could never run here).
+- `Application.dataPath` on Android is the APK (`/data/app/.../base.apk`): anything the game writes "next to its
+  data" must be redirected (OutputFolder.BuildOutputPath was the first). Saves already go to `OriPortPaths.Saves`.
+- Windows-only P/Invoke in the game: `WindowManager` (user32, every 0.2 s: now skipped off Windows),
+  `HighPerformanceCounter` (kernel32, unused), AVPro and XInput (bypassed by earlier rules).
+- `UberShaderPrewarmer` logs "Something went wrong with shader warming!" for shaders the build doesn't contain
+  (6 in the 11-scene test build): harmless, the warm-up skips them.
+- Test APK install over USB (adb, streamed): 1.83 GB in 72 s.

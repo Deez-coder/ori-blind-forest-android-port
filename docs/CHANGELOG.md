@@ -90,3 +90,7 @@
 - **First Android APK built** (milestone 1 test build): 11 scenes embedded, IL2CPP arm64, Vulkan + GLES3, ASTC;
   1.83 GB APK (`<private workspace>/builds/OriPort-test.apk`, private: contains the user's game data).
   Rebuild after the first: 11 min. Not yet run on a phone.
+- First run on a phone (Galaxy S24 Ultra): launcher -> Play -> Unity (Vulkan, Adreno 750) -> loading screen, then
+  stuck: `OutputFolder.BuildOutputPath` creates a folder under `Application.dataPath` (the read-only APK on
+  Android), so `GamePlaceholder` never created the game controller. Fixed (rule 30), plus `WindowManager` off
+  Windows (rule 31). Rebuild 3 for the second run.

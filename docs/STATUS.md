@@ -54,6 +54,17 @@ line; the PC pipeline stays as the development reference. Spike passed (texture 
 C#). Converter next steps: `converter/README.md`. The Android test build (milestone 1) still matters: it is the
 engine/launcher shell the converter output will run in.
 
+**Phone state (2026-12-08 evening):** test APK (11 scenes, 1.83 GB) installed on the user's Galaxy S24 Ultra
+(SM-S928B, Snapdragon 8 Gen 3 / Adreno 750, Android 16, arm64 only). First run: launcher, Unity on Vulkan,
+OriPort boot and the game's loading screen work; then the boot failed (game tried to create a folder inside the
+read-only APK -> no game controller). Fixed with 2 patch rules (31 total); rebuild 3 running
+(`notes/android-build-3.log`). **The user installs APKs themselves** (USB debugging off); without it there is no
+logcat, so add a log file the launcher can export before the next round if the run fails silently.
+
+**Resume here:** 1) user reports run 2 (title screen? touch controls? sound?); 2) phone fixes as needed;
+3) a log file + "Export logs" in the launcher; 4) converter: many objects per bundle + references, then
+GameObject/MonoBehaviour via HybridCLR (`converter/README.md`).
+
 ## Next checks, in order
 
 **Resume here (next session):**
