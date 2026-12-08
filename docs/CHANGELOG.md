@@ -72,3 +72,10 @@
   (`SoundCompositionPlayer` ArgumentOutOfRange, smoke test 16).
 - patch-scripts rule 19: `EnvironmentLight.ClearBind` set the light texture slots as colours (a game bug Unity
   5.3 ignored); on 2022 it blocked the next `SetTexture` (`_LightMain0`/`_LightBounce0` errors). Now a no-op.
+- **Gameplay reached in the editor** (smoke test 20): title -> new game -> prologue -> the first playable
+  section; walking and jumping through swallowsNestTheGift, swallowsNestCaveBefore into swallowsNestGettingBerries.
+  Lighting, foliage, animation and camera look right.
+- patch-scripts: the 7 auto-upgradable API uses (8 sites) rewritten, so Unity's Script Updating dialog no longer
+  appears; music layer guard for theGift's data (29 rules).
+- Smoke test: `-oriPressFrom <scene>` (press clock starts when that scene loads; fixed times once landed on Quit),
+  focus-loss pause screens closed, editor-only messages listed apart.

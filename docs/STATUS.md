@@ -51,13 +51,16 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 
 **Resume here (next session):**
 State 2026-12-08: all shaders lifted (3,806 of 3,811), title screen correct (logo, no storm, clean audio),
-the game plays through the menus into the prologue scenes with 0 errors (smoke tests 14, 15).
+the game plays through the menus and prologue into **gameplay** (walking/jumping through the first sections,
+smoke test 20).
 1. Builder: the AssetRipper "Yaml Asset" export step over the whole game (shaders + audio metadata; today it was
    run by hand over the 240 shader files), so `lift-shaders` and `fix-audio-channels` run from a clean install.
    The 52 clips without metadata get fixed by it.
 2. The 5 shaders that don't lift yet: `SeinWater/Cross|Edge|Top` (integer `iadd`), `Standard` (`sample_c_lz`),
    one with `dcl_immediateConstantBuffer`.
-3. Smoke test from the title through new game into the first gameplay scene (presses work: `-oriPress`).
+3. Longer gameplay checks: the first Ori-controlled section, water (needs the SeinWater shaders), save/load.
+   Presses: `-oriPressFrom titleScreenSwallowsNest -oriPress "4:Up,7:A,13:A,19:A,..."`; gameplay starts about
+   140 s after the title.
 4. Skip or shorten the shader warm-up (it now takes about 1 s in the editor; check on phones).
 5. Then milestone 1: the Android build.
 

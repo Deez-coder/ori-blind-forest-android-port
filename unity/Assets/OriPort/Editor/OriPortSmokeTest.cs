@@ -256,6 +256,12 @@ public static class OriPortSmokeTest
         Note($"screenshot {Path.GetFileName(file)} ({cams.Length} cameras: {string.Join(", ", cams.Select(c => c.name))})");
     }
 
+    // Messages that only exist because the game runs inside the editor; listed apart in the report.
+    // "Destroying assets": DestroyManager frees an unloaded scene's textures/meshes with Object.Destroy, which a
+    // player build allows (in-memory copies) but the editor refuses for project assets.
+    static readonly string[] s_editorOnly = { "Destroying assets is not permitted to avoid data loss" };
+    static readonly Dictionary<string, int> s_editorNoise = new Dictionary<string, int>();
+
     static void OnLog(string message, string stack, LogType type)
     {
         if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
@@ -263,6 +269,12 @@ public static class OriPortSmokeTest
         string key = $"{type}: {message.Split('\n')[0]}\n    at {firstFrame.Trim()}";
         lock (s_lock)
         {
+            if (s_editorOnly.Any(e => message.StartsWith(e)))
+            {
+                s_editorNoise.TryGetValue(key, out int m);
+                s_editorNoise[key] = m + 1;
+                return;
+            }
             if (s_errors.TryGetValue(key, out int n)) s_errors[key] = n + 1;
             else { s_errors[key] = 1; s_order.Add(key); }
         }
@@ -289,6 +301,11 @@ public static class OriPortSmokeTest
             sb.AppendLine().AppendLine("== audio").Append(AudioReport());
             sb.AppendLine().AppendLine("== errors (first seen order, count)");
             foreach (var k in s_order) sb.AppendLine($"[{s_errors[k]}x] {k}");
+            if (s_editorNoise.Count > 0)
+            {
+                sb.AppendLine().AppendLine("== editor-only messages (not errors in a build)");
+                foreach (var kv in s_editorNoise) sb.AppendLine($"[{kv.Value}x] {kv.Key}");
+            }
         }
         File.WriteAllText(Path.Combine(s_out, "smoke-report.txt"), sb.ToString());
         Debug.Log("[OriPortSmoke] done, report in " + s_out);

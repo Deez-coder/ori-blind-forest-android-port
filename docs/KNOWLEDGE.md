@@ -305,3 +305,17 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
 - `ClearBind` in the original writes the texture slots with `SetColor(..., Color.clear)`: in Unity 5.3 that did
   nothing visible; in 2022 it blocks later `SetTexture` on that material. OriPort's patch makes it a no-op (same
   on-screen result as the original).
+
+## Scene streaming and unloading
+
+- `DestroyManager` frees an unloaded scene's textures/meshes (`SceneRoot.SceneResources`) with `Object.Destroy`,
+  a few per frame. Allowed in a player build (in-memory copies; this keeps memory down, important on phones). In the
+  editor those are project assets: Unity refuses ("Destroying assets is not permitted"), about 1,500 messages per
+  scene change. Editor-only; the smoke test lists them apart.
+
+## Music compositions (SoundComposition)
+
+- 6 compositions (ScriptableObjects in `MonoBehaviour/`): dayOneCave, dayOneOpening, dayTwoSeinAfterBerries,
+  dayTwoSeinBeforeBerries, nightTime, theGift. Loops play continuously; layers play on the loops marked in
+  `LoopsToPlay`. `theGift` (first playable scene) has one layer but `LoopCount: 0` and an empty list: the original
+  threw ArgumentOutOfRange every loop and that layer never played. OriPort skips it quietly (same sound).
