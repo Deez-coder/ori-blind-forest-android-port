@@ -62,7 +62,10 @@ smoke test 20).
    Presses: `-oriPressFrom titleScreenSwallowsNest -oriPress "4:Up,7:A,13:A,19:A,..."`; gameplay starts about
    140 s after the title.
 4. Skip or shorten the shader warm-up (it now takes about 1 s in the editor; check on phones).
-5. Then milestone 1: the Android build.
+5. **Milestone 1 started (2026-12-08):** `OriPortBuild.BuildAndroid` (editor script) builds a test APK with the
+   boot-to-first-playable scenes embedded (`-oriScenes first`, marker file unlocks Play). First build:
+   `notes/android-build-1.log` -> `<private workspace>/builds/OriPort-test.apk`. Next: install on the user's
+   phone, check it starts, measure frame time. The project now stays on the Android target (editor tests still work).
 
 Test-project hygiene: play sessions used to save faded materials into the private project (the missing logo);
 `OriPortMaterialGuard` now blocks that. If it ever happens again, `<private workspace>/tools/restore_play_materials.py`
