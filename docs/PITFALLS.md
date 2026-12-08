@@ -78,3 +78,10 @@ by the builder never enter play mode, so players are not affected.
 
 `List<bool> LoopsToPlay` came out as `LoopsToPlay: 0001` (the byte-array form); Unity 2022 loads it short and the
 music player indexed past the end. `fix-bool-lists` rewrites such fields as YAML lists.
+
+## Android texture format set after the platform switch: every texture imported twice (2026-12-08)
+
+The first Android build switched with `-buildTarget Android` (Unity's default texture format), then the build
+script selected ASTC, so all ~10,300 textures were converted again (about an hour lost). Pass
+`-setDefaultPlatformTextureFormat astc` with `-buildTarget Android`; the script now only changes the format when it
+differs, with a warning.

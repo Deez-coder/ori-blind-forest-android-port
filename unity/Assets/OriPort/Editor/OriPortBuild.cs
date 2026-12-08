@@ -1,6 +1,9 @@
 // OriPort editor tools. GPL-3.0-or-later.
 // Android player build, runnable from the command line:
-//   Unity.exe -batchmode -quit -projectPath <proj> -buildTarget Android -executeMethod OriPortBuild.BuildAndroid
+//   Unity.exe -batchmode -quit -projectPath <proj> -buildTarget Android -setDefaultPlatformTextureFormat astc
+//             -executeMethod OriPortBuild.BuildAndroid
+// Pass -setDefaultPlatformTextureFormat astc on the first switch to Android: otherwise Unity converts every texture
+// to its default format on the switch and then a second time when this script selects ASTC (hours on this game).
 //             [-oriApk <file.apk>] [-oriScenes first|all|<name,name,...>] [-oriDev]
 // first (default): the scenes from boot to the first playable areas, embedded in the APK (milestone 1 test build;
 //   the launcher sees a marker file and unlocks Play without a data pack).
@@ -92,7 +95,13 @@ public static class OriPortBuild
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.allowedAutorotateToPortrait = false;
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
-        EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        // Changing this re-imports every texture, so only touch it when it differs.
+        if (EditorUserBuildSettings.androidBuildSubtarget != MobileTextureSubtarget.ASTC)
+        {
+            Debug.LogWarning("[OriPortBuild] texture format was not ASTC: every texture re-imports now " +
+                             "(use -setDefaultPlatformTextureFormat astc when switching to Android)");
+            EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        }
         EditorUserBuildSettings.buildAppBundle = false;
     }
 
