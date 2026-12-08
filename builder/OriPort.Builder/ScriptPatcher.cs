@@ -47,13 +47,20 @@ public static class ScriptPatcher
             "ParticleSystem.Particle.lifetime became remainingLifetime (object initializer).", "remainingLifetime = Lifetime,"),
         Renamed("Rope.cs", @"\.solverIterationCount\b", ".solverIterations", 1, "Rigidbody.solverIterationCount became solverIterations."),
 
-        // Game bug: the music layer counter only wraps when it *equals* LoopCount. After a switch from a 2-loop
-        // composition (counter at 1) to a 1-loop one, it steps past 1 and never wraps; the next 2-loop piece then
-        // indexes LoopsToPlay out of range every loop (ArgumentOutOfRange each ~37 s, music layers stop).
+        // Music layers (SoundCompositionPlayer). The game's own data has a composition (theGift: the first playable
+        // scene) with one layer but LoopCount 0 and an empty LoopsToPlay, so the original indexed an empty list on
+        // every loop (ArgumentOutOfRange, logged and ignored; the layer never played). Keep that result (the layer
+        // stays silent) without the exception: skip a layer whose list is too short. The counter also wraps with
+        // >= instead of == so it can't run past LoopCount (same result for valid data).
         new("SoundCompositionPlayer.cs",
             @"if \(m_loop == SoundComposition\.LoopCount\)",
             "if (m_loop >= SoundComposition.LoopCount)",
-            "The music layer counter only wrapped on equality and could run past LoopCount after a composition switch."),
+            "The music layer counter wraps with >= so it can't run past LoopCount."),
+        new("SoundCompositionPlayer.cs",
+            @"if \(soundLayer\.LoopsToPlay\[m_loop\]\)",
+            "if (m_loop < soundLayer.LoopsToPlay.Count && soundLayer.LoopsToPlay[m_loop])",
+            "Skip music layers whose LoopsToPlay is shorter than the loop count (theGift's data; the original threw).",
+            Guard: "m_loop < soundLayer.LoopsToPlay.Count"),
 
         new("InstantiateAnimator.cs",
             @"\[SerializePrivateVariables\]",
