@@ -2,6 +2,7 @@
 // Play-mode smoke test for the converted project, runnable from the command line:
 //   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
 //             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
+//             [-oriPress "15:A,18:A,22:Start,30:Left/2"]   (seconds:button[/hold seconds], through OriPortVirtualPad)
 // Opens the scene, enters play mode, records every error/exception (unique, with counts) and renders the game's
 // cameras to PNG every 10 s, then writes <out>/smoke-report.txt and quits (exit code 0 = ran, not "no errors").
 // Do not pass -nographics (cameras need a GPU) or -quit (play mode needs the editor loop).
@@ -31,7 +32,8 @@ public static class OriPortSmokeTest
         s_seconds = float.Parse(Arg("-oriSeconds", "40"), System.Globalization.CultureInfo.InvariantCulture);
         s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
         Directory.CreateDirectory(s_out);
-        Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}");
+        s_presses = ParsePresses(Arg("-oriPress", ""));
+        Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}, {s_presses.Count} presses");
 
         // Keep this class's state across entering play mode.
         EditorSettings.enterPlayModeOptionsEnabled = true;
@@ -67,7 +69,44 @@ public static class OriPortSmokeTest
             try { Shot(); } catch (Exception e) { Note("screenshot failed: " + e.Message); }
             Note($"frame {Time.frameCount}, fixed time {Time.fixedTime:0.0}, {Watch()}");
         }
+        int held = 0;
+        foreach (var p in s_presses)
+        {
+            if (t >= p.at && t < p.at + p.hold) held |= p.bits;
+            if (t >= p.at && !p.logged) { p.logged = true; Note($"press {p.name} for {p.hold:0.0} s"); }
+        }
+        OriPortVirtualPad.SetTouchState(held, Vector2.zero, Vector2.zero);
         if (t >= s_seconds) Finish();
+    }
+
+    sealed class Press { public double at, hold; public int bits; public string name = ""; public bool logged; }
+    static List<Press> s_presses = new List<Press>();
+
+    // Button names: A B X Y LB RB LT RT LS RS Select Start Up Down Left Right.
+    static List<Press> ParsePresses(string spec)
+    {
+        var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["A"] = OriPortVirtualPad.ButtonA, ["B"] = OriPortVirtualPad.ButtonB, ["X"] = OriPortVirtualPad.ButtonX,
+            ["Y"] = OriPortVirtualPad.ButtonY, ["LB"] = OriPortVirtualPad.LeftShoulder, ["RB"] = OriPortVirtualPad.RightShoulder,
+            ["LT"] = OriPortVirtualPad.LeftTrigger, ["RT"] = OriPortVirtualPad.RightTrigger, ["LS"] = OriPortVirtualPad.LeftStick,
+            ["RS"] = OriPortVirtualPad.RightStick, ["Select"] = OriPortVirtualPad.Select, ["Start"] = OriPortVirtualPad.Start,
+            ["Up"] = OriPortVirtualPad.TouchDpadUp, ["Down"] = OriPortVirtualPad.TouchDpadDown,
+            ["Left"] = OriPortVirtualPad.TouchDpadLeft, ["Right"] = OriPortVirtualPad.TouchDpadRight,
+        };
+        var list = new List<Press>();
+        foreach (var item in spec.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = item.Trim().Split(':');
+            var bh = parts[1].Split('/');
+            list.Add(new Press
+            {
+                at = double.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture),
+                hold = bh.Length > 1 ? double.Parse(bh[1], System.Globalization.CultureInfo.InvariantCulture) : 0.25,
+                bits = 1 << names[bh[0]], name = bh[0],
+            });
+        }
+        return list;
     }
 
     static void Shot()
