@@ -87,3 +87,6 @@
   player's 5.3 files written into Unity 2022 bundles in plain C# (no editor) and loaded by Unity 2022: passed
   (`converter/`).
 - Research: no-PC routes (`docs/research/no-pc-build.md`).
+- **First Android APK built** (milestone 1 test build): 11 scenes embedded, IL2CPP arm64, Vulkan + GLES3, ASTC;
+  1.83 GB APK (`<private workspace>/builds/OriPort-test.apk`, private: contains the user's game data).
+  Rebuild after the first: 11 min. Not yet run on a phone.
