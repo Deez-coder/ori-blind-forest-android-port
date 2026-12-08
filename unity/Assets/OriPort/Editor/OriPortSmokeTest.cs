@@ -1,0 +1,161 @@
+// OriPort editor tools. GPL-3.0-or-later.
+// Play-mode smoke test for the converted project, runnable from the command line:
+//   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
+//             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
+// Opens the scene, enters play mode, records every error/exception (unique, with counts) and renders the game's
+// cameras to PNG every 10 s, then writes <out>/smoke-report.txt and quits (exit code 0 = ran, not "no errors").
+// Do not pass -nographics (cameras need a GPU) or -quit (play mode needs the editor loop).
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+public static class OriPortSmokeTest
+{
+    static string s_out;
+    static double s_start, s_nextShot;
+    static float s_seconds;
+    static int s_shot;
+    static readonly Dictionary<string, int> s_errors = new Dictionary<string, int>();
+    static readonly List<string> s_order = new List<string>();
+    static readonly StringBuilder s_timeline = new StringBuilder();
+    static readonly object s_lock = new object();
+
+    public static void Run()
+    {
+        string scene = Arg("-oriScene", EditorBuildSettings.scenes.FirstOrDefault(s => s.enabled)?.path);
+        s_seconds = float.Parse(Arg("-oriSeconds", "40"), System.Globalization.CultureInfo.InvariantCulture);
+        s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
+        Directory.CreateDirectory(s_out);
+        Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}");
+
+        // Keep this class's state across entering play mode.
+        EditorSettings.enterPlayModeOptionsEnabled = true;
+        EditorSettings.enterPlayModeOptions = EnterPlayModeOptions.DisableDomainReload;
+
+        EditorSceneManager.OpenScene(scene, OpenSceneMode.Single);
+        Application.logMessageReceivedThreaded += OnLog;
+        EditorApplication.playModeStateChanged += OnPlayMode;
+        EditorApplication.isPlaying = true;
+    }
+
+    static void OnPlayMode(PlayModeStateChange change)
+    {
+        Note($"play mode: {change}");
+        if (change != PlayModeStateChange.EnteredPlayMode) return;
+        s_start = EditorApplication.timeSinceStartup;
+        s_nextShot = s_start + 5;
+        EditorApplication.update += Tick;
+    }
+
+    static string s_lastScene = "";
+
+    static void Tick()
+    {
+        double t = EditorApplication.timeSinceStartup - s_start;
+        string scenes = string.Join(", ", Enumerable.Range(0, UnityEngine.SceneManagement.SceneManager.sceneCount)
+            .Select(i => UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).name));
+        if (scenes != s_lastScene) { s_lastScene = scenes; Note($"scenes loaded: {scenes}"); }
+
+        if (EditorApplication.timeSinceStartup >= s_nextShot)
+        {
+            s_nextShot += 10;
+            try { Shot(); } catch (Exception e) { Note("screenshot failed: " + e.Message); }
+            Note($"frame {Time.frameCount}, fixed time {Time.fixedTime:0.0}, {Watch()}");
+        }
+        if (t >= s_seconds) Finish();
+    }
+
+    static void Shot()
+    {
+        const int w = 1280, h = 720;
+        var rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+        var prevActive = RenderTexture.active;
+        RenderTexture.active = rt; GL.Clear(true, true, Color.black); RenderTexture.active = prevActive;
+        var cams = Camera.allCameras.Where(c => c.enabled && c.gameObject.activeInHierarchy && c.targetTexture == null)
+                                    .OrderBy(c => c.depth).ToArray();
+        foreach (var c in cams) { c.targetTexture = rt; c.Render(); c.targetTexture = null; }
+        RenderTexture.active = rt;
+        var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+        tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
+        RenderTexture.active = prevActive;
+        RenderTexture.ReleaseTemporary(rt);
+        string file = Path.Combine(s_out, $"shot-{s_shot++:00}.png");
+        File.WriteAllBytes(file, tex.EncodeToPNG());
+        UnityEngine.Object.DestroyImmediate(tex);
+        Note($"screenshot {Path.GetFileName(file)} ({cams.Length} cameras: {string.Join(", ", cams.Select(c => c.name))})");
+    }
+
+    static void OnLog(string message, string stack, LogType type)
+    {
+        if (type != LogType.Error && type != LogType.Exception && type != LogType.Assert) return;
+        string firstFrame = (stack ?? "").Split('\n').FirstOrDefault(l => l.Trim().Length > 0) ?? "";
+        string key = $"{type}: {message.Split('\n')[0]}\n    at {firstFrame.Trim()}";
+        lock (s_lock)
+        {
+            if (s_errors.TryGetValue(key, out int n)) s_errors[key] = n + 1;
+            else { s_errors[key] = 1; s_order.Add(key); }
+        }
+    }
+
+    static void Note(string s)
+    {
+        double t = s_start > 0 ? EditorApplication.timeSinceStartup - s_start : 0;
+        string line = $"[{t,6:0.0}s] {s}";
+        lock (s_lock) s_timeline.AppendLine(line);
+        Debug.Log("[OriPortSmoke] " + line);
+    }
+
+    static void Finish()
+    {
+        EditorApplication.update -= Tick;
+        Application.logMessageReceivedThreaded -= OnLog;
+        var sb = new StringBuilder();
+        lock (s_lock)
+        {
+            sb.AppendLine($"OriPort smoke test, {DateTime.Now:yyyy-MM-dd HH:mm}, Unity {Application.unityVersion}");
+            sb.AppendLine($"unique errors: {s_order.Count}, total: {s_errors.Values.Sum()}");
+            sb.AppendLine().AppendLine("== timeline").Append(s_timeline);
+            sb.AppendLine().AppendLine("== errors (first seen order, count)");
+            foreach (var k in s_order) sb.AppendLine($"[{s_errors[k]}x] {k}");
+        }
+        File.WriteAllText(Path.Combine(s_out, "smoke-report.txt"), sb.ToString());
+        Debug.Log("[OriPortSmoke] done, report in " + s_out);
+        EditorApplication.Exit(0);
+    }
+
+    // Game statics worth seeing while booting (read by reflection, so this file has no hard dependency on them).
+    static readonly string[] s_watch =
+    {
+        "UberShaderPrewarmer.IsComplete", "UberShaderPrewarmer.WarmProgress", "UberShaderPrewarmer.LoadProgress",
+    };
+
+    static string Watch()
+    {
+        var parts = new List<string>();
+        foreach (var w in s_watch)
+        {
+            int dot = w.LastIndexOf('.');
+            var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(w.Substring(0, dot))).FirstOrDefault(t => t != null);
+            if (type == null) continue;
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
+            string name = w.Substring(dot + 1);
+            object v = null;
+            try { v = type.GetField(name, flags)?.GetValue(null) ?? type.GetProperty(name, flags)?.GetValue(null); }
+            catch (Exception e) { v = e.GetType().Name; }
+            parts.Add($"{w}={v}");
+        }
+        return string.Join(", ", parts);
+    }
+
+    static string Arg(string name, string fallback)
+    {
+        var a = Environment.GetCommandLineArgs();
+        int i = Array.IndexOf(a, name);
+        return i >= 0 && i + 1 < a.Length ? a[i + 1] : fallback;
+    }
+}

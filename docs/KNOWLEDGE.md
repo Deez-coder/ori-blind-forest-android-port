@@ -219,3 +219,17 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
   (`Game.UI.Menu.ShowResumeScreen`) when the controller disconnects. It never fires on Android, so there is no false
   "reconnect" screen; `OriPortControllerHooks` recreates the behaviour with Input System device-change events.
 - Android gamepad rumble through `Gamepad.SetMotorSpeeds` depends on the controller and Android version `?`.
+
+## Boot sequence and first play-mode runs (2026-12-07, Unity 2022.3.62f3, converted export)
+
+- Boot order: `loadBootstrap` → `LoadingBootstrap.Start` waits 4 fixed updates → `UberShaderPrewarmer.Load()`
+  loads `shaderPrewarm` additively → the prewarmer draws every listed shader into a 16x16 target, about 4 ms per
+  frame → when `IsComplete`, loads `introLogos` additively (waiting with `WaitForEndOfFrame`) and fades in.
+  Confirmed by reading `LoadingBootstrap`/`UberShaderPrewarmer` and by the smoke test's timeline.
+- Converted project in play mode (smoke test `OriPortSmokeTest`, batch mode): **0 errors or exceptions** through
+  boot and the full shader warm-up. The warm-up takes about 70 s in the editor with the placeholder shaders.
+- **Time-step slowdown confirmed:** at about 22 fps (frames 203→912 in 30 s) game time advanced 3.3→15.2 s
+  in 30 s of real time, i.e. about 0.4x speed; at 60 fps it matched real time (10.0 s per 10 s). Matches
+  `maximumDeltaTime = 1/60` (D-section "Timing"): every frame under 60 fps slows the game down.
+- In `-batchmode`, `WaitForEndOfFrame` never resumes (no Game view renders), so the boot stops after the warm-up.
+  Play-mode tests must run in a windowed editor.

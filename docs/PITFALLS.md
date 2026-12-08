@@ -26,3 +26,11 @@
 - **Never write a knowledge-base folder README with `cat >` without checking it exists first.** On 2026-12-07 the
   KB's existing `android/README.md` was overwritten this way (the KB is not under git, no backup). It was rebuilt
   from the guides' headings. Check with `ls` first, and append or edit instead of replacing.
+
+## Unity batch import goes idle without exiting (2026-12-07)
+
+After the full first import (about 2 h), Unity 2022.3.62f3 in `-batchmode -quit` stopped logging at "Loading style
+catalogs" and sat at about 0.1 core for over 20 minutes without "Exiting batchmode". Killing it lost nothing:
+the import results are cached in `Library/`, so the next open only re-checks them. If the log hasn't moved for
+about 20 minutes and the CPU is idle, stop the process and reopen. Also, `du -sh Library` on a 10 GB Library
+with hundreds of thousands of files takes minutes on Windows; don't use it in a watchdog loop (use free disk space).

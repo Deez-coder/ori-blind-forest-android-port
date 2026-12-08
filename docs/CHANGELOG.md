@@ -37,3 +37,12 @@
 - Chose the architecture (`DECISIONS.md` D1 to D6): managed rebuild on Unity 2022.3 LTS with IL2CPP; shareable
   as source + builder; data pack imported by the launcher.
 - Added the user's launcher and touch-controls UI kits (`ui-kits/`, GPL-3.0-or-later).
+
+## 2026-12-07 (evening)
+
+- Full asset import of the converted export finished; patch rules 11 to 18 and `setup-project --link` applied;
+  the whole project compiles on 2022.3.62f3.
+- Added `OriPortSmokeTest` (editor, command line play-mode test with error report, timeline, screenshots).
+- First play: boots through the shader warm-up and intro logos to the title screen at 60 fps, 3 errors (see
+  STATUS). Confirmed the below-60-fps slowdown (about 0.4x speed at 22 fps). Found that `WaitForEndOfFrame` never
+  resumes in `-batchmode` (tests must be windowed).

@@ -30,12 +30,12 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files).
 - **Milestone 0, part 1 done: the game code compiles on 2022.3** (code-only project, 0 errors; see `KNOWLEDGE.md`).
   Builder `patch-scripts` holds the source-fix rules (10 so far, idempotent).
-- **Milestone 0, part 2 (full asset import + first scene) in progress.** C: (the only drive) had about 118 GB free
-  at the start, after the user cleared space. Plan: import in place in the AssetRipper export
-  (it can be regenerated), not a copy, and watch the size of `Library/` (10k textures, 191k materials,
-  3.8k shaders). Stop the import if free space drops below about 10 GB.
-  **Running since 18:52** (watchdog log: `<private workspace>/notes/full-import-watch.log`). The export got
-  patch rules 1 to 10 before the import; apply the newer rules (Steam guard, video, saves) after it finishes.
+- **Milestone 0, part 2: the converted game boots to the title screen in the editor** (2026-12-07). Full import
+  done (about 2 h, Library about 10 GB); patch rules 1 to 18 + `setup-project --link` applied; whole project
+  compiles. Smoke test `unity/Assets/OriPort/Editor/OriPortSmokeTest.cs` (windowed editor, see the guide below):
+  loadBootstrap → shaderPrewarm (about 70 s warm-up) → introLogos (5 s) → titleScreenSwallowsNest (27 s), steady
+  60 fps, only 3 errors. Reports: `<private workspace>/notes/smoke-4/`. Screenshots are black (placeholder
+  shaders, and maybe the capture method).
 - Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder, virtual pad
   for touch + Input System gamepads (D9 to D11). Builder: 18 patch rules, `convert-videos` (videos staged in
   `<private workspace>/extracted/datapack/StreamingAssets`).
@@ -48,18 +48,29 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   (launcher switch). To test on a phone with a real pad; also check the launcher can be navigated with a d-pad.
 - Builder `setup-project` done (packages, input handling, framework DLLs, OriPort folder; idempotent). Still to do:
   export step (AssetRipper headless), Unity build step, data pack, one `build` command chaining every step.
-  Note: the running import's export was prepared by hand before `setup-project` existed; Input System +
-  activeInputHandler still have to be applied to it after the import (run `setup-project ... --link`).
 
 ## Next checks, in order
 
-1. **Milestone 0, PC smoke test:** open the exported project in 2022.3 with the compat shims, play the first
-   scene in the editor on Windows. This proves the code + asset upgrade before any Android work.
-3. **Milestone 1, one scene on a phone:** Android build (IL2CPP arm64, Vulkan + GLES 3), placeholder shaders,
+**Resume here (next session):**
+1. Fix the 3 smoke-test errors: `_ContrastBrightUI` / `_Intensity` "already exists in the property sheet with a
+   different type" (placeholder shader property types vs the game's SetVector/SetFloat), and
+   `MissingReferenceException: OptionsPrefab of MenuScreenManager` (a prefab reference lost in the export: find
+   which prefab, check its GUID in the export).
+2. Get a picture: screenshot the Game view itself (`ScreenCapture`) to tell "capture method" from "shaders draw
+   nothing"; then make a minimal working replacement for the uber shaders (even unlit textured) so scenes show.
+3. Drive input in the smoke test (press Start/A through the virtual pad) to go from title → new game → first
+   gameplay scene; check for errors there.
+4. Speed up the editor test: skip or shorten the shader warm-up (also wanted on phones).
+
+Run the smoke test (windowed, about 2 min to open + the seconds given):
+`Unity.exe -projectPath <private workspace>/extracted/project/ExportedProject -executeMethod OriPortSmokeTest.Run -oriSeconds 120 -oriOut <folder> -logFile <log>`
+
+Later:
+2. **Milestone 1, one scene on a phone:** Android build (IL2CPP arm64, Vulkan + GLES 3), placeholder shaders,
    touch controls bridge. Measure frame time on a low-end phone.
-4. Rewrite the uber shaders for mobile; make sure the frame rate and look hold up.
-5. Launcher: import of the data pack, graphics/controls pages, Export logs.
-6. Builder: automate steps 2 to 5 from a clean Steam install; test from scratch.
+3. Rewrite the uber shaders for mobile; make sure the frame rate and look hold up.
+4. Launcher: import of the data pack, graphics/controls pages, Export logs.
+5. Builder: automate steps 1 to 4 from a clean Steam install; test from scratch.
 
 ## Open questions
 
