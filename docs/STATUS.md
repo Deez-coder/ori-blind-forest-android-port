@@ -47,6 +47,13 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 - Builder `setup-project` done (packages, input handling, framework DLLs, OriPort folder; idempotent). Still to do:
   export step (AssetRipper headless), Unity build step, data pack, one `build` command chaining every step.
 
+## Direction change (2026-12-08): D15, build on the phone
+
+The user requires that players can build without a PC. The on-device converter (`converter/`) is now the main
+line; the PC pipeline stays as the development reference. Spike passed (texture + mesh into 2022 bundles in plain
+C#). Converter next steps: `converter/README.md`. The Android test build (milestone 1) still matters: it is the
+engine/launcher shell the converter output will run in.
+
 ## Next checks, in order
 
 **Resume here (next session):**

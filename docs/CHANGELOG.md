@@ -83,3 +83,7 @@
   editor-only "Destroying assets" messages).
 - lift-shaders: integer instructions; the 6 SeinWater shaders (the game's water) lift. Left: `Water Shader`
   (immediate constant buffer) and `Standard` (`sample_c_lz`); 3,809 of 3,811 lifted.
+- **D15 (user requirement): building must happen on the phone.** Converter spike: a texture and a mesh from the
+  player's 5.3 files written into Unity 2022 bundles in plain C# (no editor) and loaded by Unity 2022: passed
+  (`converter/`).
+- Research: no-PC routes (`docs/research/no-pc-build.md`).

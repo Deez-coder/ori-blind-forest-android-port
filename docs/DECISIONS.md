@@ -177,3 +177,6 @@ is out of scope; turning their files into a native, runnable Android game must h
 bundle in pure C# and load it in our build; then a scene with a GameObject + game MonoBehaviour via HybridCLR.
 **Risks:** the 2022 runtime serialized layout for every used type (Mesh, Material, AnimationClip, scenes...);
 HybridCLR with scene-attached MonoBehaviours from bundles; conversion time and storage on low-end phones.
+
+**Spike result (same day): passed for Texture2D and Mesh.** Written in plain C# (AssetsTools.NET) from the 5.3 files
+into a 2022.3.62f3 template bundle; Unity 2022 loads both with correct data. Details: `converter/README.md`.
