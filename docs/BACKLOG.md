@@ -23,3 +23,17 @@ toggles and context buttons. The layout editor from the touch kit is the base fo
 - Local achievements in the launcher (Steam ones are offline on Android, D9).
 - Launcher navigable with a gamepad/d-pad (check KitActivity focus handling).
 - Save import/export between PC and phone (PC `.sav` compatibility still to test).
+
+## Build without a PC (user asked, 2026-12-08)
+
+Players without a PC can't run the builder (AssetRipper and the D3D shader compiler are Windows tools; the Unity
+Editor doesn't run on Android). Possible later routes, in order of preference:
+1. **On-phone converter:** a shareable APK with only OriPort code (extends D2b). Game code loaded at runtime via
+   HybridCLR with the patch rules applied on the device (Mono.Cecil); assets re-serialized from the Unity 5.3
+   files into Unity 2022 bundles (needs our own writer, e.g. on AssetsTools.NET: the big unknown); textures
+   re-compressed to ASTC on the phone; shaders: only workable once the game uses OriPort's own mobile shaders,
+   shipped pre-built (after the mobile shader rewrite). Months of work, high risk.
+2. **Build in the player's own cloud account** (GitHub Actions / GameCI): upload their files, download the APK.
+   Legal (their account, their copy) but needs a Unity licence in CI and an ~11 GB upload; fragile.
+Never: building for someone else and sharing the result (that distributes the game).
+Revisit after milestone 1 and the mobile shader rewrite.
