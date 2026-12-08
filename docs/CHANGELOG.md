@@ -79,3 +79,7 @@
   appears; music layer guard for theGift's data (29 rules).
 - Smoke test: `-oriPressFrom <scene>` (press clock starts when that scene loads; fixed times once landed on Quit),
   focus-loss pause screens closed, editor-only messages listed apart.
+- Smoke test 21: boot -> title -> prologue -> gameplay (swallowsNestGettingBerries) with **0 errors** (only the
+  editor-only "Destroying assets" messages).
+- lift-shaders: integer instructions; the 6 SeinWater shaders (the game's water) lift. Left: `Water Shader`
+  (immediate constant buffer) and `Standard` (`sample_c_lz`); 3,809 of 3,811 lifted.
