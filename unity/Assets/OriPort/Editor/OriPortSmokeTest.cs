@@ -90,9 +90,9 @@ public static class OriPortSmokeTest
         // Clicking another window makes the game show its pause screen (GameController.OnApplicationFocus),
         // which would stop an unattended run. Close it again, unless the test itself paused on purpose
         // (-oriKeepPause).
-        if (!s_keepPause && UI.Menu != null && UI.Menu.ResumeScreenVisible)
+        if (!s_keepPause && Game.UI.Menu != null && Game.UI.Menu.ResumeScreenVisible)
         {
-            UI.Menu.HideResumeScreen();
+            Game.UI.Menu.HideResumeScreen();
             Note("pause screen from focus loss closed");
         }
         SampleAudio();

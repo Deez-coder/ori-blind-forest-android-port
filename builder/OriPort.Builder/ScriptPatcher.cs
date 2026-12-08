@@ -43,6 +43,8 @@ public static class ScriptPatcher
         Renamed("CustomWater.cs", @"GL\.SetRevertBackfacing\((true|false)\);", "GL.invertCulling = $1;", 2, "GL.SetRevertBackfacing became GL.invertCulling.", "GL.invertCulling = "),
         Renamed("UberWaterReflection.cs", @"GL\.SetRevertBackfacing\((true|false)\);", "GL.invertCulling = $1;", 2, "GL.SetRevertBackfacing became GL.invertCulling.", "GL.invertCulling = "),
         Renamed("PrewarmParticles.cs", @"particle\.lifetime\b", "particle.remainingLifetime", 1, "ParticleSystem.Particle.lifetime became remainingLifetime."),
+        Renamed("PrewarmParticles.cs", @"^(\s*)lifetime = Lifetime,", "${1}remainingLifetime = Lifetime,", 1,
+            "ParticleSystem.Particle.lifetime became remainingLifetime (object initializer).", "remainingLifetime = Lifetime,"),
         Renamed("Rope.cs", @"\.solverIterationCount\b", ".solverIterations", 1, "Rigidbody.solverIterationCount became solverIterations."),
 
         // Game bug: the music layer counter only wraps when it *equals* LoopCount. After a switch from a 2-loop
