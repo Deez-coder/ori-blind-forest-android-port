@@ -70,3 +70,5 @@
   shaders and all 2,161 clips; `fix-audio-channels` found 23 more quad clips (250 in all).
 - Builder `fix-bool-lists`: `List<bool>` fields exported as hex strings broke the dynamic music
   (`SoundCompositionPlayer` ArgumentOutOfRange, smoke test 16).
+- patch-scripts rule 19: `EnvironmentLight.ClearBind` set the light texture slots as colours (a game bug Unity
+  5.3 ignored); on 2022 it blocked the next `SetTexture` (`_LightMain0`/`_LightBounce0` errors). Now a no-op.

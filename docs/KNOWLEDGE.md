@@ -297,3 +297,11 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
   calls (`[DefaultExecutionOrder(-10000)]`, setup in Awake, not Start). Otherwise the animator caches nothing and the
   rain shows over the menu. Fixed and confirmed by the user and by screenshots (smoke-14).
 
+## Environment lighting (EnvironmentLight / EnvironmentShadingModifier)
+
+- Scene lights are bound per material: `_LightMain0/1` and `_LightBounce0/1` (textures), `..._US_ST` (rotation
+  vector), `_LightMainColor0/1`, `_LightBounceColor0/1`, plus turbulence settings. None of these are declared in
+  the shaders' Properties blocks; they exist only as shader globals/uniforms that the scripts set.
+- `ClearBind` in the original writes the texture slots with `SetColor(..., Color.clear)`: in Unity 5.3 that did
+  nothing visible; in 2022 it blocks later `SetTexture` on that material. OriPort's patch makes it a no-op (same
+  on-screen result as the original).
