@@ -101,6 +101,21 @@ public static class ScriptPatcher
             "${1}${3}\treturn OriPortPaths.Saves;\n",
             "Save files go to the app's persistent data folder instead of %LOCALAPPDATA%.",
             Guard: "return OriPortPaths.Saves;"),
+        // BuildOutputPath (performance-test output, created at boot by PerformanceTestManager) lives next to the
+        // game's data. On Android Application.dataPath is the read-only APK, so creating it throws and
+        // GamePlaceholder never builds the game controller (first phone run: every system null afterwards).
+        new("OutputFolder.cs",
+            @"Path\.Combine\(Application\.dataPath, ""output""\)",
+            @"Path.Combine(Application.isMobilePlatform ? Application.persistentDataPath : Application.dataPath, ""output"")",
+            "On phones the build output folder goes to the writable app data folder (dataPath is the read-only APK).",
+            Guard: "Application.isMobilePlatform ? Application.persistentDataPath"),
+        // WindowManager polls the Win32 window state (user32.dll) every 0.2 s; that library doesn't exist off
+        // Windows (DllNotFoundException 5 times a second on the phone).
+        new("WindowManager.cs",
+            @"(public void Update\(\)\r?\n(\s*)\{\r?\n)",
+            "${1}${2}\tif (Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor) return;\n",
+            "WindowManager's Win32 window checks only run on Windows.",
+            Guard: "Application.platform != RuntimePlatform.WindowsPlayer && Application.platform != RuntimePlatform.WindowsEditor) return;"),
 
         // Input: every gamepad binding is read through XboxControllerInput. OriPortVirtualPad (touch controls +
         // Input System gamepads) answers first; on Android it is the only source, so the Windows-only XInput
