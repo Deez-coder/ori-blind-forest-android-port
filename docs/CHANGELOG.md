@@ -56,3 +56,11 @@
 - **Title screen renders correctly** in Unity 2022 with 0 errors (smoke test 8).
 - Smoke test saves the Game view as well. Unity licence: a stale sign-in token made the editor refuse to start
   once; opening Unity Hub refreshed it (PITFALLS).
+- Smoke test drives input (timed presses through the virtual pad) and reports audio: per-clip playback, live
+  mixer levels, per-clip and A/B listening modes.
+- Builder `fix-audio-channels`: fixes the mono channel count AssetRipper writes into 227 quad Vorbis clips (the
+  "underwater" title ambience). Confirmed by ear by the user.
+- Legacy-particle stand-ins set up before game scripts; the prologue rain no longer shows over the title menu.
+- `lift-shaders`: properties bound as textures but declared as vectors are now `2D` (the `_LightMain0` /
+  `_LightBounce0` errors in the prologue scenes are gone). Smoke test 14: 0 errors.
+

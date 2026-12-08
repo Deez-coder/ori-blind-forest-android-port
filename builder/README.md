@@ -15,6 +15,7 @@ Run a step: `dotnet oriport-builder.dll <command> ...`.
 | `patch-scripts <ExportedProject>/Assets/Scripts [--dry-run]` | Applies OriPort's source-fix rules (see `ScriptPatcher.cs`, each rule says why) to the decompiled game scripts. Fails loudly if a rule no longer matches. |
 | `fix-duplicate-ids <ExportedProject>/Assets [--dry-run]` | Renumbers objects that share a file ID inside one prefab (4 UI prefabs in the export: options, inventory, skill tree, area map); Unity 2022 refuses to load such files. Each reference goes to the right copy by back-links, mention order or field name vs script type. |
 | `lift-shaders <yaml shader export> <ExportedProject>/Assets [--dry-run] [--only <name>]` | D14: rebuilds each shader from this install's own compiled D3D11 programs (AssetRipper "Yaml Asset" export): disassembled with the system `d3dcompiler_47.dll`, translated instruction by instruction to HLSL, keyword variants as `multi_compile`, original blend/ZTest/ColorMask kept. Shaders it can't translate keep their stand-ins (report in `Logs/oriport-lift-shaders.txt`). |
+| `fix-audio-channels <yaml audio export> <ExportedProject>/Assets [--dry-run]` | Puts the right channel count into the Ogg Vorbis header of clips AssetRipper exported as mono although they have 4 channels (`m_Channels` from the `.audioclip` Yaml); recomputes the Ogg page CRC. 227 clips in this install. |
 | `replace-shaders <ExportedProject>/Assets [--dry-run]` | Rewrites AssetRipper's placeholder shaders (all 3,816) into working stand-ins with the same names and properties, so materials keep their links. |
 | `convert-videos <ExportedProject>/Assets/StreamingAssets <datapack>/StreamingAssets` | .avi → .mp4 for Android (H.264 copied, AAC audio, faststart). Needs FFmpeg (`winget install Gyan.FFmpeg`). |
 
@@ -22,3 +23,4 @@ Still to come: the export step (AssetRipper), the Unity build step, data-pack pa
 command that chains everything from a Steam install path.
 
 All steps can be run again safely.
+

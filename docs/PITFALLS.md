@@ -47,3 +47,19 @@ before a successful update is harmless.
 The first lifted build showed only the UI over a flat haze. Cause: the original vertex programs write their own
 depth in D3D's old convention; Unity 2022 renders with reversed Z. The translator now converts depth when a
 program doesn't use the projection's depth row.
+
+## Listening tests that mute mixer groups prove nothing (2026-12-08)
+
+The game writes its mixer volumes every frame, so muting a group from the test was undone at once and the first
+listening test was inconclusive. Mute the `AudioSource`s instead (`src.mute`), one clip at a time.
+
+## AssetRipper quad Vorbis clips sound "underwater" (2026-12-08)
+
+4-channel clips export with a 1-channel Vorbis header; Unity plays them as garbled mono. Fixed by
+`fix-audio-channels`.
+
+## Stand-in components set up in Start are too late (2026-12-08)
+
+Game scripts that cache renderers in Awake (TransparencyAnimator) see nothing if a stand-in builds its renderer in
+Start. Build in Awake with an early `DefaultExecutionOrder`.
+

@@ -278,6 +278,22 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
   `underwaterSnapshot` (Underwater 1.05) is active. Measured during the prologue: underwater -70 dB, reverb -70 dB.
 - 2,161 clips exported as Ogg Vorbis (686 mono, 1,475 stereo); all decode, 23 with a harmless "Overread 8 bits"
   at the end. Doppler Factor 0, default speaker mode 5.1, 48 kHz. No reverb zones or audio filter components.
-- Open (user report): a "robotic, underwater" sound layered over otherwise normal audio from the title screen on.
-  Not a restarting sound, odd pitch, mixer level, Doppler or reverb zone. Next: the smoke test's `-oriAudioSolo`
-  listening test with the user to find the channel.
+- **Solved: the "robotic, underwater" sound** layered over the title screen was `mainMenuAmbience`, a 4-channel
+  (quad) clip. AssetRipper writes the right audio packets but puts **1 channel** in the Ogg Vorbis identification
+  header, so Unity decodes 4-channel data as mono. 227 clips are affected (all the quad ones). Found with the smoke
+  test's per-clip mute cycle (`-oriAudioSolo`) and confirmed with an A/B run (`-oriAudioAB mainMenuAmbience`); fixed
+  by the builder step `fix-audio-channels`, which takes the channel count from the clip's `.audioclip` Yaml
+  (`m_Channels`), patches the header byte (`"vorbis"` + 11) and recomputes the first Ogg page's CRC. Checked:
+  40 sampled clips decode cleanly as 4 channels; the user confirmed the sound is gone (2026-12-08).
+- 52 clips have no `.audioclip` Yaml yet (their data files weren't in the Yaml export); a full-game Yaml export
+  will cover them.
+
+## Title-screen storm and TransparencyAnimator
+
+- The prologue storm (`*onNewGameCinematic/stormFX/introRainParticles`, legacy particle system) sits in the title
+  scene from the start. Its `TransparencyAnimator` keeps it invisible until the cinematic: in Awake it collects the
+  child renderers whose material has `_Color` and fades their alpha, turning a renderer off at alpha <= 0.01.
+- Our legacy-particle stand-ins must therefore create their renderer and material **before** the game's Awake
+  calls (`[DefaultExecutionOrder(-10000)]`, setup in Awake, not Start). Otherwise the animator caches nothing and the
+  rain shows over the menu. Fixed and confirmed by the user and by screenshots (smoke-14).
+
