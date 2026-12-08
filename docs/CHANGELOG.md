@@ -64,3 +64,5 @@
 - `lift-shaders`: properties bound as textures but declared as vectors are now `2D` (the `_LightMain0` /
   `_LightBounce0` errors in the prologue scenes are gone). Smoke test 14: 0 errors.
 
+- Title logo restored: editor play sessions had saved faded materials into the test project; added
+  `OriPortMaterialGuard` and restored 171 materials. Smoke test 15: logo visible, 0 errors.

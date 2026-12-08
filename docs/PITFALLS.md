@@ -63,3 +63,13 @@ listening test was inconclusive. Mute the `AudioSource`s instead (`src.mute`), o
 Game scripts that cache renderers in Awake (TransparencyAnimator) see nothing if a stand-in builds its renderer in
 Start. Build in Awake with an early `DefaultExecutionOrder`.
 
+
+## The title logo vanished: the editor saved a faded material (2026-12-08)
+
+The game fades scene objects by writing to their shared material (TransparencyAnimator). In the editor that
+material is a project asset, and Unity saved it with alpha 0 after a run faded the logo out; every later run then
+read 0 as the logo's original alpha. Fixed with `OriPortMaterialGuard` (discards play-mode material changes,
+refuses to save .mat files while playing; smoke test 15 logged "Not saving 242 material(s)"). The damaged
+colours were restored from AssetRipper Yaml exports of the played scenes (levels 0-3, 59, 60, 302 with their
+sharedassets and resources.assets): 171 materials restored, 66 left unmatched (not from those scenes). Builds made
+by the builder never enter play mode, so players are not affected.

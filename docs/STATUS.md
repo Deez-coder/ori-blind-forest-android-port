@@ -50,15 +50,20 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 ## Next checks, in order
 
 **Resume here (next session):**
-1. **Lift every shader.** `lift-shaders` (D14) works: the title screen renders correctly with the game's own
-   shaders (963 of the 967 exported so far lift and compile; 0 shader errors). Only `sharedassets32.assets` was
-   exported as Yaml; the other ~2,850 shaders are spread over many `sharedassets*.assets` / `resources.assets`
-   files. Next: a builder step that runs AssetRipper headless with `ShaderExportMode=Yaml` over the whole game (or
-   just the files holding shaders), then `lift-shaders` over all of it.
-2. The 4 shaders that don't lift yet: `SeinWater/Cross|Edge|Top` (integer `iadd`), `Standard` (`sample_c_lz`).
-3. Drive input in the smoke test (Start/A through the virtual pad): title -> new game -> first gameplay scene.
+State 2026-12-08: all shaders lifted (3,806 of 3,811), title screen correct (logo, no storm, clean audio),
+the game plays through the menus into the prologue scenes with 0 errors (smoke tests 14, 15).
+1. Builder: the AssetRipper "Yaml Asset" export step over the whole game (shaders + audio metadata; today it was
+   run by hand over the 240 shader files), so `lift-shaders` and `fix-audio-channels` run from a clean install.
+   The 52 clips without metadata get fixed by it.
+2. The 5 shaders that don't lift yet: `SeinWater/Cross|Edge|Top` (integer `iadd`), `Standard` (`sample_c_lz`),
+   one with `dcl_immediateConstantBuffer`.
+3. Smoke test from the title through new game into the first gameplay scene (presses work: `-oriPress`).
 4. Skip or shorten the shader warm-up (it now takes about 1 s in the editor; check on phones).
 5. Then milestone 1: the Android build.
+
+Test-project hygiene: play sessions used to save faded materials into the private project (the missing logo);
+`OriPortMaterialGuard` now blocks that. If it ever happens again, `<private workspace>/tools/restore_play_materials.py`
+restores colours from a Yaml export of the played scenes (see PITFALLS).
 
 Run the smoke test (windowed, about 2 min to open + the seconds given):
 `Unity.exe -projectPath <private workspace>/extracted/project/ExportedProject -executeMethod OriPortSmokeTest.Run -oriSeconds 120 -oriOut <folder> -logFile <log>`
