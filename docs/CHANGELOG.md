@@ -46,3 +46,13 @@
 - First play: boots through the shader warm-up and intro logos to the title screen at 60 fps, 3 errors (see
   STATUS). Confirmed the below-60-fps slowdown (about 0.4x speed at 22 fps). Found that `WaitForEndOfFrame` never
   resumes in `-batchmode` (tests must be windowed).
+
+## 2026-12-08
+
+- Builder `replace-shaders` (working stand-ins for all 3,816 placeholder shaders) and `fix-duplicate-ids`
+  (4 UI prefabs Unity refused to load; options screen error gone).
+- Builder `lift-shaders` (D14): translates the game's own D3D11 programs to HLSL from a Yaml export of the
+  player's install. Keyword variants, reversed-Z depth conversion, property-type fixes. 963 of 967 lift.
+- **Title screen renders correctly** in Unity 2022 with 0 errors (smoke test 8).
+- Smoke test saves the Game view as well. Unity licence: a stale sign-in token made the editor refuse to start
+  once; opening Unity Hub refreshed it (PITFALLS).

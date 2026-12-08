@@ -1,6 +1,6 @@
 # Status (resume here)
 
-**Updated:** 2026-12-07
+**Updated:** 2026-12-08
 
 ## Goal
 
@@ -30,12 +30,10 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
   `convert-legacy-particles` that rewrites them before Unity imports (dry run: 365 files).
 - **Milestone 0, part 1 done: the game code compiles on 2022.3** (code-only project, 0 errors; see `KNOWLEDGE.md`).
   Builder `patch-scripts` holds the source-fix rules (10 so far, idempotent).
-- **Milestone 0, part 2: the converted game boots to the title screen in the editor** (2026-12-07). Full import
-  done (about 2 h, Library about 10 GB); patch rules 1 to 18 + `setup-project --link` applied; whole project
-  compiles. Smoke test `unity/Assets/OriPort/Editor/OriPortSmokeTest.cs` (windowed editor, see the guide below):
-  loadBootstrap → shaderPrewarm (about 70 s warm-up) → introLogos (5 s) → titleScreenSwallowsNest (27 s), steady
-  60 fps, only 3 errors. Reports: `<private workspace>/notes/smoke-4/`. Screenshots are black (placeholder
-  shaders, and maybe the capture method).
+- **Milestone 0, part 2: the title screen renders correctly in the editor** (2026-12-08). Boot to
+  `titleScreenSwallowsNest` with 0 errors. Fixed on the way: placeholder shaders (`replace-shaders` stand-ins, then
+  `lift-shaders`), duplicate file IDs in 4 UI prefabs (`fix-duplicate-ids`), reversed-Z depth for shaders that
+  write their own depth, property types the original declared wrongly. Screenshot: `<private workspace>/notes/smoke-8/`.
 - Platform services done in code (compiles): Steam offline path, `OriPortVideoPlayer`, save folder, virtual pad
   for touch + Input System gamepads (D9 to D11). Builder: 18 patch rules, `convert-videos` (videos staged in
   `<private workspace>/extracted/datapack/StreamingAssets`).
@@ -52,15 +50,15 @@ graphics options, a good frame rate on low-end and high-end phones. Each player 
 ## Next checks, in order
 
 **Resume here (next session):**
-1. Fix the 3 smoke-test errors: `_ContrastBrightUI` / `_Intensity` "already exists in the property sheet with a
-   different type" (placeholder shader property types vs the game's SetVector/SetFloat), and
-   `MissingReferenceException: OptionsPrefab of MenuScreenManager` (a prefab reference lost in the export: find
-   which prefab, check its GUID in the export).
-2. Get a picture: screenshot the Game view itself (`ScreenCapture`) to tell "capture method" from "shaders draw
-   nothing"; then make a minimal working replacement for the uber shaders (even unlit textured) so scenes show.
-3. Drive input in the smoke test (press Start/A through the virtual pad) to go from title → new game → first
-   gameplay scene; check for errors there.
-4. Speed up the editor test: skip or shorten the shader warm-up (also wanted on phones).
+1. **Lift every shader.** `lift-shaders` (D14) works: the title screen renders correctly with the game's own
+   shaders (963 of the 967 exported so far lift and compile; 0 shader errors). Only `sharedassets32.assets` was
+   exported as Yaml; the other ~2,850 shaders are spread over many `sharedassets*.assets` / `resources.assets`
+   files. Next: a builder step that runs AssetRipper headless with `ShaderExportMode=Yaml` over the whole game (or
+   just the files holding shaders), then `lift-shaders` over all of it.
+2. The 4 shaders that don't lift yet: `SeinWater/Cross|Edge|Top` (integer `iadd`), `Standard` (`sample_c_lz`).
+3. Drive input in the smoke test (Start/A through the virtual pad): title -> new game -> first gameplay scene.
+4. Skip or shorten the shader warm-up (it now takes about 1 s in the editor; check on phones).
+5. Then milestone 1: the Android build.
 
 Run the smoke test (windowed, about 2 min to open + the seconds given):
 `Unity.exe -projectPath <private workspace>/extracted/project/ExportedProject -executeMethod OriPortSmokeTest.Run -oriSeconds 120 -oriOut <folder> -logFile <log>`

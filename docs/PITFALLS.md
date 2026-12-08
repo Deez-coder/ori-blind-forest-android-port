@@ -34,3 +34,16 @@ catalogs" and sat at about 0.1 core for over 20 minutes without "Exiting batchmo
 the import results are cached in `Library/`, so the next open only re-checks them. If the log hasn't moved for
 about 20 minutes and the CPU is idle, stop the process and reopen. Also, `du -sh Library` on a 10 GB Library
 with hundreds of thousands of files takes minutes on Windows; don't use it in a watchdog loop (use free disk space).
+
+## "No valid Unity Editor license found" after a night idle (2026-12-08)
+
+The windowed editor (not batch mode) refused to start: "Token not found in cache" / "No ULF license found", even
+though Unity Hub showed an active Personal licence. Having the user open Unity Hub refreshed the token and the next
+start worked ("Successfully updated license"). The log line "Access token is unavailable; failed to update" right
+before a successful update is harmless.
+
+## Lifted shaders drew nothing: reversed Z (2026-12-08)
+
+The first lifted build showed only the UI over a flat haze. Cause: the original vertex programs write their own
+depth in D3D's old convention; Unity 2022 renders with reversed Z. The translator now converts depth when a
+program doesn't use the projection's depth row.

@@ -252,3 +252,18 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
 - **Duplicate file IDs** in 4 UI prefabs (`optionsScreen`, `inventoryScreen`, `skillTreeUI`, `areaMapUI`; 29 IDs):
   two different objects share one local ID, Unity refuses to load the file, and `MenuScreenManager.OptionsPrefab`
   shows as a MissingReferenceException. Builder `fix-duplicate-ids` (dry run: 29 renumbered, 0 guessed).
+
+## Original shaders (2026-12-08, from the Yaml export of sharedassets32.assets, 967 shaders)
+
+- Every D3D11 program is vs_4_0 / ps_4_0. Instruction set: mad/mul/add/mov dominate; also sincos, sample,
+  sample_l, div, dp2/3/4, sqrt, max/min, exp/log, rsq, round_ni, movc, lt/ge/eq/ne, and, frc, deriv_rtx/rty,
+  discard_nz, if/else/loop (rare). Integer `iadd`/`itof` only in the SeinWater shaders; `sample_c_lz` only in
+  `Standard`.
+- **936 of 963 lifted shaders write their own clip-space depth** (e.g. `z = depth * 0.000833`, D3D convention
+  0 = near) instead of using the projection's depth row. Unity 2022 uses reversed Z on D3D11/Vulkan/Metal, so
+  without a conversion every such object fails the depth test and the world doesn't draw (confirmed: title screen
+  was empty haze before, correct after `o.z = o.w - o.z`; GL needs `2z - w`).
+- Ori's colours are stored at half strength (the uber pixel shader does `rgb * tint * 2`, `alpha * 2`).
+- Atlas sprites stored rotated: `_DepthFlipScreen.y = 1` swaps U and V; sprite UVs are clamped, not wrapped.
+- Keyword variants: the post shader (`DESAT/NO_DESAT`, `MOTION_BLUR/NO_MOTION_BLUR`, `TWIRL/NO_TWIRL`) and a few
+  FX/particle/video shaders; keywords are in each program entry's header, not in the ShaderLab text.

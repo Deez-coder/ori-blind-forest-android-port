@@ -108,8 +108,35 @@ public static class ShaderLifter
         if (passNo == 0) throw new LiftException("no vp/fp pass", "skeleton has no program pairs");
         sb.Append(script, pos, script.Length - pos);
         string body = Regex.Replace(sb.ToString(), @"^\s*GpuProgramID \d+\s*$\n?", "", RegexOptions.Multiline);
+        body = FixPropertyTypes(body, programs);
         int brace = body.IndexOf('{');
         return body[..(brace + 1)] + "\n// OriPort lifted shader (oriport-builder lift-shaders, from this install's compiled programs).\n" + body[(brace + 1)..];
+    }
+
+    // Some original Properties blocks declare a type the code doesn't use (Ori's post shader: _Intensity as a Vector
+    // but set with SetFloat, _ContrastBrightUI as a texture but set with SetVector). Unity 2022 logs an error each
+    // time such a property is set, so make the declaration match what the compiled programs bind.
+    static string FixPropertyTypes(string shader, List<Program> programs)
+    {
+        var cols = new Dictionary<string, int>();
+        var textures = new HashSet<string>();
+        foreach (var p in programs)
+        {
+            foreach (var m in p.Bind.CBuffers.Values.SelectMany(x => x)) if (!m.Matrix && m.Rows <= 1) cols[m.Name] = m.Cols;
+            foreach (var t in p.Bind.Textures.Values) textures.Add(t);
+        }
+        return Regex.Replace(shader, @"^(\s*(?:\[[^\]]*\]\s*)*)(_\w+) \(""([^""]*)"", (Vector|Color|2D|Float)\) = (.*)$", m =>
+        {
+            string name = m.Groups[2].Value, type = m.Groups[4].Value, head = $"{m.Groups[1].Value}{name} (\"{m.Groups[3].Value}\", ";
+            if (textures.Contains(name) || !cols.TryGetValue(name, out int c)) return m.Value;
+            if (c == 1 && type is "Vector" or "Color")
+            {
+                var n = Regex.Match(m.Groups[5].Value, @"-?[\d.]+");
+                return head + $"Float) = {(n.Success ? n.Value : "0")}";
+            }
+            if (type == "2D") return c == 1 ? head + "Float) = 0" : head + "Vector) = (0,0,0,0)";
+            return m.Value;
+        }, RegexOptions.Multiline);
     }
 
     static List<int> PickD3D11(string programBlock)
@@ -290,6 +317,7 @@ public static class ShaderLifter
         }
 
         var code = new StringBuilder();
+        string firstBody = "";
         for (int i = 0; i < fps.Count; i++)
         {
             var fp = fps[i];
@@ -299,11 +327,13 @@ public static class ShaderLifter
             var f = new Translator(Disassemble(fp.Dxbc), fp.Bind, isVertex: false, declared, decls);
             string body = v.Translate() + f.Translate();
             if (fps.Count == 1) { code.Append(body); break; }
+            if (i == 0) firstBody = body;
             string cond = Condition(fp.Keywords, groups);
             code.Append(i == 0 ? "#if " : "#elif ").AppendLine(cond.Length > 0 ? cond : "1");
             code.Append(body);
         }
-        if (fps.Count > 1) code.AppendLine("#else").AppendLine("#error OriPort: no lifted variant for this keyword combination").AppendLine("#endif");
+        // Combinations the game never compiled (e.g. fog modes Unity adds) take the first variant.
+        if (fps.Count > 1) code.AppendLine("#else").Append(firstBody).AppendLine("#endif");
 
         var sb = new StringBuilder();
         sb.AppendLine("CGPROGRAM");
@@ -374,10 +404,28 @@ public static class ShaderLifter
             foreach (var s in _out) sb.AppendLine($"  float4 o{s.reg} = 0;");
             sb.Append(body);
             sb.AppendLine($"  {outStruct} OUT;");
+            sb.Append(DepthFix(body.ToString()));
             foreach (var s in _out) sb.AppendLine($"  OUT.o{s.reg} = o{s.reg};");
             sb.AppendLine("  return OUT;");
             sb.AppendLine("}");
             return sb.ToString();
+        }
+
+        // The original programs target D3D11 in Unity 5.3: clip z in [0, w], 0 = near. When a program writes its own
+        // depth (instead of taking it from the projection matrix, whose depth row Unity 2022 already adapts),
+        // convert it to the platform: reversed Z (D3D11/Vulkan/Metal, 1 = near) or GL's [-w, w].
+        string DepthFix(string body)
+        {
+            if (!_vs) return "";
+            var pos = _out.FirstOrDefault(o => o.sem.ToUpperInvariant() == "SV_POSITION");
+            if (pos.sem == null) return "";
+            string o = $"o{pos.reg}";
+            bool writesZ = new Regex(@"(^|\s)" + o + @"\.[xyw]*z[xyw]* = ", RegexOptions.Multiline).IsMatch(body);
+            bool usesProjectionDepth = body.Contains("UNITY_MATRIX_MVP[2]") || body.Contains("UNITY_MATRIX_P[2]") || body.Contains("UNITY_MATRIX_VP[2]");
+            if (!writesZ || usesProjectionDepth) return "";
+            return $"#if defined(UNITY_REVERSED_Z)\n  {o}.z = {o}.w - {o}.z;\n" +
+                   $"#elif defined(SHADER_API_GLES3) || defined(SHADER_API_GLES) || defined(SHADER_API_GLCORE)\n" +
+                   $"  {o}.z = 2.0 * {o}.z - {o}.w;\n#endif\n";
         }
 
         string Semantic(string sem, int idx, bool input)
