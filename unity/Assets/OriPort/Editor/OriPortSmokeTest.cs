@@ -3,6 +3,7 @@
 //   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
 //             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
 //             [-oriPress "15:A,18:A,22:Start,30:Left/2"]   (seconds:button[/hold seconds], through OriPortVirtualPad)
+//             [-oriPressFrom titleScreenSwallowsNest]   (press times count from when that scene loads)
 //             [-oriKeepPause]   (leave the pause screen open; by default a focus-loss pause is closed)
 //             [-oriAudioSolo 30]   (from 30 s, mute the playing sounds one at a time for 8 s, name shown in the Game
 //                                    view: a listening test to find which sound is bad)
@@ -24,6 +25,8 @@ public static class OriPortSmokeTest
     static double s_start, s_nextShot;
     static float s_seconds;
     static bool s_keepPause;
+    static string s_pressFrom;
+    static double s_pressZero = -1;
     static int s_shot;
     static readonly Dictionary<string, int> s_errors = new Dictionary<string, int>();
     static readonly List<string> s_order = new List<string>();
@@ -37,6 +40,7 @@ public static class OriPortSmokeTest
         s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
         Directory.CreateDirectory(s_out);
         s_presses = ParsePresses(Arg("-oriPress", ""));
+        s_pressFrom = Arg("-oriPressFrom", null);   // press times count from when this scene first loads
         s_keepPause = System.Environment.GetCommandLineArgs().Contains("-oriKeepPause");
         s_soloStart = float.Parse(Arg("-oriAudioSolo", "-1"), System.Globalization.CultureInfo.InvariantCulture);
         s_abClip = Arg("-oriAudioAB", null);   // with -oriAudioSolo: alternate muting this one clip, 10 s each way
@@ -78,10 +82,16 @@ public static class OriPortSmokeTest
             Note("mixer: " + MixerLevels());
         }
         int held = 0;
+        if (s_pressZero < 0 && (s_pressFrom == null || scenes.Split(new[] { ", " }, StringSplitOptions.None).Contains(s_pressFrom)))
+        {
+            s_pressZero = t;
+            if (s_pressFrom != null) Note($"press clock starts ({s_pressFrom} loaded)");
+        }
+        double tp = s_pressZero < 0 ? -1 : t - s_pressZero;
         foreach (var p in s_presses)
         {
-            if (t >= p.at && t < p.at + p.hold) held |= p.bits;
-            if (t >= p.at && !p.logged) { p.logged = true; Note($"press {p.name} for {p.hold:0.0} s"); }
+            if (tp >= p.at && tp < p.at + p.hold) held |= p.bits;
+            if (tp >= p.at && !p.logged) { p.logged = true; Note($"press {p.name} for {p.hold:0.0} s"); }
         }
         OriPortVirtualPad.SetTouchState(held, Vector2.zero, Vector2.zero);
         // The game ignores menu input while its window is unfocused (GameController.IsFocused), and a test's
