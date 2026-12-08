@@ -1,8 +1,14 @@
 // OriPort compatibility layer. GPL-3.0-or-later.
 // Stand-in for UnityEngine.ParticleRenderer (class 26): material, billboard/stretch mode, sorting,
 // UV sheet animation. Configures the ParticleSystemRenderer that ParticleEmitter created.
+//
+// Runs before the game's scripts and sets the renderer up in Awake: the legacy ParticleRenderer was a real
+// Renderer saved in the scene, so game code that collects renderers when it wakes up (TransparencyAnimator,
+// which keeps the prologue storm invisible on the title screen) must find this one with its material already set.
+// It is set up once only: a second pass would put the original material back over the instance such code fades.
 using UnityEngine;
 
+[DefaultExecutionOrder(-10000)]
 [AddComponentMenu("OriPort/Legacy/Particle Renderer")]
 [RequireComponent(typeof(ParticleEmitter))]
 public class ParticleRenderer : MonoBehaviour
@@ -32,7 +38,7 @@ public class ParticleRenderer : MonoBehaviour
     }
     public Material sharedMaterial { get => material; set => material = value; }
 
-    void Start() => Apply();
+    void Awake() => Apply();
 
     void OnEnable() { if (m_Renderer != null) m_Renderer.enabled = true; }
     void OnDisable() { if (m_Renderer != null) m_Renderer.enabled = false; }

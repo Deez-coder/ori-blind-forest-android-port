@@ -10,6 +10,7 @@
 // against the PC build (oracle) before it is trusted.
 using UnityEngine;
 
+[DefaultExecutionOrder(-10001)]   // before ParticleRenderer and the game's scripts (see ParticleRenderer)
 public abstract class ParticleEmitter : MonoBehaviour
 {
     [SerializeField] protected bool m_Emit = true;

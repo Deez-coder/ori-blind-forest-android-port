@@ -24,6 +24,9 @@ public static class Program
                 case "fix-duplicate-ids":
                     if (args.Length < 2) return Usage();
                     return DuplicateIdFixer.Run(args[1], dryRun: args.Contains("--dry-run"));
+                case "fix-audio-channels":
+                    if (args.Length < 3) return Usage();
+                    return AudioChannelFixer.Run(args[1], args[2], dryRun: args.Contains("--dry-run"));
                 case "lift-shaders":
                     if (args.Length < 3) return Usage();
                     int oi = Array.IndexOf(args, "--only");
@@ -65,6 +68,9 @@ public static class Program
 
               fix-duplicate-ids <Assets folder> [--dry-run]
                   Renumber objects that share a file ID inside one prefab/scene (Unity 2022 won't load those).
+
+              fix-audio-channels <yaml audio export folder> <Assets folder> [--dry-run]
+                  Correct the channel count in exported Ogg clips (4-channel clips come out labelled mono).
 
               lift-shaders <yaml shader export folder> <Assets folder> [--dry-run] [--only <name part>]
                   Rebuild shaders from this install's compiled D3D11 programs (AssetRipper "Yaml Asset" export),

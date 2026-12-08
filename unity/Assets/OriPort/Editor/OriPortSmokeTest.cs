@@ -3,8 +3,8 @@
 //   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
 //             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
 //             [-oriPress "15:A,18:A,22:Start,30:Left/2"]   (seconds:button[/hold seconds], through OriPortVirtualPad)
-//             [-oriAudioSolo 30]   (from 30 s, mute one mixer channel at a time for 6 s, name shown in the Game view:
-//                                    a listening test to find which channel a bad sound comes from)
+//             [-oriAudioSolo 30]   (from 30 s, mute the playing sounds one at a time for 8 s, name shown in the Game
+//                                    view: a listening test to find which sound is bad)
 // Opens the scene, enters play mode, records every error/exception (unique, with counts) and renders the game's
 // cameras to PNG every 10 s, then writes <out>/smoke-report.txt and quits (exit code 0 = ran, not "no errors").
 // Do not pass -nographics (cameras need a GPU) or -quit (play mode needs the editor loop).
@@ -36,6 +36,7 @@ public static class OriPortSmokeTest
         Directory.CreateDirectory(s_out);
         s_presses = ParsePresses(Arg("-oriPress", ""));
         s_soloStart = float.Parse(Arg("-oriAudioSolo", "-1"), System.Globalization.CultureInfo.InvariantCulture);
+        s_abClip = Arg("-oriAudioAB", null);   // with -oriAudioSolo: alternate muting this one clip, 10 s each way
         Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}, {s_presses.Count} presses");
 
         // Keep this class's state across entering play mode.
@@ -121,19 +122,42 @@ public static class OriPortSmokeTest
         "cutscenes", "ui", "sein", "foley", "footsteps", "props", "collectibles", "doors", "attacks", "destruction",
         "enemiesAttack", "enemiesFoley", "soundEffects", "reverb", "underwater" };
 
+    // Mutes the playing sounds one at a time, by clip, directly on their AudioSources (the game re-applies its
+    // mixer volumes every frame, so muting a mixer channel from here gets overwritten). 8 s per sound, the most
+    // played first, the name shown in the Game view.
+    static string s_soloClip, s_abClip;
     static void AudioSolo(double t)
     {
         if (s_soloStart < 0 || t < s_soloStart) return;
-        int i = (int)((t - s_soloStart) / 6.0);
-        var mixer = Resources.FindObjectsOfTypeAll<UnityEngine.Audio.AudioMixer>().FirstOrDefault();
-        if (mixer == null) return;
-        if (i < s_channels.Length) mixer.SetFloat(s_channels[i], -80f);   // re-applied every frame over the game's value
-        if (i == s_soloLast) return;
-        s_soloLast = i;
-        string msg = i < s_channels.Length ? $"MUTED: {s_channels[i]}  ({i + 1}/{s_channels.Length})" : "listening test done";
-        Note("audio solo: " + msg);
-        var gv = Type.GetType("UnityEditor.GameView,UnityEditor");
-        if (gv != null) foreach (var w in Resources.FindObjectsOfTypeAll(gv)) (w as EditorWindow)?.ShowNotification(new GUIContent(msg), 5.5);
+        if (s_abClip != null)
+        {
+            int k = (int)((t - s_soloStart) / 10.0);
+            bool muted = k % 2 == 0 && k < 6;
+            if (k != s_soloLast)
+            {
+                s_soloLast = k;
+                string m = k >= 6 ? "A/B test done" : (muted ? "MUTED: " : "PLAYING: ") + s_abClip + $"  ({k / 2 + 1}/3)";
+                Note("audio A/B: " + m);
+                var gv2 = Type.GetType("UnityEditor.GameView,UnityEditor");
+                if (gv2 != null) foreach (var w in Resources.FindObjectsOfTypeAll(gv2)) (w as EditorWindow)?.ShowNotification(new GUIContent(m), 9.5);
+            }
+            foreach (var src in s_sources)
+                if (src != null) src.mute = muted && src.clip != null && src.clip.name == s_abClip;
+            return;
+        }
+        int i = (int)((t - s_soloStart) / 8.0);
+        if (i != s_soloLast)
+        {
+            s_soloLast = i;
+            var order = s_audio.OrderByDescending(k => k.Value.frames).Select(k => k.Key).ToList();
+            s_soloClip = i < order.Count ? order[i] : null;
+            string msg = s_soloClip != null ? $"MUTED: {s_soloClip}  ({i + 1}/{order.Count})" : "listening test done";
+            Note("audio solo: " + msg);
+            var gv = Type.GetType("UnityEditor.GameView,UnityEditor");
+            if (gv != null) foreach (var w in Resources.FindObjectsOfTypeAll(gv)) (w as EditorWindow)?.ShowNotification(new GUIContent(msg), 7.5);
+        }
+        foreach (var src in s_sources)
+            if (src != null) src.mute = src.clip != null && src.clip.name == s_soloClip;
     }
 
     static string MixerLevels()

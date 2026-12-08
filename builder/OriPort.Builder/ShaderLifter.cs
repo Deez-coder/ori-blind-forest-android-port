@@ -128,7 +128,9 @@ public static class ShaderLifter
         return Regex.Replace(shader, @"^(\s*(?:\[[^\]]*\]\s*)*)(_\w+) \(""([^""]*)"", (Vector|Color|2D|Float)\) = (.*)$", m =>
         {
             string name = m.Groups[2].Value, type = m.Groups[4].Value, head = $"{m.Groups[1].Value}{name} (\"{m.Groups[3].Value}\", ";
-            if (textures.Contains(name) || !cols.TryGetValue(name, out int c)) return m.Value;
+            if (textures.Contains(name))
+                return type is "Vector" or "Color" or "Float" ? head + "2D) = \"white\" { }" : m.Value;
+            if (!cols.TryGetValue(name, out int c)) return m.Value;
             if (c == 1 && type is "Vector" or "Color")
             {
                 var n = Regex.Match(m.Groups[5].Value, @"-?[\d.]+");
