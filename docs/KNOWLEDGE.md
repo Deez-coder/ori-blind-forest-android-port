@@ -267,3 +267,17 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
 - Atlas sprites stored rotated: `_DepthFlipScreen.y = 1` swaps U and V; sprite UVs are clamped, not wrapped.
 - Keyword variants: the post shader (`DESAT/NO_DESAT`, `MOTION_BLUR/NO_MOTION_BLUR`, `TWIRL/NO_TWIRL`) and a few
   FX/particle/video shaders; keywords are in each program entry's header, not in the ShaderLab text.
+
+## Audio checks (2026-12-08, converted project in the editor)
+
+- Mixer `Resources/MasterMixer.mixer`: 21 group-volume parameters, exposed under AssetRipper-invented names
+  (`TMUPJJH`, ...) that have the **same CRC32 as the real names** (`music`, `underwater`, ...), so the game's
+  `mixer.SetFloat("music", ...)` still works (confirmed with GetFloat during play).
+- Every group sends to `underwater` (Lowpass Simple) at 0 dB and to `reverb` (SFX Reverb) at about -40 dB; the game
+  keeps the `underwater` group at -70 dB (`MixerGroupSettings.Underwater = 0`, range 70 dB) except when the
+  `underwaterSnapshot` (Underwater 1.05) is active. Measured during the prologue: underwater -70 dB, reverb -70 dB.
+- 2,161 clips exported as Ogg Vorbis (686 mono, 1,475 stereo); all decode, 23 with a harmless "Overread 8 bits"
+  at the end. Doppler Factor 0, default speaker mode 5.1, 48 kHz. No reverb zones or audio filter components.
+- Open (user report): a "robotic, underwater" sound layered over otherwise normal audio from the title screen on.
+  Not a restarting sound, odd pitch, mixer level, Doppler or reverb zone. Next: the smoke test's `-oriAudioSolo`
+  listening test with the user to find the channel.

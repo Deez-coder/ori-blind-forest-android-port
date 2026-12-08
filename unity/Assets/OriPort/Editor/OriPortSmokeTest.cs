@@ -3,6 +3,8 @@
 //   Unity.exe -batchmode -projectPath <proj> -executeMethod OriPortSmokeTest.Run
 //             [-oriScene Assets/.../loadBootstrap.unity] [-oriSeconds 40] [-oriOut <folder>]
 //             [-oriPress "15:A,18:A,22:Start,30:Left/2"]   (seconds:button[/hold seconds], through OriPortVirtualPad)
+//             [-oriAudioSolo 30]   (from 30 s, mute one mixer channel at a time for 6 s, name shown in the Game view:
+//                                    a listening test to find which channel a bad sound comes from)
 // Opens the scene, enters play mode, records every error/exception (unique, with counts) and renders the game's
 // cameras to PNG every 10 s, then writes <out>/smoke-report.txt and quits (exit code 0 = ran, not "no errors").
 // Do not pass -nographics (cameras need a GPU) or -quit (play mode needs the editor loop).
@@ -33,6 +35,7 @@ public static class OriPortSmokeTest
         s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
         Directory.CreateDirectory(s_out);
         s_presses = ParsePresses(Arg("-oriPress", ""));
+        s_soloStart = float.Parse(Arg("-oriAudioSolo", "-1"), System.Globalization.CultureInfo.InvariantCulture);
         Debug.Log($"[OriPortSmoke] scene {scene}, {s_seconds} s, out {s_out}, {s_presses.Count} presses");
 
         // Keep this class's state across entering play mode.
@@ -68,6 +71,7 @@ public static class OriPortSmokeTest
             s_nextShot += 10;
             try { Shot(); } catch (Exception e) { Note("screenshot failed: " + e.Message); }
             Note($"frame {Time.frameCount}, fixed time {Time.fixedTime:0.0}, {Watch()}");
+            Note("mixer: " + MixerLevels());
         }
         int held = 0;
         foreach (var p in s_presses)
@@ -76,7 +80,82 @@ public static class OriPortSmokeTest
             if (t >= p.at && !p.logged) { p.logged = true; Note($"press {p.name} for {p.hold:0.0} s"); }
         }
         OriPortVirtualPad.SetTouchState(held, Vector2.zero, Vector2.zero);
+        // The game ignores menu input while its window is unfocused (GameController.IsFocused), and a test's
+        // editor window usually is in the background.
+        GameController.IsFocused = true;
+        SampleAudio();
+        AudioSolo(t);
         if (t >= s_seconds) Finish();
+    }
+
+    // ------------------------------------------------ audio check
+    // Per frame: every playing AudioSource's clip, time and pitch. A source whose time jumps back while still
+    // playing has restarted; many restarts a second sound like a robotic buzz. Odd pitches are reported too.
+    sealed class AudioStat { public int restarts, frames; public float minPitch = 99f, maxPitch = -99f; public string mixer = ""; }
+    static readonly Dictionary<string, AudioStat> s_audio = new Dictionary<string, AudioStat>();
+    static readonly Dictionary<int, float> s_lastTime = new Dictionary<int, float>();
+    static AudioSource[] s_sources = new AudioSource[0];
+    static int s_sourceScan;
+
+    static void SampleAudio()
+    {
+        if (s_sourceScan++ % 30 == 0) s_sources = UnityEngine.Object.FindObjectsOfType<AudioSource>();
+        foreach (var src in s_sources)
+        {
+            if (src == null || !src.isPlaying || src.clip == null) continue;
+            string key = src.clip.name;
+            if (!s_audio.TryGetValue(key, out var st)) s_audio[key] = st = new AudioStat();
+            st.frames++;
+            st.minPitch = Mathf.Min(st.minPitch, src.pitch);
+            st.maxPitch = Mathf.Max(st.maxPitch, src.pitch);
+            if (src.outputAudioMixerGroup != null) st.mixer = src.outputAudioMixerGroup.name;
+            int id = src.GetInstanceID();
+            if (s_lastTime.TryGetValue(id, out var last) && src.time + 0.01f < last) st.restarts++;
+            s_lastTime[id] = src.time;
+        }
+    }
+
+    static float s_soloStart = -1;
+    static int s_soloLast = -2;
+    static readonly string[] s_channels = { "music", "loops", "stingers", "ambienceQuad", "ambiencePoint", "spiritTree",
+        "cutscenes", "ui", "sein", "foley", "footsteps", "props", "collectibles", "doors", "attacks", "destruction",
+        "enemiesAttack", "enemiesFoley", "soundEffects", "reverb", "underwater" };
+
+    static void AudioSolo(double t)
+    {
+        if (s_soloStart < 0 || t < s_soloStart) return;
+        int i = (int)((t - s_soloStart) / 6.0);
+        var mixer = Resources.FindObjectsOfTypeAll<UnityEngine.Audio.AudioMixer>().FirstOrDefault();
+        if (mixer == null) return;
+        if (i < s_channels.Length) mixer.SetFloat(s_channels[i], -80f);   // re-applied every frame over the game's value
+        if (i == s_soloLast) return;
+        s_soloLast = i;
+        string msg = i < s_channels.Length ? $"MUTED: {s_channels[i]}  ({i + 1}/{s_channels.Length})" : "listening test done";
+        Note("audio solo: " + msg);
+        var gv = Type.GetType("UnityEditor.GameView,UnityEditor");
+        if (gv != null) foreach (var w in Resources.FindObjectsOfTypeAll(gv)) (w as EditorWindow)?.ShowNotification(new GUIContent(msg), 5.5);
+    }
+
+    static string MixerLevels()
+    {
+        var parts = new List<string>();
+        foreach (var mixer in Resources.FindObjectsOfTypeAll<UnityEngine.Audio.AudioMixer>())
+            foreach (var p in new[] { "underwater", "reverb", "music", "ui", "cutscenes", "ambienceQuad" })
+                parts.Add(mixer.GetFloat(p, out float v) ? $"{p}={v:0.0}dB" : $"{p}=?");
+        return string.Join(" ", parts);
+    }
+
+    static string AudioReport()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"audio: {AudioSettings.outputSampleRate} Hz, DSP buffer {AudioSettings.GetConfiguration().dspBufferSize}, speaker {AudioSettings.speakerMode}");
+        foreach (var kv in s_audio.OrderByDescending(k => k.Value.restarts).ThenByDescending(k => k.Value.frames).Take(25))
+        {
+            var a = kv.Value;
+            string flag = (a.restarts > 5 ? " RESTARTS" : "") + (a.minPitch < 0.5f || a.maxPitch > 2f ? " ODD-PITCH" : "");
+            sb.AppendLine($"  {kv.Key}: playing {a.frames} frames, restarts {a.restarts}, pitch {a.minPitch:0.00}..{a.maxPitch:0.00}, mixer '{a.mixer}'{flag}");
+        }
+        return sb.ToString();
     }
 
     sealed class Press { public double at, hold; public int bits; public string name = ""; public bool logged; }
@@ -162,6 +241,7 @@ public static class OriPortSmokeTest
             sb.AppendLine($"OriPort smoke test, {DateTime.Now:yyyy-MM-dd HH:mm}, Unity {Application.unityVersion}");
             sb.AppendLine($"unique errors: {s_order.Count}, total: {s_errors.Values.Sum()}");
             sb.AppendLine().AppendLine("== timeline").Append(s_timeline);
+            sb.AppendLine().AppendLine("== audio").Append(AudioReport());
             sb.AppendLine().AppendLine("== errors (first seen order, count)");
             foreach (var k in s_order) sb.AppendLine($"[{s_errors[k]}x] {k}");
         }
