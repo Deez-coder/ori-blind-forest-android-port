@@ -18,6 +18,7 @@ static partial class Program
         readonly Dictionary<(string, long), long> map = new();                                 // tree objects
         readonly Queue<(AssetsFileInstance file, AssetFileInfo info, long id, long goId)> pending = new();
         readonly Dictionary<string, (long id, ushort index)> scripts = new();                  // "asm|ns|class"
+        long sharedNextId;                       // scene mode: MonoScripts go into .sharedAssets, like Unity's builds
         public int RoundTripMismatches;
 
         void Map(AssetsFileInstance file, long srcId, long id) { if (srcId != 0) map[(file.path, srcId)] = id; }
@@ -58,8 +59,9 @@ static partial class Program
                 Remap(s, file, bf, "");
                 Ptr(bf["m_GameObject"], goId);
                 Ptr(bf["m_Script"], scriptId);
+                if (sharedInst != null) bf["m_Script"]["m_FileID"].AsInt = shaderFileId;    // .sharedAssets
 
-                var ni = AssetFileInfo.Create(inst.file, id, CidMonoBehaviour, scriptIndex, am.ClassDatabase);
+                var ni = AssetFileInfo.Create(inst.file, id, CidMonoBehaviour, scriptIndex, null);
                 if (ni == null) throw new Exception($"no type entry for script index {scriptIndex}");
                 ni.SetNewData(bf);
                 inst.file.Metadata.AddAssetInfo(ni);
@@ -98,11 +100,24 @@ static partial class Program
             ms["m_AssemblyName"].AsString = asm;
             ms["m_ExecutionOrder"].AsInt = src["m_ExecutionOrder"].IsDummy ? 0 : src["m_ExecutionOrder"].AsInt;
             foreach (var b in ms["m_PropertiesHash"].Children) b.AsByte = 0;   // unknown; the type tree carries the layout
-            long id = Add(CidMonoScript, ms);
+            long id; int scriptFile = 0;
+            if (sharedInst != null)
+            {
+                // Scene bundles built by Unity keep MonoScripts in .sharedAssets; the scene file reaches them through
+                // its external entry. (In the scene file itself the editor accepted them, the phone player did not.)
+                if (sharedNextId == 0) sharedNextId = sharedInst.file.AssetInfos.Max(i => i.PathId) + 1;
+                id = sharedNextId++;
+                var si = AssetFileInfo.Create(sharedInst.file, id, CidMonoScript, 0xffff, null) ?? throw new Exception("no MonoScript type in .sharedAssets");
+                si.SetNewData(ms);
+                sharedInst.file.Metadata.AddAssetInfo(si);
+                counts["MonoScript"] = counts.GetValueOrDefault("MonoScript") + 1;
+                scriptFile = shaderFileId;
+            }
+            else id = Add(CidMonoScript, ms);
 
             var meta = inst.file.Metadata;
             ushort index = (ushort)meta.ScriptTypes.Count;
-            meta.ScriptTypes.Add(new AssetPPtr(0, id));
+            meta.ScriptTypes.Add(new AssetPPtr(scriptFile, id));
             var tt = TemplateFieldToTypeTree.Convert(layout, CidMonoBehaviour, index);
             meta.TypeTreeTypes.Add(tt);
             return scripts[key] = (id, index);

@@ -20,6 +20,9 @@ static partial class Program
         if (args.Length >= 3 && args[0] == "ilpatch") return IlPatch(args);
         if (args.Length >= 3 && args[0] == "ildump") return IlDump(args[1], args[2], args.Length > 3 ? args[3] : null);
         if (args.Length >= 4 && args[0] == "monos") return Monos(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
+        if (args.Length >= 3 && args[0] == "classes") return Classes(args[1], args[2]);
+        if (args.Length >= 8 && args[0] == "scene") return Scene(args[1], args[2], args[3], args[4], args[5], args[6], args[7]);
+        if (args.Length >= 3 && args[0] == "bundleinfo") return BundleInfo(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length < 6 || args[0] != "texture")
         {
@@ -229,17 +232,26 @@ static partial class Program
     {
         var am = new AssetsManager();
         am.LoadClassPackage(tpk);
-        AssetsFileInstance inst;
-        if (file.EndsWith(".assets")) inst = am.LoadAssetsFile(file, true);
-        else inst = am.LoadAssetsFileFromBundle(am.LoadBundleFile(file, true), 0, false);
-        am.LoadClassDatabaseFromPackage(inst.file.Metadata.UnityVersion);
-        var id = Enum.Parse<AssetClassID>(cls);
-        foreach (var info in inst.file.GetAssetsOfType(id))
+        var files = new List<AssetsFileInstance>();
+        if (file.EndsWith(".assets")) files.Add(am.LoadAssetsFile(file, true));
+        else
         {
-            var f = am.GetBaseField(inst, info);
-            if (name != null && f["m_Name"].AsString != name) continue;
-            Print(f, 0);
-            return 0;
+            var bun = am.LoadBundleFile(file, true);          // every serialized file in the bundle (scene bundles have two)
+            for (int i = 0; i < bun.file.BlockAndDirInfo.DirectoryInfos.Count; i++)
+                if (bun.file.IsAssetsFile(i)) files.Add(am.LoadAssetsFileFromBundle(bun, i, false));
+        }
+        var id = Enum.Parse<AssetClassID>(cls);
+        foreach (var inst in files)
+        {
+            am.LoadClassDatabaseFromPackage(inst.file.Metadata.UnityVersion);
+            foreach (var info in inst.file.GetAssetsOfType(id))
+            {
+                var f = am.GetBaseField(inst, info);
+                if (name != null && f["m_Name"].AsString != name) continue;
+                Console.WriteLine($"-- {inst.name} path {info.PathId}");
+                Print(f, 0);
+                return 0;
+            }
         }
         Console.Error.WriteLine("not found");
         return 1;

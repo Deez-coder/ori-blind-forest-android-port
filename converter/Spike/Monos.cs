@@ -9,7 +9,7 @@ static partial class Program
     static int Monos(string tpk, string src, string managed, string? dumpClass)
     {
         var s = OpenSource(tpk, src);
-        s.Am.MonoTempGenerator = new MonoCecilTempGenerator(managed);
+        s.Am.MonoTempGenerator = new FixedTempGenerator(new MonoCecilTempGenerator(managed));
         var meta = s.Inst.file.Metadata;
         Console.WriteLine($"Unity {meta.UnityVersion}, type trees in file: {meta.TypeTreeEnabled}, script types: {meta.ScriptTypes.Count}");
         foreach (var g in s.Inst.file.AssetInfos.GroupBy(i => (i.TypeId, i.ScriptTypeIndex)).OrderByDescending(g => g.Count()).Take(12))
@@ -26,6 +26,7 @@ static partial class Program
         }
         foreach (var kv in byScript.OrderByDescending(k => k.Value).Take(dumpClass == null ? 60 : 0)) Console.WriteLine($"{kv.Value,6}  {kv.Key}");
         Console.WriteLine($"{byScript.Count} scripts, {byScript.Values.Sum()} MonoBehaviours");
+        if (dumpClass != null && long.TryParse(dumpClass, out long pid)) sample = s.Inst.file.GetAssetInfo(pid);
         if (sample != null)
         {
             var bf = s.Am.GetBaseField(s.Inst, sample);

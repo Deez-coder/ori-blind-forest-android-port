@@ -126,7 +126,7 @@ static partial class Program
     static int Prefab(string tpk, string src, string goName, string template, string output, string? managed = null)
     {
         var s = OpenSource(tpk, src);
-        if (managed != null) s.Am.MonoTempGenerator = new MonoCecilTempGenerator(managed);   // game MonoBehaviour layouts
+        if (managed != null) s.Am.MonoTempGenerator = new FixedTempGenerator(new MonoCecilTempGenerator(managed));   // game MonoBehaviour layouts
         AssetTypeValueField? rootTr = null;
         foreach (var info in s.Inst.file.GetAssetsOfType(AssetClassID.GameObject))
         {
@@ -150,11 +150,44 @@ static partial class Program
         return 0;
     }
 
+    // ---------------------------------------------------------------- scene
+    // usage: spike scene <classdata.tpk> <5.3 level file> <scene name> <template bundle> <template scene bundle> <out> <game Managed dir>
+    static int Scene(string tpk, string src, string sceneName, string template, string sceneTemplate, string output, string managed)
+    {
+        var s = OpenSource(tpk, src);
+        s.Am.MonoTempGenerator = new FixedTempGenerator(new MonoCecilTempGenerator(managed));
+        var w = new BundleWriter(s.Am, template, sceneTemplate, sceneName);
+        int roots = 0;
+        foreach (var info in s.Inst.file.GetAssetsOfType(AssetClassID.Transform))
+        {
+            var tr = s.Am.GetBaseField(s.Inst, info);
+            if (tr["m_Father"]["m_PathID"].AsLong != 0) continue;
+            w.CopyTree(s, s.Inst, tr, 0);
+            roots++;
+        }
+        w.WriteBehaviours(s);
+        w.Save(output);
+        Console.WriteLine($"wrote {output} ({new FileInfo(output).Length / 1048576} MB), {roots} root objects: {w.Report()}");
+        return 0;
+    }
+
+    // Texture formats stored as they are (byte layout unchanged since 5.3). Crunched DXT changed format in 2017.3: decoded.
+    static readonly HashSet<TextureFormat> KeepFormat = new()
+    {
+        TextureFormat.DXT1, TextureFormat.DXT5, TextureFormat.RGBA32, TextureFormat.ARGB32, TextureFormat.RGB24,
+        TextureFormat.Alpha8, TextureFormat.RGBA4444, TextureFormat.ARGB4444, TextureFormat.RGB565,
+    };
+
     sealed partial class BundleWriter
     {
         readonly AssetsManager am;
-        readonly BundleFileInstance bun;
-        readonly AssetsFileInstance inst;
+        readonly BundleFileInstance bun;            // the bundle written (template copy)
+        readonly AssetsFileInstance inst;           // the file new objects go into
+        readonly AssetsFileInstance protoFile;      // where prototypes come from (the template prefab bundle)
+        readonly int outIndex;                      // directory entry of `inst` in `bun`
+        readonly BundleFileInstance? sceneBun; readonly string? sceneName;
+        AssetsFileInstance? sharedInst; int sharedIndex;
+        int shaderFileId;                           // materials point at the template shader: (file ID, path ID)
         readonly Dictionary<int, AssetFileInfo> proto = new();
         readonly List<long> written = new();
         readonly Dictionary<(string, long), long> converted = new();   // (source file, source path ID) -> new path ID
@@ -167,7 +200,7 @@ static partial class Program
         {
             this.am = am;
             bun = am.LoadBundleFile(template, true);
-            inst = am.LoadAssetsFileFromBundle(bun, 0, false);
+            inst = protoFile = am.LoadAssetsFileFromBundle(bun, 0, false);
             foreach (var info in inst.file.AssetInfos)
                 if (!proto.ContainsKey(info.TypeId)) proto[info.TypeId] = info;
             foreach (int cid in new[] { CidGameObject, CidTransform, CidMeshFilter, CidMeshRenderer, CidMaterial, CidTexture2D, CidMesh, CidAssetBundle })
@@ -177,12 +210,48 @@ static partial class Program
             nextId = inst.file.AssetInfos.Max(i => i.PathId) + 1;
         }
 
-        AssetTypeValueField Field(int cid) => am.GetBaseField(inst, proto[cid]);   // a fresh copy each call
+        /// Scene mode: objects go into the scene file of a copy of the template scene bundle (Unity 2022's scene
+        /// settings objects stay); prototypes still come from the template prefab bundle.
+        public BundleWriter(AssetsManager am, string template, string sceneTemplate, string sceneName) : this(am, template)
+        {
+            this.sceneName = sceneName;
+            sceneBun = am.LoadBundleFile(sceneTemplate, true);
+            var dirs = sceneBun.file.BlockAndDirInfo.DirectoryInfos;
+            outIndex = dirs.FindIndex(d => !d.Name.EndsWith(".sharedAssets"));
+            sharedIndex = dirs.FindIndex(d => d.Name.EndsWith(".sharedAssets"));
+            inst = am.LoadAssetsFileFromBundle(sceneBun, outIndex, false);
+            var shared = sharedInst = am.LoadAssetsFileFromBundle(sceneBun, sharedIndex, false);
+            // The template material in .sharedAssets knows the template shader; the scene file reaches it through its
+            // external entry for .sharedAssets.
+            var tplMat = shared.file.GetAssetsOfType(AssetClassID.Material).Select(i => am.GetBaseField(shared, i)).First(m => m["m_Name"].AsString == "tplMaterial");
+            shaderId = tplMat["m_Shader"]["m_PathID"].AsLong;
+            shaderFileId = 1 + inst.file.Metadata.Externals.FindIndex(e => e.PathName.EndsWith(".sharedAssets"));
+            // Drop the template's GameObjects and components; keep the scene settings (RenderSettings, LightmapSettings,
+            // NavMeshSettings) and what they use.
+            foreach (var info in inst.file.AssetInfos.ToList())
+                if (info.TypeId is CidGameObject or CidTransform or CidMeshFilter or CidMeshRenderer or CidMonoBehaviour)
+                    inst.file.Metadata.RemoveAssetInfo(info);
+            // Scene files number their objects 1, 2, 3... (Unity's builds do; the prefab template's 64-bit hash-like IDs
+            // made every GameObject "contain a component type that is not recognized" on the phone).
+            nextId = inst.file.AssetInfos.Max(i => i.PathId) + 1;
+        }
+
+        AssetTypeValueField Field(int cid) => am.GetBaseField(protoFile, proto[cid]);   // a fresh copy each call
+
+        // New object info in `inst`; a type the file has no type tree for yet is copied from the prototype's file
+        // (the class database loaded is the 5.3 one, so it must not be used for output types).
+        AssetFileInfo NewInfo(long id, int cid)
+        {
+            var meta = inst.file.Metadata;
+            if (meta.FindTypeTreeTypeIndexByID(cid, 0xffff) < 0)
+                meta.TypeTreeTypes.Add(protoFile.file.Metadata.FindTypeTreeTypeByID(cid, 0xffff) ?? throw new Exception($"no type tree for class {cid}"));
+            return AssetFileInfo.Create(inst.file, id, cid, 0xffff, null);
+        }
 
         long Add(int cid, AssetTypeValueField f)
         {
             long id = nextId++;
-            var info = AssetFileInfo.Create(inst.file, id, cid, 0xffff, am.ClassDatabase);
+            var info = NewInfo(id, cid);
             info.SetNewData(f);
             inst.file.Metadata.AddAssetInfo(info);
             written.Add(id);
@@ -205,7 +274,7 @@ static partial class Program
         // Writes a field under an ID reserved earlier (children are written before their parents know their IDs).
         void AddAt(long id, int cid, AssetTypeValueField f)
         {
-            var info = AssetFileInfo.Create(inst.file, id, cid, 0xffff, am.ClassDatabase);
+            var info = NewInfo(id, cid);
             info.SetNewData(f);
             inst.file.Metadata.AddAssetInfo(info);
             written.Add(id);
@@ -244,8 +313,9 @@ static partial class Program
                         compIds.Add(QueueBehaviour(ce.file, ce.info, goId));
                         break;
                     case CidMeshFilter:
+                        // Kept even without a mesh: many are filled at runtime (sprite animators, UberShader meshes).
                         meshId = ConvertMeshRef(s, ce.file, ce.baseField["m_Mesh"]);
-                        if (meshId != 0) compIds.Add(-CidMeshFilter); else skipped.Add($"{srcGo["m_Name"].AsString}: mesh");
+                        compIds.Add(-CidMeshFilter);
                         break;
                     case CidMeshRenderer:
                         srcRenderer = ce.baseField;
@@ -329,6 +399,7 @@ static partial class Program
             var src = e.baseField;
             var mat = Field(CidMaterial);
             mat["m_Name"].AsString = src["m_Name"].AsString;
+            mat["m_Shader"]["m_FileID"].AsInt = shaderFileId;
             mat["m_Shader"]["m_PathID"].AsLong = shaderId;        // the template's shader, for now
             long texId = 0;
             foreach (var p in src["m_SavedProperties"]["m_TexEnvs"]["Array"].Children)
@@ -350,17 +421,33 @@ static partial class Program
             if (converted.TryGetValue(key, out long id)) return id;
             var tf = TextureFile.ReadTextureFile(e.baseField);
             tf.FillPictureData(e.file);
-            byte[] px = tf.DecodeTextureRaw(tf.pictureData);
-            for (int i = 0; i < px.Length; i += 4) (px[i], px[i + 2]) = (px[i + 2], px[i]);   // BGRA -> RGBA
             var tex = Field(CidTexture2D);
             tex["m_Name"].AsString = tf.m_Name;
             tex["m_Width"].AsInt = tf.m_Width;
             tex["m_Height"].AsInt = tf.m_Height;
-            tex["m_TextureFormat"].AsInt = (int)TextureFormat.RGBA32;
-            tex["m_MipCount"].AsInt = 1;
-            tex["m_IsReadable"].AsBool = true;
-            tex["m_CompleteImageSize"].AsUInt = (uint)px.Length;
-            tex["image data"].AsByteArray = px;
+            var fmt = (TextureFormat)tf.m_TextureFormat;
+            if (KeepFormat.Contains(fmt))
+            {
+                // Same bytes, same mips: these formats are unchanged between 5.3 and 2022 (Unity decompresses
+                // formats a phone's GPU lacks at load; ASTC on the device is a later step).
+                tex["m_TextureFormat"].AsInt = (int)fmt;
+                tex["m_MipCount"].AsInt = tf.m_MipCount;
+                tex["m_IsReadable"].AsBool = tf.m_IsReadable;
+                tex["m_CompleteImageSize"].AsUInt = (uint)tf.pictureData.Length;
+                tex["image data"].AsByteArray = tf.pictureData;
+                counts["texture kept as " + fmt] = counts.GetValueOrDefault("texture kept as " + fmt) + 1;
+            }
+            else
+            {
+                byte[] px = tf.DecodeTextureRaw(tf.pictureData);
+                for (int i = 0; i < px.Length; i += 4) (px[i], px[i + 2]) = (px[i + 2], px[i]);   // BGRA -> RGBA
+                tex["m_TextureFormat"].AsInt = (int)TextureFormat.RGBA32;
+                tex["m_MipCount"].AsInt = 1;
+                tex["m_IsReadable"].AsBool = true;
+                tex["m_CompleteImageSize"].AsUInt = (uint)px.Length;
+                tex["image data"].AsByteArray = px;
+                counts["texture decoded from " + fmt] = counts.GetValueOrDefault("texture decoded from " + fmt) + 1;
+            }
             tex["m_StreamData"]["offset"].AsULong = 0;
             tex["m_StreamData"]["size"].AsUInt = 0;
             tex["m_StreamData"]["path"].AsString = "";
@@ -394,13 +481,37 @@ static partial class Program
 
         public void Save(string output)
         {
+            if (sceneBun != null) { SaveScene(output); return; }
             bun.file.BlockAndDirInfo.DirectoryInfos[0].SetNewData(inst.file);
             using var wr = new AssetsFileWriter(output);
             bun.file.Write(wr);
         }
 
+        // Scene bundle: Unity finds the scene by its file names (BuildPlayer-<scene>) and the container path.
+        void SaveScene(string output)
+        {
+            var dirs = sceneBun!.file.BlockAndDirInfo.DirectoryInfos;
+            string oldBase = dirs[outIndex].Name, newBase = "BuildPlayer-" + sceneName;
+            foreach (var e in inst.file.Metadata.Externals)
+                if (e.PathName.Contains(oldBase)) { e.PathName = e.PathName.Replace(oldBase, newBase); e.OriginalPathName = e.PathName; }
+            var abInfo = sharedInst!.file.GetAssetsOfType(AssetClassID.AssetBundle).First();
+            var ab = am.GetBaseField(sharedInst, abInfo);
+            ab["m_Name"].AsString = sceneName!.ToLowerInvariant();
+            ab["m_Container"]["Array"].Children[0]["first"].AsString = $"Assets/Scenes/{sceneName}.unity";
+            abInfo.SetNewData(ab);
+            dirs[outIndex].SetNewData(inst.file);
+            dirs[sharedIndex].SetNewData(sharedInst.file);
+            dirs[outIndex].Name = newBase;
+            dirs[sharedIndex].Name = newBase + ".sharedAssets";
+            using var wr = new AssetsFileWriter(output);
+            sceneBun.file.Write(wr);
+        }
+
         public string Report() =>
             string.Join(", ", counts.Select(kv => $"{kv.Value} {kv.Key}")) +
-            (skipped.Count > 0 ? $"; skipped {skipped.Count}: {string.Join("; ", skipped.Distinct().Take(8))}" : "");
+            (skipped.Count > 0 ? $"; skipped {skipped.Count}: {string.Join("; ", skipped.Select(Kind).GroupBy(k => k).OrderByDescending(g => g.Count()).Take(14).Select(g => $"{g.Count()}x {g.Key}"))}" : "");
+
+        // "objectName: what" -> "what" (so the report groups by kind)
+        static string Kind(string s) { int i = s.IndexOf(": "); return i >= 0 ? s[(i + 2)..] : s; }
     }
 }

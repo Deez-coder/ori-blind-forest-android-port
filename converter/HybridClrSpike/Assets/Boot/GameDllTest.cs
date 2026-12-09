@@ -185,6 +185,59 @@ public class GameDllTest : MonoBehaviour
             Log($"{(m_Errors == errorsBefore ? "ok  " : "FAIL")} errors logged by the converted prefab: {m_Errors - errorsBefore}");
         }
 
+        // Step 5: a converted scene bundle (converter `scene`), pushed to persistentDataPath/scene.bundle, loaded with
+        // the game's own call (Application.LoadLevelAdditiveAsync by name).
+        string scenePath = Path.Combine(Application.persistentDataPath, "scene.bundle");
+        if (File.Exists(scenePath))
+        {
+            errorsBefore = m_Errors;
+            var counter = new Dictionary<string, int>();
+            Application.LogCallback count = (m, st, ty) =>
+            {
+                if (ty != LogType.Error && ty != LogType.Exception || m.StartsWith("[GAME]")) return;
+                string k = m.Length > 120 ? m.Substring(0, 120) : m;
+                counter[k] = counter.TryGetValue(k, out int n) ? n + 1 : 1;
+            };
+            Application.logMessageReceived += count;
+            float t0 = Time.realtimeSinceStartup;
+            var sab = AssetBundle.LoadFromFile(scenePath);
+            string sceneName = sab != null && sab.GetAllScenePaths().Length > 0 ? Path.GetFileNameWithoutExtension(sab.GetAllScenePaths()[0]) : null;
+            if (sceneName == null) Log("FAIL scene bundle did not load");
+            else
+            {
+                // -oriSceneSync (intent extra "sync"): the game's synchronous call instead of the async one.
+                bool sync = File.Exists(Path.Combine(Application.persistentDataPath, "scene-sync"));
+                Log($"     loading {sceneName} {(sync ? "synchronously (LoadLevelAdditive)" : "asynchronously (LoadLevelAdditiveAsync)")}");
+#pragma warning disable 618
+                if (sync) { Application.LoadLevelAdditive(sceneName); yield return null; }
+                else
+                {
+                    var op = Application.LoadLevelAdditiveAsync(sceneName);
+                    while (op != null && !op.isDone) yield return null;
+                }
+#pragma warning restore 618
+                var sc = UnityEngine.SceneManagement.SceneManager.GetSceneByName(sceneName);
+                Log($"{(sc.isLoaded ? "ok  " : "FAIL")} scene {sceneName} loaded in {Time.realtimeSinceStartup - t0:0.0} s (bundle {new FileInfo(scenePath).Length / 1048576} MB)");
+                float until = Time.realtimeSinceStartup + 3f;
+                while (Time.realtimeSinceStartup < until) yield return null;
+                int gos = 0, missing = 0, gameComps = 0;
+                foreach (var root in sc.GetRootGameObjects())
+                    foreach (var tr in root.GetComponentsInChildren<Transform>(true))
+                    {
+                        gos++;
+                        foreach (var c in tr.GetComponents<Component>())
+                        {
+                            if (c == null) missing++;
+                            else if (c is MonoBehaviour) gameComps++;
+                        }
+                    }
+                Log($"{(missing == 0 ? "ok  " : "FAIL")} scene objects: {gos} GameObjects, {gameComps} game components, {missing} missing scripts");
+            }
+            Application.logMessageReceived -= count;
+            Log($"     errors logged by the scene: {m_Errors - errorsBefore} ({counter.Count} distinct)");
+            foreach (var kv in counter.OrderByDescending(kv => kv.Value).Take(10)) Log($"       {kv.Value}x {kv.Key.Replace('\n', ' ')}");
+        }
+
         Log($"done; errors logged during the whole test: {m_Errors}");
         try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "game-dll-test.txt"), m_Report.ToString()); }
         catch (Exception e) { Log("could not write report: " + e.Message); }

@@ -110,3 +110,12 @@ phone doesn't have. The resolver check passed because Cecil's DefaultAssemblyRes
 .NET runtime. Build types from `module.TypeSystem` (or `new TypeReference(..., module.TypeSystem.CoreLibrary)`);
 `ilcheck` now flags any reference that resolves outside the given dirs. Also: C# source can't tell a field from a
 property, compiled IL can (the Compat `Particle` had fields; the game calls `get_position`).
+
+## Scene bundles written outside Unity: the editor accepts what the phone player rejects (2026-12-09)
+
+A converted level loaded fine in the editor but crashed (SIGSEGV) or lost its scripts on the phone, three times over:
+a template scene bundle that depended on another bundle (dangling `PreloadData` entries), MonoScripts in the scene file
+instead of `.sharedAssets`, and 64-bit hash-like object IDs in the scene file (Unity numbers scene objects 1, 2, 3...).
+Mirror what Unity's own scene bundles look like, and always test on the device: an editor pass proves little here.
+Also: my phone test script first missed the crash (it waited for a "done" line); it now stops and says so when the
+process dies.

@@ -193,11 +193,45 @@ GameObjectActivator, BaseAnimatorSerializer, SpriteAnimator, TransformAnimator, 
 Not yet: the safe-read path costs load time on big scenes (writing the 2022 layout directly is the fallback);
 MonoScript `m_PropertiesHash`; references to objects in other files/scenes.
 
+## Step 5a (2026-12-09): a whole level as a Unity 2022 scene bundle, loaded by the game's own call on the phone
+
+Ori streams levels with `Application.LoadLevelAdditiveAsync(name)` and unloads them itself (destroys the level's
+`SceneRoot`), so levels become real **scene bundles**: once a bundle is loaded, the game's own call loads the scene,
+no streaming code changes. `scene <tpk> <5.3 level> <scene name> <template> <template scene> <out> <Managed>`
+(scene mode of `BundleWriter`): copies template v4's scene bundle (`TemplateProject`, built **on its own** so it has
+no bundle dependency), renames it (`BuildPlayer-<scene>`, `.sharedAssets`, externals, container path
+`Assets/Scenes/<scene>.unity`), drops the placeholder objects, keeps Unity 2022's scene settings objects, and writes
+every root tree of the level (prototypes from the prefab template; type trees copied from there, never from the 5.3
+class database). `classes` lists object classes across all 303 levels (private `notes/level-classes.txt`).
+
+`sunkenGladesRunaway` (level3): 790 GameObjects, 577 renderers, 594 materials, 217 meshes, 89 textures, ~380 game
+components (70 scripts) + data assets; **158 MB** (textures kept in their DXT1/DXT5 formats; RGBA was 1.2 GB).
+- **PC** (`OriPortBundleCheck.RunScene`, play mode): `Application.LoadLevelAdditiveAsync` loads it in 0.3 s;
+  790 GameObjects, 0 missing scripts; 5 s running: 2 NullReferenceExceptions (no game systems around).
+- **Phone** (test app, HybridCLR): loads in **0.2 s**, 790 GameObjects, 328 game components, 0 missing scripts, same
+  2 NullReferenceExceptions.
+
+What it took on the phone (each a crash or failure first; the editor accepted all of them):
+1. **No bundle dependencies**: built together with the prefab template, the scene template listed it in
+   `PreloadData.m_Dependencies` with two preload entries into it.
+2. **MonoScripts in `.sharedAssets`** (where Unity puts them), not in the scene file: else 339 "referenced script is
+   missing".
+3. **Sequential object IDs (1, 2, 3...) in the scene file**: with 64-bit hash-like IDs (fine in prefab bundles) every
+   GameObject logged "contains a component type that is not recognized" and the player crashed (SIGSEGV).
+Also fixed: AssetsTools writes the pre-5.5 `Gradient` without times and key counts (`TemplateFixes.cs`, found by the
+round trip); MeshFilters without a mesh are kept (filled at runtime). The test app now builds with
+`stripEngineCode = false` (needed for arbitrary game data anyway; not the cause of the crash).
+
+Still skipped in this level (step 5b): legacy particles (-> Compat), ParticleSystem, colliders, Animation; 25
+references to prefabs in other files (InstantiateAction targets) need `.sharedAssets`/shared bundles; one compressed mesh.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
 2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c), ~~behaviour fixes~~ (3d) in IL,
    ~~the patched game DLLs running on the phone~~ (3e), ~~game components in converted bundles~~ (4).
-3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
+3. ~~Scenes as scene bundles, loaded by the game's own call~~ (5a). Next (5b): built-in components (legacy particles
+   -> Compat, ParticleSystem, physics, Animation...), prefabs/assets from other files (shared bundles), then the
+   app loading all level bundles so ScenesManager streams them.
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.

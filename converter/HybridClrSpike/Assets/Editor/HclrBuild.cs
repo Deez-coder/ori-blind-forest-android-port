@@ -117,6 +117,9 @@ public static class HclrBuild
         // by the interpreted game code runs without supplementary AOT metadata.
         PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
         PlayerSettings.productName = "OriPort DLL test";
+        // Keep every engine class: converted game data uses native component types this app's own scene doesn't
+        // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).
+        PlayerSettings.stripEngineCode = false;
 
         Directory.CreateDirectory("Assets/Scenes");
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);

@@ -6,6 +6,7 @@ using UnityEngine;
 // one of each object type the converter writes, so the bundle carries their Unity 2022 type trees.
 // v1: texture + mesh. v2: a prefab (GameObject + Transform + MeshFilter + MeshRenderer + Material, one child).
 // v3: + a MonoBehaviour (OriPortTemplateBehaviour) on the root, for MonoScript / MonoBehaviour objects.
+// v4: + a scene bundle (templatescene): an empty-ish scene holding one prefab instance, for the scene bundle layout.
 public static class BuildTemplate
 {
     public static void Run()
@@ -35,6 +36,13 @@ public static class BuildTemplate
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
 
+        // Scene template: Unity's scene settings objects plus one instance of the template prefab.
+        var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        var inScene = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Template/tplPrefab.prefab"));
+        PrefabUtility.UnpackPrefabInstance(inScene, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+        UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, "Assets/Template/tplScene.unity");
+        var sceneBuild = new AssetBundleBuild { assetBundleName = "templatescene", assetNames = new[] { "Assets/Template/tplScene.unity" } };
+
         var build = new AssetBundleBuild
         {
             assetBundleName = "template",
@@ -44,6 +52,10 @@ public static class BuildTemplate
         {
             Directory.CreateDirectory(dir);
             BuildPipeline.BuildAssetBundles(dir, new[] { build }, BuildAssetBundleOptions.UncompressedAssetBundle, target);
+            // The scene alone, so it depends on no other bundle (built together, it referenced the prefab bundle's
+            // mesh/texture and listed that bundle as a dependency: a dangling preload on the device).
+            Directory.CreateDirectory(dir + "-scene");
+            BuildPipeline.BuildAssetBundles(dir + "-scene", new[] { sceneBuild }, BuildAssetBundleOptions.UncompressedAssetBundle, target);
             Debug.Log("[Template] built " + dir);
         }
     }
