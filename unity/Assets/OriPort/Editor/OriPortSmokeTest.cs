@@ -87,6 +87,7 @@ public static class OriPortSmokeTest
         {
             s_pressShotAt = -1;
             try { Shot(); Note("screenshot after press"); } catch (Exception e) { Note("screenshot failed: " + e.Message); }
+            Note("particles: " + ParticleSpeeds());
         }
         int held = 0;
         if (s_pressZero < 0 && (s_pressFrom == null || scenes.Split(new[] { ", " }, StringSplitOptions.None).Contains(s_pressFrom)))
@@ -328,6 +329,23 @@ public static class OriPortSmokeTest
     {
         "UberShaderPrewarmer.IsComplete", "UberShaderPrewarmer.WarmProgress", "UberShaderPrewarmer.LoadProgress",
     };
+
+    // Legacy-particle stand-ins with live particles: name, count, fastest particle (units/s). Catches runaway debris.
+    static readonly ParticleSystem.Particle[] s_particles = new ParticleSystem.Particle[512];
+    static string ParticleSpeeds()
+    {
+        var parts = new List<string>();
+        foreach (var e in UnityEngine.Object.FindObjectsOfType<ParticleEmitter>())
+        {
+            var ps = e.System;
+            int n = ps.GetParticles(s_particles);
+            if (n == 0) continue;
+            float max = 0f;
+            for (int i = 0; i < n; i++) max = Mathf.Max(max, s_particles[i].velocity.magnitude);
+            parts.Add($"{e.transform.parent?.name}/{e.name} n={n} max={max:0.0}");
+        }
+        return parts.Count == 0 ? "none" : string.Join("; ", parts.Take(12));
+    }
 
     static string Watch()
     {

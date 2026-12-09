@@ -129,6 +129,11 @@ public abstract class ParticleEmitter : MonoBehaviour
         m_LastPosition = transform.position;
     }
 
+    // The game's pool (UberPoolManager) creates effects at the origin, hides them, and later moves them to where they
+    // play before showing them again: without this the move counted as one frame of emitter speed, and debris with
+    // emitterVelocityScale (footstep and jump specks) shot off at hundreds of units a second (phone run, 2026-12-09).
+    protected virtual void OnEnable() => m_LastPosition = transform.position;
+
     void Build()
     {
         m_System = GetComponent<ParticleSystem>();

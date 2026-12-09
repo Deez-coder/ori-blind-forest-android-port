@@ -58,6 +58,10 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Legacy particles: the emitter forgets its last position when re-enabled. The game's pool creates effects at the
+  origin and moves them before showing them, which counted as one frame of emitter speed: footstep/jump debris
+  (emitterVelocityScale 0.05) flew off fast to the right (user's phone run). Smoke test 24 logs particle speeds
+  after each press: debris now 2-12 units/s, 0 errors.
 - OriPortLog: the game log as `Player.log` (previous run `Player-prev.log`) in the app folder on Android, written
   by a background thread, repeats collapsed, 16 MB cap; the launcher's Export logs already zips those names.
   Build 5 (both visual fixes + log file) built (0 errors) and installed over USB.
