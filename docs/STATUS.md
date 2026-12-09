@@ -61,11 +61,11 @@ the spirit leaf was invisible (its materials saved at alpha 0 by editor play ses
 materials, 0 left at alpha 0) and a screen-sized box on jumps (legacy particle stand-in scaled sizes by the transform
 and grew them exponentially). Build 5 checked by the user: leaf and jump dust right; reported footstep specks flying off right (pooled emitter
 position, fixed, smoke-24). **Build 6 (all fixes) built 2026-12-09 ~17:23 at `builds/OriPort-test.apk`, installed over
-USB 17:28, not yet run**. Build 5 onwards also
+USB 17:28; user confirmed all three fixes work**. Build 5 onwards also
 writes `Player.log` (OriPortLog) so the launcher's Advanced > Export logs zip now holds the game log. USB debugging
 works when the user plugs in. Keep Unity Hub open for batch builds.
 
-**Resume here:** 1) install + run build 6 (footstep specks kicked back behind Ori?); 2) fixes as needed;
+**Resume here:** 1) play-test reports as they come (fix as needed); 2) a full run to the end of the 11 test scenes when convenient;
 3) converter (D15, the release blocker): many objects per bundle + references, then GameObject/MonoBehaviour via
 HybridCLR (`converter/README.md`).
 
