@@ -9,11 +9,13 @@ using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using AssetsTools.NET.Texture;
 
-static class Program
+static partial class Program
 {
     static int Main(string[] args)
     {
         if (args.Length >= 6 && args[0] == "mesh") return Mesh(args[1], args[2], args[3], args[4], args[5]);
+        if (args.Length >= 6 && args[0] == "prefab") return Prefab(args[1], args[2], args[3], args[4], args[5]);
+        if (args.Length >= 3 && args[0] == "find") return Find(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length < 6 || args[0] != "texture")
         {
@@ -95,6 +97,25 @@ static class Program
         }
         if (m == null) { Console.Error.WriteLine("mesh not found"); return 1; }
         if (m["m_MeshCompression"].AsByte != 0) { Console.Error.WriteLine("compressed mesh: not handled in the spike"); return 1; }
+        // template
+        var bun = am.LoadBundleFile(template, true);
+        var inst = am.LoadAssetsFileFromBundle(bun, 0, false);
+        var info2 = inst.file.GetAssetsOfType(AssetClassID.Mesh).First();
+        var t = am.GetBaseField(inst, info2);
+        var (outData, stride) = ConvertMesh(m, t, meshName);
+        info2.SetNewData(t);
+        bun.file.BlockAndDirInfo.DirectoryInfos[0].SetNewData(inst.file);
+        using (var w = new AssetsFileWriter(output)) bun.file.Write(w);
+        // print the first vertex position for comparison
+        float px = BitConverter.ToSingle(outData, 0), py = BitConverter.ToSingle(outData, 4), pz = BitConverter.ToSingle(outData, 8);
+        Console.WriteLine($"wrote {output}: stride {stride}, {m["m_SubMeshes"]["Array"].Children.Count} submesh(es), first vertex ({px}, {py}, {pz})");
+        return 0;
+    }
+
+    // Fills the 2022 mesh `t` (a template Mesh field tree) from the 5.3 mesh `m`. Uncompressed meshes only.
+    static (byte[] data, int stride) ConvertMesh(AssetTypeValueField m, AssetTypeValueField t, string meshName)
+    {
+        if (m["m_MeshCompression"].AsByte != 0) throw new NotSupportedException("compressed mesh");
 
         var vd = m["m_VertexData"];
         int vcount = (int)vd["m_VertexCount"].AsUInt;
@@ -128,11 +149,6 @@ static class Program
                                  outData, v * stride + outCh[ChannelMap53To2022[i]].offset, size);
             }
 
-        // template
-        var bun = am.LoadBundleFile(template, true);
-        var inst = am.LoadAssetsFileFromBundle(bun, 0, false);
-        var info2 = inst.file.GetAssetsOfType(AssetClassID.Mesh).First();
-        var t = am.GetBaseField(inst, info2);
         t["m_Name"].AsString = meshName;
         t["m_IsReadable"].AsBool = true;
         t["m_IndexFormat"].AsInt = 0;
@@ -170,13 +186,7 @@ static class Program
         t["m_StreamData"]["offset"].AsULong = 0;
         t["m_StreamData"]["size"].AsUInt = 0;
         t["m_StreamData"]["path"].AsString = "";
-        info2.SetNewData(t);
-        bun.file.BlockAndDirInfo.DirectoryInfos[0].SetNewData(inst.file);
-        using (var w = new AssetsFileWriter(output)) bun.file.Write(w);
-        // print the first vertex position for comparison
-        float px = BitConverter.ToSingle(outData, 0), py = BitConverter.ToSingle(outData, 4), pz = BitConverter.ToSingle(outData, 8);
-        Console.WriteLine($"wrote {output}: stride {stride}, {srcSubs.Count} submesh(es), first vertex ({px}, {py}, {pz})");
-        return 0;
+        return (outData, stride);
     }
 
     // Byte data comes either as one byte-array value or as a vector of UInt8 children, depending on the field.

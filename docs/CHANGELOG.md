@@ -58,6 +58,9 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 2 (D15): `prefab` writes a whole GameObject tree from a 5.3 level into one 2022 bundle with all
+  references rewritten; `backgroundMid` (56 objects, 49 renderers, 24 meshes, 23 textures) loads and renders in
+  Unity 2022. Template v2 + load test now in `converter/TemplateProject/`.
 - Legacy particles: the emitter forgets its last position when re-enabled. The game's pool creates effects at the
   origin and moves them before showing them, which counted as one frame of emitter speed: footstep/jump debris
   (emitterVelocityScale 0.05) flew off fast to the right (user's phone run). Smoke test 24 logs particle speeds

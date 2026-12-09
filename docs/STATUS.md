@@ -66,8 +66,8 @@ writes `Player.log` (OriPortLog) so the launcher's Advanced > Export logs zip no
 works when the user plugs in. Keep Unity Hub open for batch builds.
 
 **Resume here:** 1) play-test reports as they come (fix as needed); 2) a full run to the end of the 11 test scenes when convenient;
-3) converter (D15, the release blocker): many objects per bundle + references, then GameObject/MonoBehaviour via
-HybridCLR (`converter/README.md`).
+3) converter (D15, the release blocker): step 2 (many objects + references) passed 2026-12-09; next GameObject +
+game MonoBehaviour via HybridCLR, compressed meshes (`converter/README.md`).
 
 ## Next checks, in order
 
