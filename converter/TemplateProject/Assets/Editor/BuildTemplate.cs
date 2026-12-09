@@ -5,6 +5,7 @@ using UnityEngine;
 // Builds the template bundle for the on-device converter (D15). Only OriPort's own placeholder objects go in:
 // one of each object type the converter writes, so the bundle carries their Unity 2022 type trees.
 // v1: texture + mesh. v2: a prefab (GameObject + Transform + MeshFilter + MeshRenderer + Material, one child).
+// v3: + a MonoBehaviour (OriPortTemplateBehaviour) on the root, for MonoScript / MonoBehaviour objects.
 public static class BuildTemplate
 {
     public static void Run()
@@ -25,6 +26,7 @@ public static class BuildTemplate
         var root = new GameObject("tplPrefab");
         root.AddComponent<MeshFilter>().sharedMesh = mesh;
         root.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        root.AddComponent<OriPortTemplateBehaviour>();
         var child = new GameObject("tplChild");
         child.transform.SetParent(root.transform, false);
         child.AddComponent<MeshFilter>().sharedMesh = mesh;

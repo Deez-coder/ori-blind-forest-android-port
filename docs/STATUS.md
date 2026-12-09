@@ -71,8 +71,9 @@ bundle MonoBehaviours from a runtime-loaded DLL, on the phone) passed 2026-12-09
 4 types / 55 members in 2022 (all known), and `ilpatch` fixes them plus all 32 behaviour rules as IL edits (patched
 DLL: 0 missing, decompiles to the same code as the PC source rules; OriPort's Platform code builds alone as
 `OriPort.Runtime`); 3e passed on the phone: all 6 patched game DLLs load under HybridCLR, all 2,540 types, 2,519
-static constructors and 1,363 MonoBehaviours OK. Next: converter-written MonoScript/MonoBehaviour objects, compressed
-meshes (`converter/README.md`).
+static constructors and 1,363 MonoBehaviours OK. Step 4 passed on the phone: converted bundles carry the game's own
+components (5.3 data + type tree, Unity reads by name); a converted squirrel timeline binds and animates under
+HybridCLR. Next: scenes (whole level files + streaming), compressed meshes, game shaders (`converter/README.md`).
 
 ## Next checks, in order
 

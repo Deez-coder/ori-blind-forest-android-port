@@ -58,6 +58,9 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 4: `prefab ... <Managed>` writes the game's MonoBehaviours, MonoScripts and data assets (5.3 layout
+  + type tree, PPtrs remapped, byte-exact round trip check); template v3; `monos` and `find ... <Managed>` commands;
+  `OriPortBundleCheck` editor tool. Verified on PC (real classes) and on the phone (HybridCLR, animates).
 - Converter step 3e: Ori's six patched DLLs run on the phone under HybridCLR (all types, static constructors and
   MonoBehaviours OK). `ilpatch --ref` retargets forwarded types to their defining assemblies (also in attributes,
   incl. Compat types); `ilcheck` takes any DLL, checks attribute type arguments and flags non-public types;

@@ -7,10 +7,10 @@
 // exactly what Unity 2022 expects. The bundle's own table (AssetBundle m_PreloadTable / m_Container) is rebuilt so
 // the tree loads by name like any prefab.
 //
-// Not yet: game MonoBehaviours (step 3, HybridCLR), the game's own shaders (materials use the template shader and
+// Game MonoBehaviours (step 4): PrefabScripts.cs. Not yet: the game's own shaders (materials use the template shader and
 // keep only _MainTex), compressed meshes, sorting layers.
 //
-// usage: spike prefab <classdata.tpk> <5.3 file> <GameObject name> <template bundle> <out bundle>
+// usage: spike prefab <classdata.tpk> <5.3 file> <GameObject name> <template bundle> <out bundle> [game Managed dir]
 //        spike find   <classdata.tpk> <5.3 file>      (lists trees made only of the supported components)
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
@@ -19,7 +19,7 @@ using AssetsTools.NET.Texture;
 static partial class Program
 {
     const int CidGameObject = 1, CidTransform = 4, CidMaterial = 21, CidTexture2D = 28, CidMeshRenderer = 23,
-              CidMeshFilter = 33, CidMesh = 43, CidAssetBundle = 142;
+              CidMeshFilter = 33, CidMesh = 43, CidAssetBundle = 142, CidMonoBehaviour = 114, CidMonoScript = 115;
     static readonly HashSet<int> Supported = new() { CidTransform, CidMeshRenderer, CidMeshFilter };
 
     sealed class Source
@@ -34,9 +34,10 @@ static partial class Program
         pair["component"].IsDummy ? pair["second"] : pair["component"];
 
     // ---------------------------------------------------------------- find
-    static int Find(string tpk, string src)
+    static int Find(string tpk, string src, string? managed = null)
     {
         var s = OpenSource(tpk, src);
+        if (managed != null) return FindWithScripts(s);
         int shown = 0;
         var found = new List<(string name, int objects, int renderers)>();
         foreach (var info in s.Inst.file.GetAssetsOfType(AssetClassID.Transform))
@@ -57,6 +58,40 @@ static partial class Program
             Console.WriteLine($"{f.name}: {f.objects} objects, {f.renderers} renderers");
         Console.WriteLine($"{found.Count} subtrees qualify");
         return shown;
+    }
+
+    // Trees whose objects have only renderers, transforms and game MonoBehaviours (step 4 candidates).
+    static int FindWithScripts(Source s)
+    {
+        var found = new List<(string name, int objects, int renderers, string scripts)>();
+        foreach (var info in s.Inst.file.GetAssetsOfType(AssetClassID.Transform))
+        {
+            var tr = s.Am.GetBaseField(s.Inst, info);
+            if (tr["m_Father"]["m_PathID"].AsLong != 0 && found.Count > 400) continue;
+            int objects = 0, renderers = 0; bool ok = true; var scripts = new List<string>();
+            Walk(s, s.Inst, tr, (inst, go, comps) =>
+            {
+                objects++;
+                foreach (var (cid, f, ci) in comps)
+                {
+                    if (cid < 0 || cid == 114)
+                    {
+                        var mb = s.Am.GetBaseField(f, ci, AssetReadFlags.SkipMonoBehaviourFields);
+                        var sc = s.Get(f, mb["m_Script"]).baseField;
+                        scripts.Add(sc == null ? "?" : sc["m_ClassName"].AsString);
+                    }
+                    else if (!Supported.Contains(cid)) ok = false;
+                    if (cid == CidMeshRenderer) renderers++;
+                }
+            });
+            if (!ok || scripts.Count == 0 || renderers == 0 || objects > 40) continue;
+            var go0 = s.Get(tr["m_GameObject"]).baseField;
+            found.Add((go0["m_Name"].AsString, objects, renderers, string.Join(",", scripts.GroupBy(x => x).Select(g => g.Count() > 1 ? $"{g.Key}x{g.Count()}" : g.Key))));
+        }
+        foreach (var f in found.OrderByDescending(f => f.scripts.Split(',').Length).ThenBy(f => f.objects).Take(30))
+            Console.WriteLine($"{f.name}: {f.objects} objects, {f.renderers} renderers; {f.scripts}");
+        Console.WriteLine($"{found.Count} subtrees qualify");
+        return 0;
     }
 
     static Source OpenSource(string tpk, string src)
@@ -88,9 +123,10 @@ static partial class Program
     }
 
     // ---------------------------------------------------------------- prefab
-    static int Prefab(string tpk, string src, string goName, string template, string output)
+    static int Prefab(string tpk, string src, string goName, string template, string output, string? managed = null)
     {
         var s = OpenSource(tpk, src);
+        if (managed != null) s.Am.MonoTempGenerator = new MonoCecilTempGenerator(managed);   // game MonoBehaviour layouts
         AssetTypeValueField? rootTr = null;
         foreach (var info in s.Inst.file.GetAssetsOfType(AssetClassID.GameObject))
         {
@@ -107,13 +143,14 @@ static partial class Program
 
         var w = new BundleWriter(s.Am, template);
         long rootGo = w.CopyTree(s, s.Inst, rootTr, 0);
+        w.WriteBehaviours(s);
         w.Finish($"assets/converted/{goName.ToLowerInvariant()}.prefab", rootGo);
         w.Save(output);
         Console.WriteLine($"wrote {output} ({new FileInfo(output).Length} bytes): {w.Report()}");
         return 0;
     }
 
-    sealed class BundleWriter
+    sealed partial class BundleWriter
     {
         readonly AssetsManager am;
         readonly BundleFileInstance bun;
@@ -124,7 +161,7 @@ static partial class Program
         readonly Dictionary<string, int> counts = new();
         readonly List<string> skipped = new();
         long nextId;
-        readonly long shaderId;
+        readonly long shaderId, templateScriptId;
 
         public BundleWriter(AssetsManager am, string template)
         {
@@ -136,6 +173,7 @@ static partial class Program
             foreach (int cid in new[] { CidGameObject, CidTransform, CidMeshFilter, CidMeshRenderer, CidMaterial, CidTexture2D, CidMesh, CidAssetBundle })
                 if (!proto.ContainsKey(cid)) throw new Exception($"template has no object of class {cid} (rebuild the template)");
             shaderId = Field(CidMaterial)["m_Shader"]["m_PathID"].AsLong;
+            templateScriptId = proto.TryGetValue(CidMonoScript, out var ms) ? ms.PathId : 0;
             nextId = inst.file.AssetInfos.Max(i => i.PathId) + 1;
         }
 
@@ -201,6 +239,10 @@ static partial class Program
                 switch (ce.info.TypeId)
                 {
                     case CidTransform: break;
+                    case CidMonoBehaviour:
+                    case < 0:                       // 5.3 files store MonoBehaviours as -1-scriptIndex
+                        compIds.Add(QueueBehaviour(ce.file, ce.info, goId));
+                        break;
                     case CidMeshFilter:
                         meshId = ConvertMeshRef(s, ce.file, ce.baseField["m_Mesh"]);
                         if (meshId != 0) compIds.Add(-CidMeshFilter); else skipped.Add($"{srcGo["m_Name"].AsString}: mesh");
@@ -223,6 +265,7 @@ static partial class Program
                     var mf = Field(CidMeshFilter);
                     Ptr(mf["m_GameObject"], goId); Ptr(mf["m_Mesh"], meshId);
                     compIds[i] = Add(CidMeshFilter, mf);
+                    Map(goExt.file, SourceId(s, goExt.file, srcGo, CidMeshFilter), compIds[i]);
                 }
                 else if (compIds[i] == -CidMeshRenderer)
                 {
@@ -236,9 +279,12 @@ static partial class Program
                     if (!srcRenderer["m_SortingOrder"].IsDummy) mr["m_SortingOrder"].AsShort = (short)srcRenderer["m_SortingOrder"].AsInt;
                     mr["m_CastShadows"].AsByte = 0; mr["m_ReceiveShadows"].AsByte = 0;
                     compIds[i] = Add(CidMeshRenderer, mr);
+                    Map(goExt.file, SourceId(s, goExt.file, srcGo, CidMeshRenderer), compIds[i]);
                 }
             }
 
+            Map(goExt.file, goExt.info.PathId, goId);
+            Map(file, SourceId(s, file, srcGo, CidTransform), trId);
             var tr = Field(CidTransform);
             Ptr(tr["m_GameObject"], goId);
             foreach (var part in new[] { "m_LocalRotation", "m_LocalPosition", "m_LocalScale" })
@@ -325,9 +371,10 @@ static partial class Program
         public void Finish(string container, long rootGo)
         {
             var abInfo = proto[CidAssetBundle];
-            // Keep the bundle object and the template shader the converted materials point at (Shader = class 48).
+            // Keep the bundle object, the template shader the converted materials point at (Shader = class 48) and the
+            // template MonoScript (its script-type entry stays in the file's table).
             foreach (var info in inst.file.AssetInfos.ToList())
-                if (info.PathId != abInfo.PathId && info.PathId != shaderId && !written.Contains(info.PathId))
+                if (info.PathId != abInfo.PathId && info.PathId != shaderId && info.PathId != templateScriptId && !written.Contains(info.PathId))
                     inst.file.Metadata.RemoveAssetInfo(info);
             written.Insert(0, shaderId);
             var ab = am.GetBaseField(inst, abInfo);

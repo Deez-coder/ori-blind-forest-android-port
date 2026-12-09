@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copy this spike's sources and OriPort's runtime/Compat code into the private Unity project, plus the patched game
-# DLLs (private: never in the repo). usage: sync-game-test.sh <unity project> <patched DLL dir>
+# DLLs (private: never in the repo). usage: sync-game-test.sh <unity project> <patched DLL dir> [converted bundle]
 set -e
 P="$1"; D="$2"; R="$(cd "$(dirname "$0")/../.." && pwd)"
 cp -r "$R/converter/HybridClrSpike/Assets/." "$P/Assets/"
@@ -15,4 +15,5 @@ mkdir -p "$P/Assets/HybridCLR/Generate"
 echo '{ "name": "HybridCLRGenerated", "references": [], "autoReferenced": false }' > "$P/Assets/HybridCLR/Generate/HybridCLRGenerated.asmdef"
 mkdir -p "$P/Assets/StreamingAssets/game"
 for f in "$D"/*.dll; do cp "$f" "$P/Assets/StreamingAssets/game/$(basename "$f").bytes"; done
+if [ -n "$3" ]; then cp "$3" "$P/Assets/StreamingAssets/game/converted.bundle"; fi
 ls "$P/Assets/StreamingAssets/game"

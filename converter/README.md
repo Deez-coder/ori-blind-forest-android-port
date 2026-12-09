@@ -162,12 +162,42 @@ D15 note: method bridges and link.xml are generated from the game DLL at **app b
 phone. They hold only call signatures and the Unity/BCL members kept from stripping, no game code, so the published
 APK can carry them; a different game version would need them regenerated (or a superset).
 
+## Step 4 (2026-12-09): the game's own components in converted bundles, running on the phone
+
+`prefab <tpk> <5.3 file> <GameObject> <template> <out> <game Managed dir>` now also converts game MonoBehaviours
+(`PrefabScripts.cs`), with template v3 (`TemplateProject`: + `OriPortTemplateBehaviour` on the prefab, giving a
+MonoScript and a MonoBehaviour object).
+
+- 5.3 player files have **no type trees**; MonoBehaviours are stored with negative type IDs (-1-scriptIndex). Their
+  fields are read with the layout AssetsTools' `MonoCecilTempGenerator` builds from the game DLL (5.3 rules). Check:
+  every component re-serialises to the exact source bytes (`CheckRoundTrip`).
+- The data is written **as it is (5.3 layout)** with a type tree for exactly that layout
+  (`TemplateFieldToTypeTree`, script-type entry + MonoScript object per class: `m_AssemblyName` "Assembly-CSharp",
+  no ".dll"; `m_PropertiesHash` zero). Unity 2022 reads it by field name; fields 5.3 didn't serialise (e.g. Keyframe
+  weights) get defaults.
+- Every PPtr inside is remapped: tree objects (GameObjects, Transforms, renderers, other components) to their new IDs,
+  data assets without a GameObject (`TextureAnimation`, `Atlas`) converted recursively, meshes/materials/textures via
+  step 2, anything else null and reported.
+
+Test object `timelineSequence` (level3, a squirrel): 2 GameObjects, 6 components (TimelineSequence,
+GameObjectActivator, BaseAnimatorSerializer, SpriteAnimator, TransformAnimator, RotationAnimator) + 2 data assets,
+8 MonoScripts; all round trips exact.
+- **PC** (`unity/Assets/OriPort/Editor/OriPortBundleCheck.cs` in Ori's PC project, real classes): every component binds
+  to its class; data matches (timeline entries point at the right animators, curves, nested settings, MoonGuids).
+- **Phone** (test app, HybridCLR): all 6 components bind, 0 missing scripts; started the game's way
+  (`TimelineSequence.AnimatorDriver.Restart()`), the squirrel **moved 6.07 units in 1.5 s** through the game's own
+  TransformAnimator.
+- Both log 2 errors from `SpriteAnimator` asking the stand-in material (template `Unlit/Transparent`) for the game
+  shader's colour properties: goes with the shader step. The squirrel's mesh is compressed (not converted yet).
+
+Not yet: the safe-read path costs load time on big scenes (writing the 2022 layout directly is the fallback);
+MonoScript `m_PropertiesHash`; references to objects in other files/scenes.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
 2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c), ~~behaviour fixes~~ (3d) in IL,
-   ~~the patched game DLLs running on the phone~~ (3e). Next: converter-written MonoScript + MonoBehaviour objects
-   (the game's own components with their serialized data in bundles).
+   ~~the patched game DLLs running on the phone~~ (3e), ~~game components in converted bundles~~ (4).
 3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.

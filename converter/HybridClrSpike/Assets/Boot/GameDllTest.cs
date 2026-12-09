@@ -142,6 +142,49 @@ public class GameDllTest : MonoBehaviour
         for (int i = 0; i < 30; i++) yield return null;
         Log($"{(m_Errors == errorsBefore ? "ok  " : "FAIL")} errors logged while running: {m_Errors - errorsBefore}");
 
+        // Step 4: a converter-written bundle with the game's own components (converter `prefab ... <Managed>`).
+        byte[] bundleBytes = null;
+        yield return Read("game/converted.bundle", b => bundleBytes = b);
+        if (bundleBytes != null)
+        {
+            errorsBefore = m_Errors;
+            var ab = AssetBundle.LoadFromMemory(bundleBytes);
+            var prefab = ab != null ? ab.LoadAllAssets<GameObject>().FirstOrDefault() : null;
+            if (prefab == null) Log("FAIL converted bundle: no prefab");
+            else
+            {
+                var inst = Instantiate(prefab);
+                int missing = 0, gameComponents = 0;
+                foreach (var mb in inst.GetComponentsInChildren<MonoBehaviour>(true).Concat(new MonoBehaviour[0]))
+                {
+                    gameComponents++;
+                    string json = JsonUtility.ToJson(mb);
+                    Log($"     {mb.gameObject.name}: {mb.GetType().FullName} {(json.Length > 160 ? json.Substring(0, 160) + "..." : json)}");
+                }
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true))
+                    foreach (var c in t.GetComponents<Component>()) if (c == null) missing++;
+                Log($"{(missing == 0 && gameComponents > 0 ? "ok  " : "FAIL")} converted prefab {prefab.name}: {gameComponents} game components, {missing} missing scripts");
+
+                // Play it the way the game does: TimelineSequence.AnimatorDriver.Restart(); the squirrel should move.
+                var timeline = inst.GetComponentsInChildren<MonoBehaviour>(true).FirstOrDefault(m => m.GetType().Name == "TimelineSequence");
+                var moving = inst.transform.childCount > 0 ? inst.transform.GetChild(0) : inst.transform;
+                if (timeline != null)
+                {
+                    Vector3 p0 = moving.localPosition; Quaternion r0 = moving.localRotation;
+                    Check("TimelineSequence.AnimatorDriver.Restart()", () =>
+                    {
+                        var driver = timeline.GetType().GetProperty("AnimatorDriver").GetValue(timeline);
+                        driver.GetType().GetMethod("Restart", Type.EmptyTypes).Invoke(driver, null);
+                        return "started";
+                    });
+                    float until = Time.time + 1.5f;
+                    while (Time.time < until) yield return null;
+                    Log($"{(moving.localPosition != p0 || moving.localRotation != r0 ? "ok  " : "FAIL")} {moving.name} animated: moved {(moving.localPosition - p0).magnitude:0.000}, turned {Quaternion.Angle(r0, moving.localRotation):0.0} deg");
+                }
+            }
+            Log($"{(m_Errors == errorsBefore ? "ok  " : "FAIL")} errors logged by the converted prefab: {m_Errors - errorsBefore}");
+        }
+
         Log($"done; errors logged during the whole test: {m_Errors}");
         try { File.WriteAllText(Path.Combine(Application.persistentDataPath, "game-dll-test.txt"), m_Report.ToString()); }
         catch (Exception e) { Log("could not write report: " + e.Message); }
