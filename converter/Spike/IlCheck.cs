@@ -14,6 +14,9 @@ static partial class Program
 {
     static int IlCheck(string gameManaged, string[] unityDirs)
     {
+        // A .dll argument checks that file (game-side references resolve from its folder); a folder checks its Assembly-CSharp.dll.
+        string dllName = "Assembly-CSharp.dll";
+        if (gameManaged.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) { dllName = Path.GetFileName(gameManaged); gameManaged = Path.GetDirectoryName(Path.GetFullPath(gameManaged))!; }
         var resolver = new DefaultAssemblyResolver();
         foreach (var d in unityDirs) resolver.AddSearchDirectory(d);
         // Game-side assemblies (firstpass, plugins) resolve from the game folder; Unity/BCL ones must come from 2022.
@@ -23,7 +26,7 @@ static partial class Program
         gameResolver.AddSearchDirectory(gameManaged);
         var dual = new DualResolver(resolver, gameResolver, gameSide);
 
-        var asm = AssemblyDefinition.ReadAssembly(Path.Combine(gameManaged, "Assembly-CSharp.dll"),
+        var asm = AssemblyDefinition.ReadAssembly(Path.Combine(gameManaged, dllName),
             new ReaderParameters { AssemblyResolver = dual });
         Console.WriteLine("references: " + string.Join(", ", asm.MainModule.AssemblyReferences.Select(r => $"{r.Name} {r.Version}")));
         // Every reference must come from the given dirs (Cecil's resolver also searches this tool's own .NET runtime:
@@ -52,7 +55,14 @@ static partial class Program
             if (gameSide.Contains(t.Scope.Name.Replace(".dll", ""))) return;
             TypeDefinition? def = null;
             try { def = t.Resolve(); } catch (AssemblyResolutionException) { }
-            if (def == null) { missingTypes[$"[{t.Scope.Name}] {t.FullName}"] = missingTypes.GetValueOrDefault($"[{t.Scope.Name}] {t.FullName}") + 1; }
+            // A non-public type of another assembly doesn't count (2022's UnityEngine facade has an empty internal GUIText).
+            bool visible = def != null && (def.IsPublic || def.IsNestedPublic);
+            if (def == null || !visible) { string k = $"[{t.Scope.Name}] {t.FullName}{(def == null ? "" : "  (not public there)")}"; missingTypes[k] = missingTypes.GetValueOrDefault(k) + 1; }
+            else if (ObsoleteError(def, out string msg))      // a removed type kept only as an error stub (GUIText in 2022)
+            {
+                string key = $"{def.FullName} (type)  // {msg}";
+                obsoleteErrors[key] = obsoleteErrors.GetValueOrDefault(key) + 1;
+            }
         }
 
         void CheckMember(MemberReference m)
@@ -87,7 +97,19 @@ static partial class Program
 
         void CheckAttrs(ICustomAttributeProvider p)
         {
-            foreach (var a in p.CustomAttributes) CheckMember(a.Constructor);
+            foreach (var a in p.CustomAttributes)
+            {
+                CheckMember(a.Constructor);
+                // System.Type values (typeof in attributes) are stored as names: check them like references.
+                foreach (var arg in a.ConstructorArguments.Concat(a.Fields.Select(f => f.Argument)).Concat(a.Properties.Select(f => f.Argument)))
+                    CheckArg(arg);
+            }
+        }
+        void CheckArg(CustomAttributeArgument arg)
+        {
+            if (arg.Value is TypeReference tr) CheckType(tr);
+            else if (arg.Value is CustomAttributeArgument inner) CheckArg(inner);
+            else if (arg.Value is CustomAttributeArgument[] arr) foreach (var x in arr) CheckArg(x);
         }
 
         foreach (var type in asm.MainModule.GetTypes())

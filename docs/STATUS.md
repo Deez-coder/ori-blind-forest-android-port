@@ -70,8 +70,9 @@ works when the user plugs in. Keep Unity Hub open for batch builds.
 bundle MonoBehaviours from a runtime-loaded DLL, on the phone) passed 2026-12-09; IL check: the game DLL lacks only
 4 types / 55 members in 2022 (all known), and `ilpatch` fixes them plus all 32 behaviour rules as IL edits (patched
 DLL: 0 missing, decompiles to the same code as the PC source rules; OriPort's Platform code builds alone as
-`OriPort.Runtime`); next: the patched game DLL under HybridCLR in a test app (phone, ask first) + converter-written
-MonoScript/MonoBehaviour objects, compressed meshes (`converter/README.md`).
+`OriPort.Runtime`); 3e passed on the phone: all 6 patched game DLLs load under HybridCLR, all 2,540 types, 2,519
+static constructors and 1,363 MonoBehaviours OK. Next: converter-written MonoScript/MonoBehaviour objects, compressed
+meshes (`converter/README.md`).
 
 ## Next checks, in order
 

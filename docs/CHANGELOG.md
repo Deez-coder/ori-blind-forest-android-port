@@ -58,6 +58,10 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 3e: Ori's six patched DLLs run on the phone under HybridCLR (all types, static constructors and
+  MonoBehaviours OK). `ilpatch --ref` retargets forwarded types to their defining assemblies (also in attributes,
+  incl. Compat types); `ilcheck` takes any DLL, checks attribute type arguments and flags non-public types;
+  test app loads supplementary AOT metadata.
 - Converter step 3d: the 32 behaviour rules as IL edits (`IlBehaviour.cs`, 14 edits, each checks its IL shape);
   verified by decompiling. `OriPortVideoPlayer` no longer implements the game's `IVideoPlayer`; new
   `GameGlue/OriPortVideoAdapter.cs` does (PC), the same class is emitted into the game DLL (phone); builder rule

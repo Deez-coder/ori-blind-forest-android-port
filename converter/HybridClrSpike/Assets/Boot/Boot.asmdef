@@ -1,1 +1,1 @@
-{ "name": "Boot", "references": [], "autoReferenced": true }
+{ "name": "Boot", "references": ["HybridCLR.Runtime"], "autoReferenced": true }

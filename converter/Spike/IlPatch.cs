@@ -12,7 +12,12 @@
 //   - [SerializePrivateVariables] -> [SerializeField] (removed; Unity reads it to decide what to deserialize).
 // Behaviour fixes (the builder's patch-scripts rules): IlBehaviour.cs.
 //
-// usage: spike ilpatch <in Assembly-CSharp.dll> <out dll> [compat assembly, default OriPort.Compat] [runtime assembly, default OriPort.Runtime]
+// Then (with --ref dirs) every type reference that only resolves through a type forwarder (5.3's monolithic
+// UnityEngine, .NET 3.5's System.Core/System) is pointed at the assembly that defines the type in Unity 2022, so the
+// runtime never has to follow forwarders (IlForward.cs).
+//
+// usage: spike ilpatch <in dll> <out dll> [--ref <Unity 2022 assembly dir>]... [--compat name] [--runtime name]
+//   Works on Assembly-CSharp and the other game-side DLLs (firstpass, plugins); behaviour fixes only on Assembly-CSharp.
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -25,17 +30,32 @@ static partial class Program
         "UnityEngine.GUIText", "UnityEngine.GUITexture", "UnityEngine.GUILayer", "UnityEngine.MovieTexture",
     };
 
-    static int IlPatch(string input, string output, string compatName, string runtimeName = "OriPort.Runtime")
+    static int IlPatch(string[] args)
     {
+        string input = args[1], output = args[2], compatName = "OriPort.Compat", runtimeName = "OriPort.Runtime";
+        var refDirs = new List<string>();
+        for (int i = 3; i + 1 < args.Length; i += 2)
+            switch (args[i])
+            {
+                case "--ref": refDirs.Add(args[i + 1]); break;
+                case "--compat": compatName = args[i + 1]; break;
+                case "--runtime": runtimeName = args[i + 1]; break;
+                default: Console.Error.WriteLine("unknown option " + args[i]); return 2;
+            }
         var module = ModuleDefinition.ReadModule(input, new ReaderParameters { ReadSymbols = false });
-        var unityRef = module.AssemblyReferences.First(r => r.Name == "UnityEngine");
-        var compatRef = module.AssemblyReferences.FirstOrDefault(r => r.Name == compatName);
-        if (compatRef == null) { compatRef = new AssemblyNameReference(compatName, new Version(0, 0, 0, 0)); module.AssemblyReferences.Add(compatRef); }
+        bool isGame = module.Assembly.Name.Name == "Assembly-CSharp";
+        var unityRef = module.AssemblyReferences.FirstOrDefault(r => r.Name == "UnityEngine");
+        AssemblyNameReference compatRef = null!;
+        if (unityRef != null)
+        {
+            compatRef = module.AssemblyReferences.FirstOrDefault(r => r.Name == compatName)!;
+            if (compatRef == null) { compatRef = new AssemblyNameReference(compatName, new Version(0, 0, 0, 0)); module.AssemblyReferences.Add(compatRef); }
+        }
         var counts = new Dictionary<string, int>();
         void Count(string k) => counts[k] = counts.GetValueOrDefault(k) + 1;
 
         // 1. Type references: retarget in place; member references point at these objects, so they follow.
-        foreach (var t in module.GetTypeReferences())
+        foreach (var t in unityRef == null ? Enumerable.Empty<TypeReference>() : module.GetTypeReferences())
         {
             if (t.Scope != unityRef) continue;
             if (Array.IndexOf(CompatTypes, t.FullName) >= 0)
@@ -86,9 +106,9 @@ static partial class Program
             }
 
         // 3. Attributes: [SerializePrivateVariables] (on fields or classes) becomes [SerializeField].
-        var serializeField = new MethodReference(".ctor", module.TypeSystem.Void,
+        var serializeField = unityRef == null ? null! : new MethodReference(".ctor", module.TypeSystem.Void,
             new TypeReference("UnityEngine", "SerializeField", module, unityRef)) { HasThis = true };
-        foreach (var type in module.GetTypes())
+        foreach (var type in unityRef == null ? Enumerable.Empty<TypeDefinition>() : module.GetTypes())
             foreach (var p in new ICustomAttributeProvider[] { type }.Concat(type.Fields))
                 foreach (var a in p.CustomAttributes.ToList())
                     if (a.AttributeType.FullName == "UnityEngine.SerializePrivateVariables")
@@ -101,8 +121,21 @@ static partial class Program
                     }
 
         // 4. Behaviour fixes.
-        int failed = BehaviourFixes(module, unityRef, runtimeName, Count);
-        if (failed > 0) { Console.Error.WriteLine($"{failed} behaviour fixes failed; nothing written"); return 1; }
+        if (isGame)
+        {
+            int failed = BehaviourFixes(module, unityRef!, runtimeName, Count);
+            if (failed > 0) { Console.Error.WriteLine($"{failed} behaviour fixes failed; nothing written"); return 1; }
+        }
+
+        // 5. Forwarded types -> defining assemblies. Re-read first: GetTypeReferences only lists the table as read.
+        if (refDirs.Count > 0)
+        {
+            var ms = new MemoryStream(); module.Write(ms); ms.Position = 0;
+            module = ModuleDefinition.ReadModule(ms, new ReaderParameters { ReadSymbols = false });
+            // OriPort's own assemblies stay; so do game-side ones (not in the 2022 dirs: firstpass, plugins).
+            var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { compatName, runtimeName };
+            if (!RetargetForwarded(module, refDirs, skip, compatName, Count)) return 1;
+        }
 
         module.Write(output);
         foreach (var kv in counts.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Value,5}  {kv.Key}");

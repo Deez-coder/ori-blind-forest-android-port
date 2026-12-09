@@ -81,4 +81,64 @@ public static class HclrBuild
         Debug.Log($"[HCLR] build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB");
         EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
     }
+
+    // Step 3e: the player's IL-patched game DLLs (Assets/StreamingAssets/game/*.dll.bytes, copied in by sync-game-test.sh)
+    // loaded as hot-update assemblies next to OriPort.Runtime / OriPort.Compat compiled into the app.
+    // -oriGameDlls <dir> : folder with the patched DLLs (HybridCLR reads them to generate method bridges and link.xml).
+    static readonly string[] GameAssemblies =
+    {
+        "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged",
+        "Assembly-CSharp-firstpass", "Assembly-CSharp",
+    };
+
+    static readonly string[] AotMetadata = { "mscorlib", "System", "System.Core", "UnityEngine.CoreModule" };
+
+    public static void BuildGameTest()
+    {
+        var args = System.Environment.GetCommandLineArgs();
+        int i = System.Array.IndexOf(args, "-oriGameDlls");
+        if (i < 0) { Debug.LogError("[HCLR] -oriGameDlls <dir> missing"); EditorApplication.Exit(2); return; }
+        string dlls = Path.GetFullPath(args[i + 1]);
+        var target = BuildTarget.Android;
+
+        var s = SettingsUtil.HybridCLRSettings;
+        s.enable = true;
+        s.hotUpdateAssemblies = GameAssemblies;
+        s.hotUpdateAssemblyDefinitions = new UnityEditorInternal.AssemblyDefinitionAsset[0];
+        s.externalHotUpdateAssembliyDirs = new[] { dlls };
+        HybridCLRSettings.Save();
+
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.gamedlltest");
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Minimal);
+        // Full generic sharing: generic code over AOT types (List<bool>, Dictionary<string, T>...) instantiated only
+        // by the interpreted game code runs without supplementary AOT metadata.
+        PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+        PlayerSettings.productName = "OriPort DLL test";
+
+        Directory.CreateDirectory("Assets/Scenes");
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        new GameObject("GameDllTest").AddComponent<GameDllTest>();
+        EditorSceneManager.SaveScene(scene, "Assets/Scenes/GameTest.unity");
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/GameTest.unity", true) };
+        AssetDatabase.Refresh();
+
+        PrebuildCommand.GenerateAll();
+        // The stripped AOT DLLs GenerateAll just produced, as supplementary metadata (GameDllTest.AotMetadata).
+        Directory.CreateDirectory("Assets/StreamingAssets/aot");
+        foreach (var n in AotMetadata)
+            File.Copy(Path.Combine(SettingsUtil.GetAssembliesPostIl2CppStripDir(target), n + ".dll"), $"Assets/StreamingAssets/aot/{n}.dll.bytes", true);
+        AssetDatabase.Refresh();
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/GameTest.unity" },
+            locationPathName = "Builds/game-dll-test.apk",
+            target = target,
+            options = BuildOptions.None,
+        });
+        Debug.Log($"[HCLR] build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB");
+        EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+    }
 }

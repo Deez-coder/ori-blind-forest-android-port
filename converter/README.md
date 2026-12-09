@@ -127,12 +127,47 @@ Open for the next step: the 5.3 DLL references everything in the monolithic `Uni
 facade of type forwarders to the modules. Whether the IL2CPP player ships that facade for HybridCLR to follow, or the
 references must be retargeted to the modules (`UnityEngine.CoreModule` ...), is checked when the DLL is loaded.
 
+## Step 3e (2026-12-09): Ori's patched DLLs run on the phone under HybridCLR
+
+Test app (`HybridClrSpike`, `HclrBuild.BuildGameTest`, `Boot/GameDllTest.cs`; `sync-game-test.sh` sets up the
+private project): IL2CPP arm64 app whose own code is OriPort's `Platform/` code as the `OriPort.Runtime` asmdef and
+`Compat/` as `OriPort.Compat`; the six game-side DLLs (Assembly-CSharp, firstpass, SteamworksManaged,
+J2i.Net.XInputWrapper, LibTessDotNet, LostPolygon.SpriteSharp.Clipper), patched by `ilpatch`, are HybridCLR
+hot-update assemblies loaded with `Assembly.Load` from StreamingAssets. Result on the Galaxy S24 Ultra:
+
+- all 6 DLLs load, all 2,540 game types load;
+- OriPort hooks answer from the game code (saves path, AppData, build output, virtual pad, video adapter, list guard);
+- **all 2,519 static constructors run; all 1,363 game MonoBehaviours attach** (incl. `[RequireComponent]` types);
+- a live game MonoBehaviour (WindowManager) runs 30 frames with no errors.
+
+The one logged error is `LogFile`'s field initializer opening `C:/SeinLog.txt` when the test attaches it; nothing in
+the game calls `LogFile.Log`. Report: private `notes/game-dll-test-phone-2.txt`.
+
+What it took (all in `ilpatch` / the app build):
+- **No type forwarders at runtime.** `ilpatch --ref <2022 dirs>` points every reference at the defining assembly
+  (`UnityEngine` -> `UnityEngine.CoreModule`/`PhysicsModule`/..., `System.Core`/`System` -> `mscorlib` where moved,
+  mscorlib 2.0 -> 4.0) and drops the facade reference (`IlForward.cs`). Includes `System.Type` values in attributes.
+- **Compat types in attributes too**: first run, 4 debug-counter behaviours failed (`[RequireComponent(typeof(GUIText))]`
+  still named `UnityEngine.GUIText`). 2022's `UnityEngine.dll` facade defines an empty *internal* `GUIText`, so it
+  looked resolved; `ilcheck` and the forwarder step now treat non-public types as missing.
+- **Supplementary AOT metadata**: first run, `Dictionary<UberShaderCategory, Color>.Add` failed ("AOT generic method
+  not instantiated") even with IL2CPP full generic sharing (`OptimizeSize`). Fixed with
+  `RuntimeApi.LoadMetadataForAOTAssembly(SuperSet)` for mscorlib, System, System.Core, UnityEngine.CoreModule, using the
+  stripped AOT DLLs `GenerateAll` produces (the app's own build output, shipped in the APK).
+- HybridCLR settings: the six names as `hotUpdateAssemblies`, `externalHotUpdateAssembliyDirs` = the patched DLL folder
+  (method bridges and link.xml are generated from them), and an asmdef over `Assets/HybridCLR/Generate` so the project
+  has no `Assembly-CSharp` of its own.
+
+D15 note: method bridges and link.xml are generated from the game DLL at **app build time** (PC, by us), not on the
+phone. They hold only call signatures and the Unity/BCL members kept from stripping, no game code, so the published
+APK can carry them; a different game version would need them regenerated (or a superset).
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
-2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c) and ~~behaviour fixes~~ (3d) in IL.
-   Next: the patched game DLL (+ OriPort.Compat, OriPort.Runtime) loaded under HybridCLR in a test app, then
-   converter-written MonoScript + MonoBehaviour objects.
+2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c), ~~behaviour fixes~~ (3d) in IL,
+   ~~the patched game DLLs running on the phone~~ (3e). Next: converter-written MonoScript + MonoBehaviour objects
+   (the game's own components with their serialized data in bundles).
 3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.
