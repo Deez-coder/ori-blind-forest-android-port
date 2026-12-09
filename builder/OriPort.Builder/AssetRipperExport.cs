@@ -90,6 +90,8 @@ public static class AssetRipperExport
 
     static void Export(AssetRipper ar, string folder, string output)
     {
+        // AssetRipper runs in its own working folder: relative paths would resolve there (and load nothing).
+        folder = Path.GetFullPath(folder); output = Path.GetFullPath(output);
         if (Directory.Exists(output) && Directory.EnumerateFileSystemEntries(output).Any())
             throw new Exception($"output folder is not empty: {output}");
         var sw = Stopwatch.StartNew();

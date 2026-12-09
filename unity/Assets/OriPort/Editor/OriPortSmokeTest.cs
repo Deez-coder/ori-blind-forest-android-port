@@ -28,6 +28,7 @@ public static class OriPortSmokeTest
     static string s_pressFrom;
     static double s_pressZero = -1;
     static int s_shot;
+    static double s_shotAfterPress = -1, s_pressShotAt = -1;   // -oriShotAfterPress: extra screenshot that long after each press
     static readonly Dictionary<string, int> s_errors = new Dictionary<string, int>();
     static readonly List<string> s_order = new List<string>();
     static readonly StringBuilder s_timeline = new StringBuilder();
@@ -40,6 +41,7 @@ public static class OriPortSmokeTest
         s_out = Arg("-oriOut", Path.GetFullPath("Logs/OriPortSmoke"));
         Directory.CreateDirectory(s_out);
         s_presses = ParsePresses(Arg("-oriPress", ""));
+        s_shotAfterPress = double.Parse(Arg("-oriShotAfterPress", "-1"), System.Globalization.CultureInfo.InvariantCulture);
         s_pressFrom = Arg("-oriPressFrom", null);   // press times count from when this scene first loads
         s_keepPause = System.Environment.GetCommandLineArgs().Contains("-oriKeepPause");
         s_soloStart = float.Parse(Arg("-oriAudioSolo", "-1"), System.Globalization.CultureInfo.InvariantCulture);
@@ -81,6 +83,11 @@ public static class OriPortSmokeTest
             Note($"frame {Time.frameCount}, fixed time {Time.fixedTime:0.0}, {Watch()}");
             Note("mixer: " + MixerLevels());
         }
+        if (s_pressShotAt >= 0 && t >= s_pressShotAt)
+        {
+            s_pressShotAt = -1;
+            try { Shot(); Note("screenshot after press"); } catch (Exception e) { Note("screenshot failed: " + e.Message); }
+        }
         int held = 0;
         if (s_pressZero < 0 && (s_pressFrom == null || scenes.Split(new[] { ", " }, StringSplitOptions.None).Contains(s_pressFrom)))
         {
@@ -91,7 +98,11 @@ public static class OriPortSmokeTest
         foreach (var p in s_presses)
         {
             if (tp >= p.at && tp < p.at + p.hold) held |= p.bits;
-            if (tp >= p.at && !p.logged) { p.logged = true; Note($"press {p.name} for {p.hold:0.0} s"); }
+            if (tp >= p.at && !p.logged)
+            {
+                p.logged = true; Note($"press {p.name} for {p.hold:0.0} s");
+                if (s_shotAfterPress >= 0) s_pressShotAt = t + s_shotAfterPress;
+            }
         }
         OriPortVirtualPad.SetTouchState(held, Vector2.zero, Vector2.zero);
         // The game ignores menu input while its window is unfocused (GameController.IsFocused), and a test's

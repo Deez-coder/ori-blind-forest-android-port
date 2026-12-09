@@ -151,7 +151,10 @@ public abstract class ParticleEmitter : MonoBehaviour
         main.startSpeed = 0f;
         main.startLifetime = new ParticleSystem.MinMaxCurve(m_MinEnergy, Mathf.Max(m_MinEnergy, m_MaxEnergy));
         main.simulationSpace = m_UseWorldSpace ? ParticleSystemSimulationSpace.World : ParticleSystemSimulationSpace.Local;
-        main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+        // World space: EmitOne already places particles through the transform, and legacy sizes are world units
+        // that ignore the emitter's scale (Hierarchy mode made the jump dust under a 3.7x / 7.4x scaled prefab a
+        // screen-sized box on the phone). Shape mode scales only the (disabled) shape module, i.e. nothing.
+        main.scalingMode = m_UseWorldSpace ? ParticleSystemScalingMode.Shape : ParticleSystemScalingMode.Hierarchy;
         main.maxParticles = 2000;
     }
 

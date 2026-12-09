@@ -80,13 +80,16 @@ public class ParticleAnimator : MonoBehaviour
             limit.multiplyDragByParticleVelocity = false;
         }
 
-        // ? Size growth: legacy grows size by sizeGrow (x current size) per second.
+        // ? Size growth: legacy adds sizeGrow x the start size per second (community measurement: size 100 with
+        // sizeGrow 0.5 is 150 after one second), not compounding: exp() made the jump dust 17x its size, not ~4x.
         var size = ps.sizeOverLifetime;
         size.enabled = Mathf.Abs(m_SizeGrow) > 1e-4f;
         if (size.enabled)
         {
-            float life = Mathf.Max(0.01f, ps.main.startLifetime.constantMax);
-            float end = Mathf.Exp(m_SizeGrow * life);
+            // Curve time is normalised per particle; use the mean lifetime for the end value.
+            var lifeCurve = ps.main.startLifetime;
+            float life = Mathf.Max(0.01f, 0.5f * (lifeCurve.constantMin + lifeCurve.constantMax));
+            float end = Mathf.Max(0f, 1f + m_SizeGrow * life);
             size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, end));
             size.sizeMultiplier = 1f;
         }

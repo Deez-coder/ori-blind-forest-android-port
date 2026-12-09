@@ -71,8 +71,25 @@ material is a project asset, and Unity saved it with alpha 0 after a run faded t
 read 0 as the logo's original alpha. Fixed with `OriPortMaterialGuard` (discards play-mode material changes,
 refuses to save .mat files while playing; smoke test 15 logged "Not saving 242 material(s)"). The damaged
 colours were restored from AssetRipper Yaml exports of the played scenes (levels 0-3, 59, 60, 302 with their
-sharedassets and resources.assets): 171 materials restored, 66 left unmatched (not from those scenes). Builds made
-by the builder never enter play mode, so players are not affected.
+sharedassets and resources.assets): 171 materials restored, 66 left unmatched (not from those scenes).
+**Correction (2026-12-09):** test APKs are built from this same project, so they inherited every damaged
+material: the user's phone run showed the spirit leaf invisible through the leaf-journey cutscene (its 5
+materials were saved at alpha 0 on 2026-12-08 14:43-16:27). Second pass over all 476 materials written since the
+import (`tools/restore_play_materials.py notes/changed-mats-2.txt --clean <played-yaml> --clean <prologue-yaml>`,
+prologue-yaml = levels 4, 53, 55, 63): 57 more restored, 0 left at alpha 0. Matching fixes that made it work:
+restore only colour properties all candidates agree on (lookalikes differ in atlas offsets); clean materials whose
+texture lives outside the export are a wildcard group (exact texture matches win); counter-named generated
+textures (`Texture2D_1425`) are compared by kind only. 4 set by hand (twins / remaining value; 2 glows at 0.50 of
+an ambiguous 0.50-or-1). Players' builds (D15 converter) start from the game files, not this project.
+TransparencyAnimator multiplies by `OriginalAlpha` read from the shared material once, so a saved 0 is permanent.
+
+## Legacy particle sizes: modern Hierarchy scaling and compounding growth (2026-12-09)
+
+The user saw a big box over Ori/Naru on every jump: `seinJumpDustEffectParticles` (dust under a 3.7x prefab
+with a (1.25, 2) child scale). The stand-in set `scalingMode = Hierarchy`, so the ParticleSystem multiplied the
+legacy world-unit sizes by the transform scale (up to 7.4x), and size growth was `exp(sizeGrow * life)` (17x for
+this dust). Fixed: World-space emitters use `Shape` scaling (positions already go through the transform), and
+growth is linear, `1 + sizeGrow * t` (community measurement: size 100, sizeGrow 0.5 -> 150 after 1 s).
 
 ## AssetRipper writes bool lists as hex strings (2026-12-08)
 

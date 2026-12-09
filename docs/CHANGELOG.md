@@ -47,6 +47,19 @@
   STATUS). Confirmed the below-60-fps slowdown (about 0.4x speed at 22 fps). Found that `WaitForEndOfFrame` never
   resumes in `-batchmode` (tests must be windowed).
 
+## 2026-12-09
+
+- Phone run 2 (build 3): next boot blocker was `OutputFolder.AppData` falling back to `/` on Android; patch rule 32
+  (AppData = persistentDataPath on phones). Build 4: the game boots and plays on the phone (user report: "runs pretty
+  well"); two visual bugs reported.
+- Legacy particles: World-space emitters no longer scale size by the transform; size growth is linear. Fixes the
+  screen-sized "wave box" on jumps (seinJumpDustEffectParticles).
+- Materials: second restore pass (57 more, incl. the spirit leaf's 5); restore script gained `--clean` (several
+  exports), agreed-property restore, wildcard texture group, counter-texture matching.
+- Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
+  nothing).
+- Smoke test: `-oriShotAfterPress <s>` takes an extra screenshot that long after each scripted press.
+
 ## 2026-12-08
 
 - Builder `replace-shaders` (working stand-ins for all 3,816 placeholder shaders) and `fix-duplicate-ids`

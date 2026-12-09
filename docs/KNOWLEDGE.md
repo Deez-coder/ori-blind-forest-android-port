@@ -123,6 +123,8 @@ joints, colliders, LineRenderer, TrailRenderer, Animation, TextMesh) still exist
   flattened: no prefab instances or overrides, so renaming fields can't break an override.
 - `builder convert-legacy-particles` rewrites all of them into MonoBehaviours, keeping their fileIDs (dry run over
   the full export: 365 files changed).
+- Legacy sizes are world units unaffected by the emitter's scale (stand-in uses `Shape` scaling for world space);
+  `sizeGrow` adds sizeGrow x start size per second (linear, community measurement, ? exact rule).
 - Legacy behaviour that the stand-ins only approximate is marked `?` in the code (damping, size growth, one-shot
   repeat, tangent velocity, UV animation with cycles 0, collision energy loss, GUI colour doubling). To be compared
   with the PC build.
