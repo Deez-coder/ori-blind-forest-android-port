@@ -59,11 +59,13 @@ engine/launcher shell the converter output will run in.
 with patch rules (32 total). Build 4 showed two visual bugs, both fixed and checked on PC (smoke-22/23, 0 errors):
 the spirit leaf was invisible (its materials saved at alpha 0 by editor play sessions; second restore pass, 57
 materials, 0 left at alpha 0) and a screen-sized box on jumps (legacy particle stand-in scaled sizes by the transform
-and grew them exponentially). **Build 5 installed over USB 2026-12-09 ~16:45, not yet run by the user**; it also
+and grew them exponentially). Build 5 checked by the user: leaf and jump dust right; reported footstep specks flying off right (pooled emitter
+position, fixed, smoke-24). **Build 6 (all fixes) built 2026-12-09 ~17:23 at `builds/OriPort-test.apk`, not yet
+installed** (phone unplugged). Build 5 onwards also
 writes `Player.log` (OriPortLog) so the launcher's Advanced > Export logs zip now holds the game log. USB debugging
 works when the user plugs in. Keep Unity Hub open for batch builds.
 
-**Resume here:** 1) user runs build 5 (leaf visible? jump dust small? anything else odd?); 2) fixes as needed;
+**Resume here:** 1) install + run build 6 (footstep specks kicked back behind Ori?); 2) fixes as needed;
 3) converter (D15, the release blocker): many objects per bundle + references, then GameObject/MonoBehaviour via
 HybridCLR (`converter/README.md`).
 
