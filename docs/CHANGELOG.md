@@ -58,6 +58,10 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 3c: `ilpatch` (Mono.Cecil) patches the 5.3 game DLL for 2022 (Compat retargets, Profiler, PNG,
+  CaptureScreenshot, isWebPlayer, SerializePrivateVariables); `ilcheck` now also checks attributes and obsolete members;
+  patched DLL: 0 missing, 0 error-obsolete. Compat `Particle` fields became properties (the DLL calls getters).
+  `converter/CompatBuild` compiles the stand-ins as `OriPort.Compat`. IL plan for the 32 behaviour rules written.
 - Converter step 3a: HybridCLR v9.1.0 on 2022.3.62f3, tested on the phone: a MonoBehaviour from a DLL loaded at
   runtime, on a prefab in a bundle, gets its serialized fields and runs (`converter/HybridClrSpike/`). Step 3b:
   `ilcheck` lists what the 5.3 game DLL references that 2022 lacks: 4 types, 55 members, all known.

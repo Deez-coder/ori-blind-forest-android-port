@@ -17,6 +17,7 @@ static partial class Program
         if (args.Length >= 6 && args[0] == "prefab") return Prefab(args[1], args[2], args[3], args[4], args[5]);
         if (args.Length >= 3 && args[0] == "find") return Find(args[1], args[2]);
         if (args.Length >= 3 && args[0] == "ilcheck") return IlCheck(args[1], args.Skip(2).ToArray());
+        if (args.Length >= 3 && args[0] == "ilpatch") return IlPatch(args[1], args[2], args.Length > 3 ? args[3] : "OriPort.Compat");
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length < 6 || args[0] != "texture")
         {

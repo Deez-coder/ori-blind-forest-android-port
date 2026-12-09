@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- OriPort's stand-ins for Unity APIs removed after 5.3 (legacy particles, GUIText/GUITexture, MovieTexture),
+       compiled as their own assembly: the IL patcher points the game's DLL at "OriPort.Compat". This build is for
+       checking (ilcheck); in the app the same sources compile inside Unity. GPL-3.0-or-later. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>OriPort.Compat</AssemblyName>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>CS0618;CS0649;CS0414</NoWarn>
+    <UnityManaged>C:\Program Files\Unity\Hub\Editor\2022.3.62f3\Editor\Data\Managed\UnityEngine</UnityManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\unity\Assets\OriPort\Compat\**\*.cs" />
+    <Reference Include="$(UnityManaged)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.ParticleSystemModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.VideoModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(UnityManaged)\UnityEngine.PhysicsModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

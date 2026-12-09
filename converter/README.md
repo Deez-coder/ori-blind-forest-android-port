@@ -75,12 +75,48 @@ uses)**, all known: legacy particles `ParticleEmitter`/`Particle`/`ParticleRende
 (3-D array accessors) are a checker false positive. Behaviour fixes (the 32 patch-scripts rules) are separate IL edits.
 Full list: private `notes/ilcheck-1.txt`.
 
+## Step 3c (2026-12-09): IL patcher for the API gaps: the patched DLL resolves completely
+
+`ilpatch <in dll> <out dll> [compat name]` (`IlPatch.cs`, Mono.Cecil 0.11.6): moves the removed types (legacy
+particles, `GUIText`, `GUITexture`, `GUILayer`, `MovieTexture`) to the `OriPort.Compat` assembly, `Profiler` to
+`UnityEngine.Profiling`, `Texture2D.EncodeToPNG()` to `ImageConversion.EncodeToPNG(tex)`, `Application.CaptureScreenshot`
+to `ScreenCapture`, `Application.isWebPlayer` to `false`, and `[SerializePrivateVariables]` to `[SerializeField]`.
+`CompatBuild/OriPort.Compat.csproj` compiles the Compat stand-ins (`unity/Assets/OriPort/Compat`) on their own
+against the 2022 engine DLLs, so `ilcheck` can resolve against them.
+
+`ilcheck` now also reports attribute types, members marked `[Obsolete(error: true)]` (exist only to throw) and
+plain obsolete members. Result on the patched Ori DE DLL: **0 missing types, 0 missing members, 0 error-obsolete**;
+12 obsolete members still work in 2022 and are left (LoadLevel* 15 uses, DestroyObject 73, FindChild 5,
+SetRevertBackfacing 4, SetVertexCount 2, IssuePluginEvent 2, Profiler memory getters 12).
+
+Found on the way: the Compat `Particle` used fields, while the game's compiled code calls properties
+(`get_position`...); C# source can't tell them apart, IL can. It is now properties (as in 5.3).
+
+### Behaviour fixes as IL edits (plan)
+
+The builder's 32 source rules (`builder/OriPort.Builder/ScriptPatcher.cs`) sorted by what the phone needs:
+
+| Rules | On the phone |
+|---|---|
+| Profiler using (5), CaptureScreenshot (3), IsWebBuildCondition, SerializePrivateVariables | done by `ilpatch` |
+| FindChild (3), SetRevertBackfacing (2), Particle.lifetime (2), solverIterationCount | nothing: the old members still work in 2022 (only the editor's API updater asked) |
+| EnvironmentLight ClearBind (2 SetColor on texture slots) | replace the two calls with `pop`s |
+| SoundCompositionPlayer (`>=`, list length guard) | branch edit + guard around one `get_Item` |
+| AchievementsLogic StoreStats null guard | guard around one call |
+| MultiplatformVideoPlayer -> OriPortVideoPlayer | replace one call with an OriPort hook |
+| OutputFolder (saves, AppData, build output), WindowManager.Update, XboxControllerInput.GetAxis/GetButton | prepend `if (Hook(..., out v)) return v;` |
+| XboxControllerManager (Start/StopPolling, Vibrate) | wrap three calls in an OriPort hook |
+
+The hooks (`OriPortPaths`, `OriPortVirtualPad`, `OriPortVideoPlayer`) live in the app's own code, so in the APK
+OriPort's runtime must be its own assembly (e.g. `OriPort.Runtime`) that the patched game DLL references; the game
+DLL keeps the name `Assembly-CSharp`, so the app's own scripts can't use that name.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
-2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (done, step 3a). Next: the game's own 5.3
-   `Assembly-CSharp.dll` loaded this way (`ilcheck` lists what it references that Unity 2022 lacks: the IL patch
-   list), and converter-written MonoScript + MonoBehaviour objects.
+2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (step 3a) and ~~API gaps patched in IL~~ (3c). Next:
+   the behaviour-fix IL edits (table above) with OriPort's runtime as its own assembly; then the patched game DLL
+   loaded under HybridCLR in a test app, and converter-written MonoScript + MonoBehaviour objects.
 3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.
