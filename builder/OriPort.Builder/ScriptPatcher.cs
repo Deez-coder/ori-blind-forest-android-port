@@ -101,6 +101,14 @@ public static class ScriptPatcher
             "${1}${3}\treturn OriPortPaths.Saves;\n",
             "Save files go to the app's persistent data folder instead of %LOCALAPPDATA%.",
             Guard: "return OriPortPaths.Saves;"),
+        // AppData is %LOCALAPPDATA% / %USERPROFILE%, falling back to the current directory: on Android that is the
+        // read-only root "/", and GameController.HandleTrialData creates its trial folder there at boot (second
+        // phone run: IOException, no game controller). On phones it is the app's writable data folder.
+        new("OutputFolder.cs",
+            @"(public static string AppData\r?\n(\s*)\{\r?\n\s*get\r?\n(\s*)\{\r?\n)",
+            "${1}${3}\tif (Application.isMobilePlatform) return Application.persistentDataPath;\n",
+            "On phones OutputFolder.AppData is the app's writable data folder (Windows env vars don't exist there).",
+            Guard: "if (Application.isMobilePlatform) return Application.persistentDataPath;"),
         // BuildOutputPath (performance-test output, created at boot by PerformanceTestManager) lives next to the
         // game's data. On Android Application.dataPath is the read-only APK, so creating it throws and
         // GamePlaceholder never builds the game controller (first phone run: every system null afterwards).
