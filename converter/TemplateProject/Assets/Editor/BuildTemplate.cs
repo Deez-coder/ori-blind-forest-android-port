@@ -7,6 +7,8 @@ using UnityEngine;
 // v1: texture + mesh. v2: a prefab (GameObject + Transform + MeshFilter + MeshRenderer + Material, one child).
 // v3: + a MonoBehaviour (OriPortTemplateBehaviour) on the root, for MonoScript / MonoBehaviour objects.
 // v4: + a scene bundle (templatescene): an empty-ish scene holding one prefab instance, for the scene bundle layout.
+// v5: + built-in component prototypes with Unity 2022's default values (physics, line/trail renderers, particle
+//     system, text mesh, animation, audio source, camera) and assets (PhysicMaterial, legacy AnimationClip).
 public static class BuildTemplate
 {
     public static void Run()
@@ -32,6 +34,33 @@ public static class BuildTemplate
         child.transform.SetParent(root.transform, false);
         child.AddComponent<MeshFilter>().sharedMesh = mesh;
         child.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        // v5 prototypes: one child per renderer type (a GameObject has at most one Renderer).
+        var phys = new PhysicMaterial("tplPhysicMaterial");
+        AssetDatabase.CreateAsset(phys, "Assets/Template/tplPhysicMaterial.physicMaterial");
+        var clip = new AnimationClip { name = "tplClip", legacy = true };
+        clip.SetCurve("", typeof(Transform), "localPosition.x", AnimationCurve.Linear(0, 0, 1, 1));
+        AssetDatabase.CreateAsset(clip, "Assets/Template/tplClip.anim");
+        var physics = new GameObject("tplPhysics");
+        physics.transform.SetParent(root.transform, false);
+        physics.AddComponent<Rigidbody>();
+        physics.AddComponent<BoxCollider>().sharedMaterial = phys;
+        physics.AddComponent<SphereCollider>();
+        physics.AddComponent<CapsuleCollider>();
+        physics.AddComponent<MeshCollider>().sharedMesh = mesh;
+        physics.AddComponent<ConfigurableJoint>();
+        physics.AddComponent<SpringJoint>();
+        physics.AddComponent<HingeJoint>();
+        void Child(string name, System.Action<GameObject> add) { var g = new GameObject(name); g.transform.SetParent(root.transform, false); add(g); }
+        Child("tplLine", g => g.AddComponent<LineRenderer>().sharedMaterial = mat);
+        Child("tplTrail", g => g.AddComponent<TrailRenderer>().sharedMaterial = mat);
+        Child("tplParticles", g => { g.AddComponent<ParticleSystem>(); g.GetComponent<ParticleSystemRenderer>().sharedMaterial = mat; });
+        Child("tplText", g => g.AddComponent<TextMesh>());
+        Child("tplMisc", g =>
+        {
+            var anim = g.AddComponent<Animation>(); anim.AddClip(clip, clip.name); anim.clip = clip;
+            g.AddComponent<AudioSource>();
+            g.AddComponent<Camera>().enabled = false;
+        });
         PrefabUtility.SaveAsPrefabAsset(root, "Assets/Template/tplPrefab.prefab");
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();

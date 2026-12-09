@@ -58,6 +58,11 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 5b: built-in components by field name over template v5 prototypes (physics, joints, line/trail,
+  ParticleSystem with its 5.3 -> 2022 renames, text, animation, audio, camera, PhysicMaterial); legacy particles and
+  GUIText/GUITexture -> OriPort.Compat MonoBehaviours; `Writer.cs` (scene file + .sharedAssets outputs); `verify`
+  command; `OriPort.Compat` asmdef in the Unity project; RunScene prints built-in samples. Prefab copying across files
+  dropped (shared bundles next). PC and phone: 361 game components, 0 missing scripts.
 - Converter step 5a: `scene` command writes a whole level as a Unity 2022 scene bundle; template v4 (standalone scene
   bundle); textures keep DXT formats; Gradient layout fix; MonoScripts in .sharedAssets; sequential scene IDs;
   `OriPortBundleCheck.RunScene`; `classes`, `bundleinfo` commands; `dump` searches every file of a bundle. PC and

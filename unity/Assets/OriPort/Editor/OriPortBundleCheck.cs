@@ -108,7 +108,7 @@ public static class OriPortBundleCheck
         }
         if (t < s_seconds) return;      // let Awake/Start/Update run
         var sc = SceneManager.GetSceneByName(s_sceneName);
-        int gos = 0, missing = 0; var byType = new Dictionary<string, int>();
+        int gos = 0, missing = 0; var byType = new Dictionary<string, int>(); var samples = new List<string>();
         foreach (var root in sc.GetRootGameObjects())
             foreach (var tr in root.GetComponentsInChildren<Transform>(true))
             {
@@ -118,10 +118,15 @@ public static class OriPortBundleCheck
                     if (c == null) { missing++; continue; }
                     string n = c.GetType().Name;
                     byType[n] = byType.TryGetValue(n, out int k) ? k + 1 : 1;
+                    // One sample of each built-in (non-script) component besides the basic three, to check its values.
+                    if (k == 0 && !(c is MonoBehaviour) && !(c is Transform) && !(c is MeshFilter) && !(c is MeshRenderer))
+                        samples.Add($"  {n} on {tr.name}: {Describe(c)}");
                 }
             }
         Log($"{gos} GameObjects, {missing} missing scripts");
         Log("components: " + string.Join(", ", byType.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Value} {kv.Key}")));
+        Log("built-in component samples:");
+        foreach (var x in samples) Log(x.Length > 1500 ? x.Substring(0, 1500) + "..." : x);
         Log($"errors logged: {s_errors.Values.Sum()} ({s_errors.Count} distinct)");
         foreach (var kv in s_errors.OrderByDescending(kv => kv.Value).Take(25)) Log($"  {kv.Value,5}x {kv.Key.Replace('\n', ' ')}");
         SceneDone(missing == 0 && sc.isLoaded ? 0 : 1);
@@ -135,6 +140,26 @@ public static class OriPortBundleCheck
     }
 
     static string Path(Transform t) => t.parent == null ? t.name : Path(t.parent) + "/" + t.name;
+    // Key values of a built-in component (ParticleSystem through its module API, others as JSON).
+    static string Describe(Component c)
+    {
+        if (c is ParticleSystem ps)
+        {
+            var m = ps.main; var e = ps.emission; var sh = ps.shape;
+            string Curve(ParticleSystem.MinMaxCurve k) => $"{k.mode}:{k.constantMin}..{k.constantMax}x{k.curveMultiplier}";
+            return $"duration {m.duration} loop {m.loop} lifetime {Curve(m.startLifetime)} speed {Curve(m.startSpeed)} size {Curve(m.startSize)} " +
+                   $"color {m.startColor.mode}:{m.startColor.colorMin}/{m.startColor.colorMax} gravity {Curve(m.gravityModifier)} space {m.simulationSpace} " +
+                   $"max {m.maxParticles} | emission {e.enabled} rate {Curve(e.rateOverTime)} dist {Curve(e.rateOverDistance)} bursts {e.burstCount} | " +
+                   $"shape {sh.enabled} {sh.shapeType} radius {sh.radius} angle {sh.angle} arc {sh.arc} scale {sh.scale} thickness {sh.radiusThickness} | " +
+                   $"colorOverLife {ps.colorOverLifetime.enabled} sizeOverLife {ps.sizeOverLifetime.enabled} velocity {ps.velocityOverLifetime.enabled} " +
+                   $"uv {ps.textureSheetAnimation.enabled} {ps.textureSheetAnimation.numTilesX}x{ps.textureSheetAnimation.numTilesY}";
+        }
+        if (c is Animation a)
+            return $"clip {(a.clip ? a.clip.name : "null")} clips {a.GetClipCount()} play {a.playAutomatically} wrap {a.wrapMode}";
+        string j = EditorJsonUtility.ToJson(c);
+        return j.Length > 700 ? j.Substring(0, 700) + "..." : j;
+    }
+
     static string Short(string s) => s.Length > 600 ? s.Substring(0, 600) + "..." : s;
 
     static void Finish(StringBuilder sb, string outPath, int code)

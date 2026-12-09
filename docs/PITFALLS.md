@@ -119,3 +119,15 @@ instead of `.sharedAssets`, and 64-bit hash-like object IDs in the scene file (U
 Mirror what Unity's own scene bundles look like, and always test on the device: an editor pass proves little here.
 Also: my phone test script first missed the crash (it waited for a "done" line); it now stops and says so when the
 process dies.
+
+## Copying another file's prefab into each level pulls in the whole game (2026-12-09)
+
+Following references out of a level and copying each referenced prefab hierarchy turned 25 references into 600
+hierarchies (the player, the game controller, menus: prefab fields reference more prefabs). Shared files need their own
+bundles, referenced by the levels, as Unity's own builds do with sharedassetsN.assets.
+
+## Template objects outlive their use (2026-12-09)
+
+Adding prototypes to the template scene (Camera, Rigidbody, joints) left them in every converted scene file as
+"dangling" components: the scene file used to drop only the classes it knew. Keep a list of what to keep (scene
+settings), not of what to remove.

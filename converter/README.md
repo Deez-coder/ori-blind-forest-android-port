@@ -225,13 +225,52 @@ round trip); MeshFilters without a mesh are kept (filled at runtime). The test a
 Still skipped in this level (step 5b): legacy particles (-> Compat), ParticleSystem, colliders, Animation; 25
 references to prefabs in other files (InstantiateAction targets) need `.sharedAssets`/shared bundles; one compressed mesh.
 
+## Step 5b (2026-12-09): built-in components and legacy particles in converted levels
+
+The writer is now `Writer.cs`: two outputs like Unity's scene bundles (scene objects in the scene file, meshes/
+materials/textures/MonoScripts in `.sharedAssets`); every reference is written with the file ID it has from the
+referencing object's file.
+- **Built-ins by field name** (`Builtins.cs`): Rigidbody, Box/Sphere/Capsule/MeshCollider, Configurable/Spring/Hinge
+  joints, Line/TrailRenderer, ParticleSystem (+Renderer), TextMesh, Animation, AudioSource, Camera, PhysicMaterial.
+  Each is written over a template v5 prototype (Unity 2022 objects with Unity's defaults); same-named fields are copied
+  recursively (arrays resized, PPtrs remapped), new fields keep 2022 defaults (the report lists them). Layout changes
+  handled: 5.3 packed `ColorRGBA` -> four floats; plain floats that became `MinMaxCurve` or multi-mode values
+  (`{value, mode...}`); MinMaxCurve "two constants" -> `minScalar`/`scalar`; ParticleSystem `speed` ->
+  `simulationSpeed`, `moveWithTransform` bool (true = local) -> simulation space, emission `rate` + `m_Type` ->
+  `rateOverTime`/`rateOverDistance`, the four burst slots -> `m_Bursts`, removed shell shape types -> base type with
+  `radiusThickness` 0, `boxX/Y/Z` -> shape `m_Scale`, `randomDirection` -> `randomDirectionAmount`.
+- **Legacy particles, GUIText, GUITexture -> OriPort.Compat MonoBehaviours** (`CompatParticles.cs`): same field map as
+  the PC path (`LegacyParticleConverter`); the stand-ins' layout comes from `OriPort.Compat.dll` with 2022 rules
+  (`scene ... [compat dir]`: a folder with OriPort.Compat.dll and the 2022 engine DLLs). `unity/Assets/OriPort/Compat`
+  now has its own asmdef (`OriPort.Compat`), so the PC project binds them by the same assembly name as the phone.
+- `verify <tpk> <bundle>` reads every object back through its own type tree (Unity only says "file 'MemoryStream' is
+  corrupted"); `dump` reads raw 5.3 player files too; `ORIPORT_TRACE=<GameObject>` writes that object's 5.3 built-ins
+  to compare with `OriPortBundleCheck.RunScene`, which now prints one sample of each built-in (ParticleSystem through
+  its module API).
+
+`sunkenGladesRunaway`: 9 MeshColliders, 6 BoxColliders, 6 ParticleSystems, 11 legacy emitter/animator/renderer sets,
+4 PhysicMaterials, 1 Animation; checked values (ParticleSystem duration, lifetimes, speeds, sizes, colours, emission
+rate, box shape scale; collider sizes) match the 5.3 source. PC and **phone**: loads in 0.2-0.3 s, 790 GameObjects,
+361 game components (328 before + the Compat stand-ins), 0 missing scripts, the same 2 NullReferenceExceptions.
+
+Tried and dropped:
+- Copying prefabs from other files into the level: one level's 25 references pulled in 600 hierarchies (Sein, the game
+  controller, menus) and 2,568 of their MonoBehaviours lost their scripts in `.sharedAssets`. Off by default
+  (`ORIPORT_COPY_PREFABS=1`); the shared files become their own bundles next (step 5c). The 25 references point into
+  sharedassets3 (20), resources (3), sharedassets0 and sharedassets1.
+- Data assets (MonoBehaviours without a GameObject) in `.sharedAssets`: 11 lost their scripts (cause unknown); they
+  stay in the scene file (`ORIPORT_DATA_IN_SHARED=1` to retry).
+- AnimationClips are not converted yet (5.3 layout differs a lot; this level's only Animation has no clip).
+Also fixed: the template scene's v5 placeholder components (Camera, Rigidbody, joints) stayed in the scene file as
+dangling components; the scene file now keeps only the scene settings objects (classes 29, 104, 157, 196).
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
 2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c), ~~behaviour fixes~~ (3d) in IL,
    ~~the patched game DLLs running on the phone~~ (3e), ~~game components in converted bundles~~ (4).
-3. ~~Scenes as scene bundles, loaded by the game's own call~~ (5a). Next (5b): built-in components (legacy particles
-   -> Compat, ParticleSystem, physics, Animation...), prefabs/assets from other files (shared bundles), then the
-   app loading all level bundles so ScenesManager streams them.
+3. ~~Scenes as scene bundles, loaded by the game's own call~~ (5a). Built-in components and legacy particles (5b). Next (5c): the
+   shared files (sharedassetsN, resources) as their own bundles that levels reference, AnimationClips, AudioClips,
+   then the app loading all level bundles so ScenesManager streams them.
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.

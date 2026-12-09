@@ -21,8 +21,9 @@ static partial class Program
         if (args.Length >= 3 && args[0] == "ildump") return IlDump(args[1], args[2], args.Length > 3 ? args[3] : null);
         if (args.Length >= 4 && args[0] == "monos") return Monos(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length >= 3 && args[0] == "classes") return Classes(args[1], args[2]);
-        if (args.Length >= 8 && args[0] == "scene") return Scene(args[1], args[2], args[3], args[4], args[5], args[6], args[7]);
+        if (args.Length >= 8 && args[0] == "scene") return Scene(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args.Length > 8 ? args[8] : null);
         if (args.Length >= 3 && args[0] == "bundleinfo") return BundleInfo(args[1], args[2]);
+        if (args.Length >= 3 && args[0] == "verify") return Verify(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length < 6 || args[0] != "texture")
         {
@@ -233,7 +234,8 @@ static partial class Program
         var am = new AssetsManager();
         am.LoadClassPackage(tpk);
         var files = new List<AssetsFileInstance>();
-        if (file.EndsWith(".assets")) files.Add(am.LoadAssetsFile(file, true));
+        bool isBundle; using (var fs = File.OpenRead(file)) { var b = new byte[7]; fs.Read(b, 0, 7); isBundle = System.Text.Encoding.ASCII.GetString(b) is "UnityFS" or "UnityWe" or "UnityRa"; }
+        if (!isBundle) { files.Add(am.LoadAssetsFile(file, true)); am.LoadClassDatabaseFromPackage(files[0].file.Metadata.UnityVersion); }
         else
         {
             var bun = am.LoadBundleFile(file, true);          // every serialized file in the bundle (scene bundles have two)

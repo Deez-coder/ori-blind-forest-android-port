@@ -74,8 +74,9 @@ DLL: 0 missing, decompiles to the same code as the PC source rules; OriPort's Pl
 static constructors and 1,363 MonoBehaviours OK. Step 4 passed on the phone: converted bundles carry the game's own
 components (5.3 data + type tree, Unity reads by name); a converted squirrel timeline binds and animates under
 HybridCLR. Step 5a passed on the phone: a whole level converted to a scene bundle loads with the game's own
-`LoadLevelAdditiveAsync` (790 objects, 0 missing scripts, 0.2 s). Next: built-in components + shared assets (5b),
-compressed meshes, game shaders (`converter/README.md`).
+`LoadLevelAdditiveAsync` (790 objects, 0 missing scripts, 0.2 s). Step 5b passed on PC and phone: built-in components
+(physics, ParticleSystem, ...) and legacy particles (as Compat stand-ins) convert, values checked. Next: shared files
+as their own bundles (5c), AnimationClips/AudioClips, compressed meshes, game shaders (`converter/README.md`).
 
 ## Next checks, in order
 
