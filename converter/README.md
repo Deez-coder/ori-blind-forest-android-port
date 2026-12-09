@@ -92,31 +92,47 @@ SetRevertBackfacing 4, SetVertexCount 2, IssuePluginEvent 2, Profiler memory get
 Found on the way: the Compat `Particle` used fields, while the game's compiled code calls properties
 (`get_position`...); C# source can't tell them apart, IL can. It is now properties (as in 5.3).
 
-### Behaviour fixes as IL edits (plan)
+## Step 3d (2026-12-09): the 32 behaviour rules as IL edits
 
-The builder's 32 source rules (`builder/OriPort.Builder/ScriptPatcher.cs`) sorted by what the phone needs:
+`IlBehaviour.cs`, run by `ilpatch` after the API fixes. Each edit checks the exact IL it expects (count and shape)
+and stops with "FAILED ..." and writes nothing if it differs, like the builder's ExpectedMatches.
 
-| Rules | On the phone |
+| Source rules (`builder/OriPort.Builder/ScriptPatcher.cs`) | On the phone |
 |---|---|
-| Profiler using (5), CaptureScreenshot (3), IsWebBuildCondition, SerializePrivateVariables | done by `ilpatch` |
-| FindChild (3), SetRevertBackfacing (2), Particle.lifetime (2), solverIterationCount | nothing: the old members still work in 2022 (only the editor's API updater asked) |
-| EnvironmentLight ClearBind (2 SetColor on texture slots) | replace the two calls with `pop`s |
-| SoundCompositionPlayer (`>=`, list length guard) | branch edit + guard around one `get_Item` |
-| AchievementsLogic StoreStats null guard | guard around one call |
-| MultiplatformVideoPlayer -> OriPortVideoPlayer | replace one call with an OriPort hook |
-| OutputFolder (saves, AppData, build output), WindowManager.Update, XboxControllerInput.GetAxis/GetButton | prepend `if (Hook(..., out v)) return v;` |
-| XboxControllerManager (Start/StopPolling, Vibrate) | wrap three calls in an OriPort hook |
+| Profiler using (5), CaptureScreenshot (3), IsWebBuildCondition, SerializePrivateVariables (10) | API fixes in `IlPatch.cs` (step 3c) |
+| FindChild (3), SetRevertBackfacing (2), Particle.lifetime (2), solverIterationCount (8) | nothing: the old members still work in 2022 (only the editor's API updater asked) |
+| EnvironmentLight.ClearBind | the 2 `SetColor` calls become `pop`s |
+| SoundCompositionPlayer (2) | `bne.un` -> `blt` (`>=`); `LoopsToPlay[m_loop]` -> `OriPortPatched.ListGet` (written into the DLL) |
+| AchievementsLogic StoreStats | `dup; brtrue; pop; br` null guard after `get_SteamInterface` |
+| MultiplatformVideoPlayer | `GetComponent<WindowsVideoPlayer>()` -> `new OriPortVideoAdapter(OriPortVideoPlayer.For(go))` |
+| OutputFolder (3), WindowManager.Update, XboxControllerInput.GetAxis/GetButton | prepended `if (hook) return ...;` / one call swapped |
+| XboxControllerManager (3) | Start/StopPolling guarded by `OriPortVirtualPad.Exclusive`; rumble to `OriPortVirtualPad.Vibrate` |
 
-The hooks (`OriPortPaths`, `OriPortVirtualPad`, `OriPortVideoPlayer`) live in the app's own code, so in the APK
-OriPort's runtime must be its own assembly (e.g. `OriPort.Runtime`) that the patched game DLL references; the game
-DLL keeps the name `Assembly-CSharp`, so the app's own scripts can't use that name.
+10 + 8 + 14 = 32. Checked by decompiling the patched DLL (ILSpy): every edited method reads like the C# the source
+rule produces, and `ilcheck` with OriPort's runtime built as its own DLL: 0 missing, 0 foreign references.
+
+**OriPort's runtime as its own assembly.** The hooks live in `unity/Assets/OriPort/Platform`, which the patched game
+DLL references as `OriPort.Runtime` (the game DLL keeps the name `Assembly-CSharp`). That code compiles on its own
+except where it used game types; the one case was `OriPortVideoPlayer : IVideoPlayer`. It now exposes plain members
+(`Action OnPlaybackFinished`), and `OriPortVideoAdapter` (the game's `IVideoPlayer`) forwards to it:
+`unity/Assets/OriPort/GameGlue/OriPortVideoAdapter.cs` for the PC project (the builder rule wraps the player in it),
+and the same class emitted into the game DLL by `IlBehaviour.cs`. `GameGlue/` is the only OriPort code allowed to
+use game types. New plain hooks: `OriPortPaths.WritableDataPath`/`IsWindows`, `OriPortVirtualPad.TryGetAxis`/`TryGetButton`.
+
+Pitfall found: `module.ImportReference(typeof(byte[]))` in a .NET 8 tool references **System.Private.CoreLib 8.0**,
+which doesn't exist on the phone; use `module.TypeSystem` types. `ilcheck` missed it because Cecil's resolver also
+searches the tool's own runtime; it now lists any reference that resolves outside the given dirs.
+
+Open for the next step: the 5.3 DLL references everything in the monolithic `UnityEngine` assembly; in 2022 that is a
+facade of type forwarders to the modules. Whether the IL2CPP player ships that facade for HybridCLR to follow, or the
+references must be retargeted to the modules (`UnityEngine.CoreModule` ...), is checked when the DLL is loaded.
 
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
-2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (step 3a) and ~~API gaps patched in IL~~ (3c). Next:
-   the behaviour-fix IL edits (table above) with OriPort's runtime as its own assembly; then the patched game DLL
-   loaded under HybridCLR in a test app, and converter-written MonoScript + MonoBehaviour objects.
+2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c) and ~~behaviour fixes~~ (3d) in IL.
+   Next: the patched game DLL (+ OriPort.Compat, OriPort.Runtime) loaded under HybridCLR in a test app, then
+   converter-written MonoScript + MonoBehaviour objects.
 3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.

@@ -10,9 +10,9 @@
 //   - Application.isWebPlayer -> false (removed);
 //   - Application.CaptureScreenshot -> ScreenCapture.CaptureScreenshot (the old one only throws);
 //   - [SerializePrivateVariables] -> [SerializeField] (removed; Unity reads it to decide what to deserialize).
-// Behaviour fixes (the builder's patch-scripts rules) are not here yet.
+// Behaviour fixes (the builder's patch-scripts rules): IlBehaviour.cs.
 //
-// usage: spike ilpatch <in Assembly-CSharp.dll> <out dll> [compat assembly name, default OriPort.Compat]
+// usage: spike ilpatch <in Assembly-CSharp.dll> <out dll> [compat assembly, default OriPort.Compat] [runtime assembly, default OriPort.Runtime]
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 
@@ -25,7 +25,7 @@ static partial class Program
         "UnityEngine.GUIText", "UnityEngine.GUITexture", "UnityEngine.GUILayer", "UnityEngine.MovieTexture",
     };
 
-    static int IlPatch(string input, string output, string compatName)
+    static int IlPatch(string input, string output, string compatName, string runtimeName = "OriPort.Runtime")
     {
         var module = ModuleDefinition.ReadModule(input, new ReaderParameters { ReadSymbols = false });
         var unityRef = module.AssemblyReferences.First(r => r.Name == "UnityEngine");
@@ -63,7 +63,7 @@ static partial class Program
                         if (encodePng == null)
                         {
                             var conv = new TypeReference("UnityEngine", "ImageConversion", module, unityRef);
-                            encodePng = new MethodReference("EncodeToPNG", module.ImportReference(typeof(byte[])), conv) { HasThis = false };
+                            encodePng = new MethodReference("EncodeToPNG", new ArrayType(module.TypeSystem.Byte), conv) { HasThis = false };
                             encodePng.Parameters.Add(new ParameterDefinition(mr.DeclaringType));
                         }
                         ins.OpCode = OpCodes.Call; ins.Operand = encodePng;    // same stack: (tex) -> byte[]
@@ -99,6 +99,10 @@ static partial class Program
                             f.CustomAttributes.Add(new CustomAttribute(serializeField));   // on a class: all private fields
                         Count("[SerializePrivateVariables] -> [SerializeField] on " + type.Name);
                     }
+
+        // 4. Behaviour fixes.
+        int failed = BehaviourFixes(module, unityRef, runtimeName, Count);
+        if (failed > 0) { Console.Error.WriteLine($"{failed} behaviour fixes failed; nothing written"); return 1; }
 
         module.Write(output);
         foreach (var kv in counts.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Value,5}  {kv.Key}");

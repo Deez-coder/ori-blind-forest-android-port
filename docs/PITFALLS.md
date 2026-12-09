@@ -102,3 +102,11 @@ The first Android build switched with `-buildTarget Android` (Unity's default te
 script selected ASTC, so all ~10,300 textures were converted again (about an hour lost). Pass
 `-setDefaultPlatformTextureFormat astc` with `-buildTarget Android`; the script now only changes the format when it
 differs, with a warning.
+
+## Mono.Cecil in a .NET 8 tool: typeof() imports System.Private.CoreLib (2026-12-09)
+
+`module.ImportReference(typeof(byte[]))` made the patched game DLL reference System.Private.CoreLib 8.0, which the
+phone doesn't have. The resolver check passed because Cecil's DefaultAssemblyResolver also searches the tool's own
+.NET runtime. Build types from `module.TypeSystem` (or `new TypeReference(..., module.TypeSystem.CoreLibrary)`);
+`ilcheck` now flags any reference that resolves outside the given dirs. Also: C# source can't tell a field from a
+property, compiled IL can (the Compat `Particle` had fields; the game calls `get_position`).

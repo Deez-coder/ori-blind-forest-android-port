@@ -58,6 +58,11 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 3d: the 32 behaviour rules as IL edits (`IlBehaviour.cs`, 14 edits, each checks its IL shape);
+  verified by decompiling. `OriPortVideoPlayer` no longer implements the game's `IVideoPlayer`; new
+  `GameGlue/OriPortVideoAdapter.cs` does (PC), the same class is emitted into the game DLL (phone); builder rule
+  updated (upgrades already-patched projects). Fixed a stray System.Private.CoreLib reference from `ilpatch`;
+  `ilcheck` now flags references resolving outside the given dirs. New `ildump` command.
 - Converter step 3c: `ilpatch` (Mono.Cecil) patches the 5.3 game DLL for 2022 (Compat retargets, Profiler, PNG,
   CaptureScreenshot, isWebPlayer, SerializePrivateVariables); `ilcheck` now also checks attributes and obsolete members;
   patched DLL: 0 missing, 0 error-obsolete. Compat `Particle` fields became properties (the DLL calls getters).

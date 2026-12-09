@@ -39,4 +39,14 @@ public static class OriPortPaths
             return dir;
         }
     }
+
+    // Hooks the converter's IL patcher calls from the game's DLL on phones (converter/Spike/IlPatch.cs). Plain types
+    // only: OriPort's runtime can't reference game types there.
+
+    /// <summary>Application.dataPath where it is writable; the app data folder on phones (dataPath is the APK).</summary>
+    public static string WritableDataPath => Application.isMobilePlatform ? Application.persistentDataPath : Application.dataPath;
+
+    /// <summary>True on Windows (player or editor), where the game's Win32 calls work.</summary>
+    public static bool IsWindows =>
+        Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor;
 }

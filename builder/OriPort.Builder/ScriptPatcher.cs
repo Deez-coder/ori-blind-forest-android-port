@@ -89,10 +89,13 @@ public static class ScriptPatcher
             Guard: "if (Steamworks.SteamInterface != null) Steamworks.SteamInterface.Stats.StoreStats();"),
 
         // Video: the only AVPro user is WindowsVideoPlayer; MultiplatformVideoPlayer picks it here.
+        // OriPortVideoPlayer no longer implements IVideoPlayer itself (phones: separate assembly); the adapter does.
+        // The pattern also upgrades projects patched with the earlier rule (`OriPortVideoPlayer.For(...)` alone).
         new("MultiplatformVideoPlayer.cs",
-            @"windowsVideoPlayer\.GetComponent<WindowsVideoPlayer>\(\)",
-            "OriPortVideoPlayer.For(windowsVideoPlayer)",
-            "Play videos with OriPort's VideoPlayer-based IVideoPlayer instead of AVPro (Windows only)."),
+            @"windowsVideoPlayer\.GetComponent<WindowsVideoPlayer>\(\)|(?<!new OriPortVideoAdapter\()OriPortVideoPlayer\.For\(windowsVideoPlayer\)",
+            "new OriPortVideoAdapter(OriPortVideoPlayer.For(windowsVideoPlayer))",
+            "Play videos with OriPort's VideoPlayer (through OriPortVideoAdapter) instead of AVPro (Windows only).",
+            Guard: "new OriPortVideoAdapter(OriPortVideoPlayer.For(windowsVideoPlayer))"),
 
         // Saves: the game builds %LOCALAPPDATA%\Ori and the Blind Forest DE by hand. Return the app's own folder
         // first; the original body stays below it (unreachable).

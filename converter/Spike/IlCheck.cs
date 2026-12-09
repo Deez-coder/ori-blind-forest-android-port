@@ -26,6 +26,18 @@ static partial class Program
         var asm = AssemblyDefinition.ReadAssembly(Path.Combine(gameManaged, "Assembly-CSharp.dll"),
             new ReaderParameters { AssemblyResolver = dual });
         Console.WriteLine("references: " + string.Join(", ", asm.MainModule.AssemblyReferences.Select(r => $"{r.Name} {r.Version}")));
+        // Every reference must come from the given dirs (Cecil's resolver also searches this tool's own .NET runtime:
+        // a stray System.Private.CoreLib reference resolves here and would fail on the phone).
+        var allowed = unityDirs.Append(gameManaged).Select(d => Path.GetFullPath(d).TrimEnd('\\', '/') + Path.DirectorySeparatorChar).ToList();
+        int badRefs = 0;
+        foreach (var r in asm.MainModule.AssemblyReferences)
+        {
+            string? file = null;
+            try { file = dual.Resolve(r).MainModule.FileName; } catch (AssemblyResolutionException) { }
+            if (file == null || !allowed.Any(a => Path.GetFullPath(file).StartsWith(a, StringComparison.OrdinalIgnoreCase)))
+            { Console.WriteLine($"!! reference {r.Name} resolves outside the given dirs: {file ?? "(not found)"}"); badRefs++; }
+        }
+        Console.WriteLine($"\n== foreign assembly references ({badRefs})");
 
         var missingTypes = new Dictionary<string, int>();
         var missingMembers = new Dictionary<string, int>();

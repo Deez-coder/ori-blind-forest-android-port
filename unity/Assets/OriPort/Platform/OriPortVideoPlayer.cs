@@ -5,13 +5,17 @@
 //
 // MultiplatformVideoPlayer is pointed here by a builder rule (patch-scripts), on every platform, so the
 // Android path is the one exercised on PC as well.
+//
+// It does not implement the game's IVideoPlayer itself: on phones OriPort's runtime is its own assembly and can't
+// reference game types. The game talks to it through OriPortVideoAdapter (an IVideoPlayer that forwards here):
+// C# in GameGlue/ for the PC project, and the same class written into the game's DLL by the converter's `ilpatch`.
 using System;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Video;
 
 [AddComponentMenu("OriPort/Video Player")]
-public class OriPortVideoPlayer : MonoBehaviour, IVideoPlayer
+public class OriPortVideoPlayer : MonoBehaviour
 {
     VideoPlayer m_Player;
     AudioSource m_Audio;
@@ -19,7 +23,7 @@ public class OriPortVideoPlayer : MonoBehaviour, IVideoPlayer
     bool m_Paused;
     bool m_PlayRequested;
 
-    public OnDelegate OnPlaybackFinished { get; set; }
+    public Action OnPlaybackFinished { get; set; }
 
     public string Filename
     {
@@ -33,7 +37,7 @@ public class OriPortVideoPlayer : MonoBehaviour, IVideoPlayer
     /// Returns the OriPort player on the game's video GameObject, adding it if needed, and switches off the
     /// AVPro components there before they start (they would fail to load their Windows DLL).
     /// </summary>
-    public static IVideoPlayer For(GameObject host)
+    public static OriPortVideoPlayer For(GameObject host)
     {
         foreach (var mb in host.GetComponents<MonoBehaviour>())
         {

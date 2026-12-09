@@ -1,0 +1,317 @@
+// OriPort converter spike (D15), step 3d: the builder's behaviour fixes (builder/OriPort.Builder/ScriptPatcher.cs,
+// applied to C# source on PC) as IL edits on the player's game DLL, for phones (no C# compiler there).
+// GPL-3.0-or-later.
+//
+// Each edit checks the exact IL it expects and fails loudly if it isn't there (another game version), like the
+// builder's ExpectedMatches. Hooks into OriPort's own code go to the OriPort runtime assembly (plain types only);
+// what needs game types (the video adapter, a list guard) is written into the game DLL itself.
+//
+// Source rules that need no IL edit: FindChild, SetRevertBackfacing, Particle.lifetime, solverIterationCount
+// (the old members still work in 2022; only the editor's API updater asked). Profiler, CaptureScreenshot,
+// isWebPlayer and SerializePrivateVariables are API gaps, handled in IlPatch.cs.
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+using Mono.Cecil.Rocks;
+
+static partial class Program
+{
+    static int BehaviourFixes(ModuleDefinition module, AssemblyNameReference unityRef, string runtimeName, Action<string> count)
+    {
+        var rtRef = module.AssemblyReferences.FirstOrDefault(r => r.Name == runtimeName);
+        if (rtRef == null) { rtRef = new AssemblyNameReference(runtimeName, new Version(0, 0, 0, 0)); module.AssemblyReferences.Add(rtRef); }
+        var ts = module.TypeSystem;
+        int failures = 0;
+        void Fail(string what) { Console.Error.WriteLine("FAILED " + what); failures++; }
+
+        TypeReference Rt(string name) => new TypeReference("", name, module, rtRef);
+        TypeReference Unity(string name, bool valueType = false) => new TypeReference("UnityEngine", name, module, unityRef) { IsValueType = valueType };
+        MethodReference Static(TypeReference decl, string name, TypeReference ret, params TypeReference[] ps)
+        {
+            var r = new MethodReference(name, ret, decl) { HasThis = false };
+            foreach (var p in ps) r.Parameters.Add(new ParameterDefinition(p));
+            return r;
+        }
+        MethodReference Inst(TypeReference decl, string name, TypeReference ret, params TypeReference[] ps)
+        {
+            var r = Static(decl, name, ret, ps); r.HasThis = true; return r;
+        }
+        MethodDefinition? Method(string type, string name, int parameters = -1)
+        {
+            var t = module.GetTypes().FirstOrDefault(x => x.FullName == type);
+            var ms = t?.Methods.Where(m => m.Name == name && m.HasBody && (parameters < 0 || m.Parameters.Count == parameters)).ToList();
+            if (ms == null || ms.Count != 1) { Fail($"{type}::{name} not found (or not unique)"); return null; }
+            ms[0].Body.SimplifyMacros();        // long branch forms: inserted code can't overflow a short branch
+            return ms[0];
+        }
+        // `if (cond) return ...;` in front of the original body. `head` ends with a branch to `first` (null in the list).
+        void Prepend(MethodDefinition m, params Instruction[] head)
+        {
+            var il = m.Body.GetILProcessor();
+            var first = m.Body.Instructions[0];
+            foreach (var ins in head)
+            {
+                if (ins.Operand == null && (ins.OpCode == OpCodes.Brtrue || ins.OpCode == OpCodes.Brfalse)) ins.Operand = first;
+                il.InsertBefore(first, ins);
+            }
+        }
+        List<Instruction> Calls(MethodDefinition m, string declType, string name) =>
+            m.Body.Instructions.Where(i => (i.OpCode == OpCodes.Call || i.OpCode == OpCodes.Callvirt) &&
+                i.Operand is MethodReference r && r.Name == name && r.DeclaringType.FullName == declType).ToList();
+        // Guard a static void() call: `if (!Exclusive) Call();`. The call instruction itself becomes the check, so
+        // branches that targeted the call still run the guard.
+        void GuardCall(MethodDefinition m, Instruction call, MethodReference skipIfTrue)
+        {
+            var il = m.Body.GetILProcessor();
+            var original = call.Operand; var next = call.Next;
+            call.OpCode = OpCodes.Call; call.Operand = skipIfTrue;
+            var br = il.Create(OpCodes.Brtrue, next);
+            il.InsertAfter(call, br);
+            il.InsertAfter(br, il.Create(OpCodes.Call, (MethodReference)original));
+        }
+
+        var paths = Rt("OriPortPaths");
+        var pad = Rt("OriPortVirtualPad");
+        var app = Unity("Application");
+        var padExclusive = Static(pad, "get_Exclusive", ts.Boolean);
+
+        // EnvironmentLight.ClearBind: the two SetColor calls on texture slots become no-ops (pop their 3 arguments).
+        if (Method("EnvironmentLight", "ClearBind") is { } clearBind)
+        {
+            var sets = Calls(clearBind, "UnityEngine.Material", "SetColor");
+            if (sets.Count != 2) Fail($"EnvironmentLight.ClearBind: {sets.Count} SetColor calls, expected 2");
+            else
+            {
+                var il = clearBind.Body.GetILProcessor();
+                foreach (var s in sets)
+                {
+                    s.OpCode = OpCodes.Pop; s.Operand = null;
+                    il.InsertAfter(s, il.Create(OpCodes.Pop)); il.InsertAfter(s, il.Create(OpCodes.Pop));
+                }
+                count("behaviour: EnvironmentLight.ClearBind SetColor x2 -> no-op");
+            }
+        }
+
+        // SoundCompositionPlayer: wrap the loop counter with >=, and skip layers whose LoopsToPlay is too short.
+        var scp = module.GetTypes().FirstOrDefault(t => t.FullName == "SoundCompositionPlayer");
+        if (scp == null) Fail("SoundCompositionPlayer not found");
+        else
+        {
+            int wraps = 0, guards = 0;
+            MethodDefinition? listGet = null;
+            foreach (var m in scp.Methods.Where(m => m.HasBody))
+            {
+                m.Body.SimplifyMacros();
+                foreach (var ins in m.Body.Instructions.ToList())
+                {
+                    // m_loop == LoopCount  (ldfld LoopCount; bne.un skip)  ->  m_loop >= LoopCount  (blt skip)
+                    if (ins.Operand is FieldReference f && f.Name == "LoopCount" && ins.Next.OpCode == OpCodes.Bne_Un &&
+                        ins.Previous?.Previous?.Previous?.Operand is FieldReference f2 && f2.Name == "m_loop")
+                    { ins.Next.OpCode = OpCodes.Blt; wraps++; }
+                    // LoopsToPlay[m_loop]  ->  OriPortPatched.ListGet(LoopsToPlay, m_loop)  (false when out of range)
+                    if (ins.OpCode == OpCodes.Callvirt && ins.Operand is MethodReference get && get.Name == "get_Item" &&
+                        ins.Previous?.Operand is FieldReference lf && lf.Name == "m_loop" &&
+                        ins.Previous.Previous?.Previous?.Operand is FieldReference pf && pf.Name == "LoopsToPlay")
+                    {
+                        listGet ??= ListGetHelper(module, get);
+                        ins.OpCode = OpCodes.Call; ins.Operand = listGet; guards++;
+                    }
+                }
+            }
+            if (wraps != 1 || guards != 1) Fail($"SoundCompositionPlayer: {wraps} loop wraps / {guards} list reads, expected 1/1");
+            else count("behaviour: SoundCompositionPlayer loop >= and LoopsToPlay range guard");
+        }
+
+        // AchievementsLogic (end-of-game coroutine): StoreStats only when Steam is there.
+        {
+            int n = 0;
+            foreach (var m in module.GetTypes().Where(t => t.FullName.StartsWith("AchievementsLogic", StringComparison.Ordinal))
+                         .SelectMany(t => t.Methods).Where(m => m.HasBody))
+            {
+                m.Body.SimplifyMacros();
+                foreach (var store in Calls(m, "ManagedSteam.IStats", "StoreStats"))
+                {
+                    var getStats = store.Previous; var getSteam = getStats?.Previous; var pop = store.Next;
+                    if (getSteam?.Operand is not MethodReference gs || gs.Name != "get_SteamInterface" || pop.OpCode != OpCodes.Pop)
+                    { Fail("AchievementsLogic: StoreStats call not in the expected shape"); continue; }
+                    var il = m.Body.GetILProcessor();
+                    // get_SteamInterface; dup; brtrue stats; pop; br after; stats: get_Stats; StoreStats; pop; after:
+                    var dup = il.Create(OpCodes.Dup); var brt = il.Create(OpCodes.Brtrue, getStats);
+                    var pop2 = il.Create(OpCodes.Pop); var br = il.Create(OpCodes.Br, pop.Next);
+                    il.InsertAfter(getSteam, dup); il.InsertAfter(dup, brt); il.InsertAfter(brt, pop2); il.InsertAfter(pop2, br);
+                    n++;
+                }
+            }
+            if (n != 1) Fail($"AchievementsLogic: {n} unguarded StoreStats calls patched, expected 1");
+            else count("behaviour: AchievementsLogic StoreStats null guard");
+        }
+
+        // MultiplatformVideoPlayer.Perform: GetComponent<WindowsVideoPlayer>() -> new OriPortVideoAdapter(OriPortVideoPlayer.For(go)).
+        if (Method("MultiplatformVideoPlayer", "Perform") is { } perform)
+        {
+            var gets = perform.Body.Instructions.Where(i => i.Operand is GenericInstanceMethod g && g.Name == "GetComponent" &&
+                g.GenericArguments.Count == 1 && g.GenericArguments[0].Name == "WindowsVideoPlayer").ToList();
+            if (gets.Count != 1) Fail($"MultiplatformVideoPlayer.Perform: {gets.Count} GetComponent<WindowsVideoPlayer>, expected 1");
+            else
+            {
+                var player = Rt("OriPortVideoPlayer");
+                var adapter = VideoAdapter(module, player);
+                var il = perform.Body.GetILProcessor();
+                gets[0].OpCode = OpCodes.Call; gets[0].Operand = Static(player, "For", player, Unity("GameObject"));
+                il.InsertAfter(gets[0], il.Create(OpCodes.Newobj, adapter.Methods.First(m => m.IsConstructor)));
+                count("behaviour: MultiplatformVideoPlayer -> OriPortVideoAdapter(OriPortVideoPlayer)");
+            }
+        }
+
+        // OutputFolder: saves in the app's folder; AppData and the build output folder writable on phones.
+        if (Method("OutputFolder", "get_PlayerDataFolderPath") is { } pdf)
+        {
+            var il = pdf.Body.GetILProcessor();
+            Prepend(pdf, il.Create(OpCodes.Call, Static(paths, "get_Saves", ts.String)), il.Create(OpCodes.Ret));
+            count("behaviour: OutputFolder.PlayerDataFolderPath -> OriPortPaths.Saves");
+        }
+        if (Method("OutputFolder", "get_AppData") is { } appData)
+        {
+            var il = appData.Body.GetILProcessor();
+            Prepend(appData, il.Create(OpCodes.Call, Static(app, "get_isMobilePlatform", ts.Boolean)),
+                Instruction.Create(OpCodes.Brfalse, appData.Body.Instructions[0]),
+                il.Create(OpCodes.Call, Static(app, "get_persistentDataPath", ts.String)), il.Create(OpCodes.Ret));
+            count("behaviour: OutputFolder.AppData -> persistentDataPath on phones");
+        }
+        if (Method("OutputFolder", "get_BuildOutputPath") is { } bop)
+        {
+            var dp = Calls(bop, "UnityEngine.Application", "get_dataPath");
+            if (dp.Count != 1) Fail($"OutputFolder.BuildOutputPath: {dp.Count} dataPath reads, expected 1");
+            else { dp[0].Operand = Static(paths, "get_WritableDataPath", ts.String); count("behaviour: OutputFolder.BuildOutputPath -> OriPortPaths.WritableDataPath"); }
+        }
+
+        // WindowManager.Update: Win32 window checks only on Windows.
+        if (Method("WindowManager", "Update") is { } wmUpdate)
+        {
+            var il = wmUpdate.Body.GetILProcessor();
+            Prepend(wmUpdate, il.Create(OpCodes.Call, Static(paths, "get_IsWindows", ts.Boolean)),
+                Instruction.Create(OpCodes.Brtrue, wmUpdate.Body.Instructions[0]), il.Create(OpCodes.Ret));
+            count("behaviour: WindowManager.Update only on Windows");
+        }
+
+        // XboxControllerInput.GetAxis/GetButton: `if (OriPortVirtualPad.TryGetX(i, out v)) return v;` first.
+        foreach (var (name, valueType, hook) in new[] { ("GetAxis", ts.Single, "TryGetAxis"), ("GetButton", ts.Boolean, "TryGetButton") })
+            if (Method("SmartInput.XboxControllerInput", name) is { } get)
+            {
+                var v = new VariableDefinition(valueType); get.Body.Variables.Add(v);
+                var il = get.Body.GetILProcessor();
+                Prepend(get, il.Create(OpCodes.Ldarg, get.Parameters[0]), il.Create(OpCodes.Ldloca, v),
+                    il.Create(OpCodes.Call, Static(pad, hook, ts.Boolean, ts.Int32, new ByReferenceType(valueType))),
+                    Instruction.Create(OpCodes.Brfalse, get.Body.Instructions[0]),
+                    il.Create(OpCodes.Ldloc, v), il.Create(OpCodes.Ret));
+                count($"behaviour: XboxControllerInput.{name} reads OriPortVirtualPad first");
+            }
+
+        // XboxControllerManager: no XInput polling where the virtual pad is the only source; rumble goes to it.
+        foreach (var (method, call) in new[] { ("Awake", "StartPolling"), ("OnDestroy", "StopPolling") })
+            if (Method("Core.Devices.XboxControllerManager", method) is { } m)
+            {
+                var calls = Calls(m, "J2i.Net.XInputWrapper.XboxController", call);
+                if (calls.Count != 1) Fail($"XboxControllerManager.{method}: {calls.Count} {call} calls, expected 1");
+                else { GuardCall(m, calls[0], padExclusive); count($"behaviour: XboxControllerManager.{method} {call} skipped when the pad is exclusive"); }
+            }
+        if (Method("Core.Devices.XboxControllerManager", "SetCurrentMotorVibration") is { } vib)
+        {
+            var il = vib.Body.GetILProcessor();
+            Prepend(vib, il.Create(OpCodes.Call, padExclusive), Instruction.Create(OpCodes.Brfalse, vib.Body.Instructions[0]),
+                il.Create(OpCodes.Ldarg, vib.Parameters[1]),
+                il.Create(OpCodes.Call, Static(pad, "Vibrate", ts.Void, Unity("Vector2", valueType: true))), il.Create(OpCodes.Ret));
+            count("behaviour: XboxControllerManager rumble -> OriPortVirtualPad.Vibrate when exclusive");
+        }
+
+        foreach (var t in module.GetTypes())
+            foreach (var m in t.Methods.Where(m => m.HasBody)) m.Body.OptimizeMacros();
+        return failures;
+    }
+
+    // static bool OriPortPatched.ListGet(List<bool> list, int i) => i < list.Count && list[i];
+    static MethodDefinition ListGetHelper(ModuleDefinition module, MethodReference getItem)
+    {
+        var ts = module.TypeSystem;
+        var host = module.GetType("OriPortPatched");
+        if (host == null)
+        {
+            host = new TypeDefinition("", "OriPortPatched", TypeAttributes.Public | TypeAttributes.Abstract | TypeAttributes.Sealed |
+                TypeAttributes.Class | TypeAttributes.BeforeFieldInit, ts.Object);
+            module.Types.Add(host);
+        }
+        var listType = getItem.DeclaringType;
+        var m = new MethodDefinition("ListGet", MethodAttributes.Public | MethodAttributes.Static | MethodAttributes.HideBySig, ts.Boolean);
+        m.Parameters.Add(new ParameterDefinition("list", ParameterAttributes.None, listType));
+        m.Parameters.Add(new ParameterDefinition("i", ParameterAttributes.None, ts.Int32));
+        var il = m.Body.GetILProcessor();
+        var no = il.Create(OpCodes.Ldc_I4_0);
+        il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Callvirt, new MethodReference("get_Count", ts.Int32, listType) { HasThis = true });
+        il.Emit(OpCodes.Bge, no);
+        il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Callvirt, getItem); il.Emit(OpCodes.Ret);
+        il.Append(no); il.Emit(OpCodes.Ret);
+        m.Body.OptimizeMacros();
+        host.Methods.Add(m);
+        return m;
+    }
+
+    // The game's IVideoPlayer forwarding to OriPortVideoPlayer. Same class as unity/Assets/OriPort/GameGlue/
+    // OriPortVideoAdapter.cs (the PC project compiles that one); keep the two in step.
+    static TypeDefinition VideoAdapter(ModuleDefinition module, TypeReference player)
+    {
+        var ts = module.TypeSystem;
+        var iface = module.GetType("IVideoPlayer") ?? throw new InvalidOperationException("IVideoPlayer not in the game DLL");
+        var onDelegate = module.GetType("OnDelegate") ?? throw new InvalidOperationException("OnDelegate not in the game DLL");
+        var action = new TypeReference("System", "Action", module, ts.CoreLibrary);
+        var t = new TypeDefinition("", "OriPortVideoAdapter", TypeAttributes.Public | TypeAttributes.Class | TypeAttributes.BeforeFieldInit, ts.Object);
+        t.Interfaces.Add(new InterfaceImplementation(iface));
+        module.Types.Add(t);
+        var fPlayer = new FieldDefinition("m_Player", FieldAttributes.Private | FieldAttributes.InitOnly, player);
+        var fFinished = new FieldDefinition("m_Finished", FieldAttributes.Private, onDelegate);
+        t.Fields.Add(fPlayer); t.Fields.Add(fFinished);
+
+        MethodReference P(string name, TypeReference ret, params TypeReference[] ps)
+        {
+            var r = new MethodReference(name, ret, player) { HasThis = true };
+            foreach (var p in ps) r.Parameters.Add(new ParameterDefinition(p));
+            return r;
+        }
+        MethodDefinition Def(string name, TypeReference ret, MethodAttributes extra, Action<ILProcessor, MethodDefinition> body, params TypeReference[] ps)
+        {
+            var m = new MethodDefinition(name, MethodAttributes.HideBySig | extra, ret);
+            foreach (var p in ps) m.Parameters.Add(new ParameterDefinition(p));
+            body(m.Body.GetILProcessor(), m);
+            t.Methods.Add(m);
+            return m;
+        }
+        const MethodAttributes Impl = MethodAttributes.Public | MethodAttributes.Final | MethodAttributes.Virtual | MethodAttributes.NewSlot;
+
+        var fire = Def("Fire", ts.Void, MethodAttributes.Private, (il, _) =>
+        {
+            var invoke = il.Create(OpCodes.Callvirt, new MethodReference("Invoke", ts.Void, onDelegate) { HasThis = true });
+            il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld, fFinished); il.Emit(OpCodes.Dup);
+            il.Emit(OpCodes.Brtrue_S, invoke); il.Emit(OpCodes.Pop); il.Emit(OpCodes.Ret);
+            il.Append(invoke); il.Emit(OpCodes.Ret);
+        });
+        Def(".ctor", ts.Void, MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.RTSpecialName, (il, _) =>
+        {
+            il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Call, new MethodReference(".ctor", ts.Void, ts.Object) { HasThis = true });
+            il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Stfld, fPlayer);
+            var actionCtor = new MethodReference(".ctor", ts.Void, action) { HasThis = true };
+            actionCtor.Parameters.Add(new ParameterDefinition(ts.Object)); actionCtor.Parameters.Add(new ParameterDefinition(ts.IntPtr));
+            il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldftn, fire); il.Emit(OpCodes.Newobj, actionCtor);
+            il.Emit(OpCodes.Callvirt, P("set_OnPlaybackFinished", ts.Void, action));
+            il.Emit(OpCodes.Ret);
+        }, player);
+        Def("get_OnPlaybackFinished", onDelegate, Impl | MethodAttributes.SpecialName, (il, _) =>
+        { il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld, fFinished); il.Emit(OpCodes.Ret); });
+        Def("set_OnPlaybackFinished", ts.Void, Impl | MethodAttributes.SpecialName, (il, _) =>
+        { il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Stfld, fFinished); il.Emit(OpCodes.Ret); }, onDelegate);
+        Def("set_Filename", ts.Void, Impl | MethodAttributes.SpecialName, (il, _) =>
+        { il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld, fPlayer); il.Emit(OpCodes.Ldarg_1); il.Emit(OpCodes.Callvirt, P("set_Filename", ts.Void, ts.String)); il.Emit(OpCodes.Ret); }, ts.String);
+        foreach (var (name, ret) in new[] { ("get_IsPlaying", ts.Boolean), ("get_IsPaused", ts.Boolean), ("Play", ts.Void), ("Pause", ts.Void), ("Stop", ts.Void) })
+            Def(name, ret, Impl | (name.StartsWith("get_") ? MethodAttributes.SpecialName : 0), (il, _) =>
+            { il.Emit(OpCodes.Ldarg_0); il.Emit(OpCodes.Ldfld, fPlayer); il.Emit(OpCodes.Callvirt, P(name, ret)); il.Emit(OpCodes.Ret); });
+        return t;
+    }
+}

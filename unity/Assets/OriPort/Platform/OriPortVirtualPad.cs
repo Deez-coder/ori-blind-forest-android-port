@@ -70,6 +70,24 @@ public static class OriPortVirtualPad
         return button >= 0 && button < ButtonCount && s_buttons[button];
     }
 
+    // Hooks for the IL-patched game DLL (converter `ilpatch`): same logic as the builder's source rules for
+    // XboxControllerInput.GetAxis/GetButton. True = answer with `value`; false = fall through to XInput.
+    public static bool TryGetAxis(int axis, out float value)
+    {
+        value = 0f;
+        if (!Active) return false;
+        value = GetAxis(axis);
+        return Exclusive || value != 0f;
+    }
+
+    public static bool TryGetButton(int button, out bool pressed)
+    {
+        pressed = false;
+        if (!Active) return false;
+        pressed = GetButton(button);
+        return Exclusive || pressed;
+    }
+
     /// <summary>The launcher's Vibration switch (controls.ini), set at boot.</summary>
     public static bool VibrationEnabled = true;
 
