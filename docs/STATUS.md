@@ -54,14 +54,17 @@ line; the PC pipeline stays as the development reference. Spike passed (texture 
 C#). Converter next steps: `converter/README.md`. The Android test build (milestone 1) still matters: it is the
 engine/launcher shell the converter output will run in.
 
-**Phone state (2026-12-08 evening):** test APK (11 scenes, 1.83 GB) installed on the user's Galaxy S24 Ultra
-(SM-S928B, Snapdragon 8 Gen 3 / Adreno 750, Android 16, arm64 only). First run: launcher, Unity on Vulkan,
-OriPort boot and the game's loading screen work; then the boot failed (game tried to create a folder inside the
-read-only APK -> no game controller). Fixed with 2 patch rules (31 total); rebuild 3 running
-(`notes/android-build-3.log`). **The user installs APKs themselves** (USB debugging off); without it there is no
-logcat, so add a log file the launcher can export before the next round if the run fails silently.
+**Phone state (2026-12-09):** test APK (11 scenes) on the user's Galaxy S24 Ultra (SM-S928B, Snapdragon 8 Gen 3 /
+Adreno 750, Android 16, arm64 only). Run 1: launcher, Vulkan, OriPort boot and loading screen work, then the game
+tried to create a folder inside the read-only APK. Run 2 (build 3): that is fixed; the next blocker was
+`OutputFolder.AppData` (from %LOCALAPPDATA%, falling back to the current directory = read-only `/` on Android) used
+by `GameController.HandleTrialData` -> no game controller (`notes/phone-3/logcat.txt`). Fixed at the source with
+rule 32 (AppData = persistentDataPath on phones). **Build 4 installed 13:47, not yet run** (phone left while the
+launcher menu was open; `notes/phone-4/` only shows the launcher). USB debugging is on again when the user is
+here: adb install + logcat work. Unity licence: keep Unity Hub open or batch builds fail with "No valid Unity
+Editor license".
 
-**Resume here:** 1) user reports run 2 (title screen? touch controls? sound?); 2) phone fixes as needed;
+**Resume here:** 1) run build 4 (press Play in the launcher; read logcat if connected); 2) phone fixes as needed;
 3) a log file + "Export logs" in the launcher; 4) converter: many objects per bundle + references, then
 GameObject/MonoBehaviour via HybridCLR (`converter/README.md`).
 
