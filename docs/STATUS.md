@@ -60,8 +60,8 @@ with patch rules (32 total). Build 4 showed two visual bugs, both fixed and chec
 the spirit leaf was invisible (its materials saved at alpha 0 by editor play sessions; second restore pass, 57
 materials, 0 left at alpha 0) and a screen-sized box on jumps (legacy particle stand-in scaled sizes by the transform
 and grew them exponentially). Build 5 checked by the user: leaf and jump dust right; reported footstep specks flying off right (pooled emitter
-position, fixed, smoke-24). **Build 6 (all fixes) built 2026-12-09 ~17:23 at `builds/OriPort-test.apk`, not yet
-installed** (phone unplugged). Build 5 onwards also
+position, fixed, smoke-24). **Build 6 (all fixes) built 2026-12-09 ~17:23 at `builds/OriPort-test.apk`, installed over
+USB 17:28, not yet run**. Build 5 onwards also
 writes `Player.log` (OriPortLog) so the launcher's Advanced > Export logs zip now holds the game log. USB debugging
 works when the user plugs in. Keep Unity Hub open for batch builds.
 
