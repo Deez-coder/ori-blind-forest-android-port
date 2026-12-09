@@ -171,6 +171,7 @@ static partial class Program
         w.Save(output);
         Console.WriteLine($"wrote {output} ({new FileInfo(output).Length / 1048576} MB), {roots} root objects: {w.Report()}");
         Console.WriteLine($"fields left at Unity 2022 defaults (most common): {w.DefaultedReport()}");
+        Console.WriteLine("references into shared files: " + string.Join(", ", w.ExternalUse.Select(kv => $"{kv.Key} {kv.Value}")));
         return 0;
     }
 

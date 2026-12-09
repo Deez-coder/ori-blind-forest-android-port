@@ -20,7 +20,7 @@ static partial class Program
         Ref QueueBehaviour(AssetsFileInstance file, AssetFileInfo info, Ref go, Out o)
         {
             if (map.TryGetValue((file.path, info.PathId), out var known)) return known;
-            var r = Reserve(o);
+            var r = Reserve(o, file, info.PathId);
             map[(file.path, info.PathId)] = r;
             pending.Enqueue((file, info, r, go));
             return r;
@@ -118,6 +118,7 @@ static partial class Program
             var e = s.Get(file, pptr);
             if (e.info == null) { skipped.Add($"{where}: unresolved reference"); return Ref.Null; }
             if (map.TryGetValue((e.file.path, e.info.PathId), out var r)) return r;
+            if (TryExternal(e, out var ext)) return ext;
             int cid = e.info.TypeId;
             switch (cid)
             {

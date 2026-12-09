@@ -264,6 +264,35 @@ Tried and dropped:
 Also fixed: the template scene's v5 placeholder components (Camera, Rigidbody, joints) stayed in the scene file as
 dangling components; the scene file now keeps only the scene settings objects (classes 29, 104, 157, 196).
 
+## Step 5c (2026-12-09, in progress): the game's shared files as their own bundles
+
+Ori's data is a normal Unity build: `levelN` + `sharedassetsN.assets` (the assets level N brought in first: meshes,
+textures, materials, prefabs, data) and `resources.assets`; later levels reference earlier sharedassets files.
+`shared <tpk> <sharedassetsN.assets|resources.assets> <template> <out> <Managed> [compat]` (`Shared.cs`) converts a
+whole file into one bundle whose objects **keep their source path IDs** (except 1, the AssetBundle object's ID:
+`StableId`); its internal file is `CAB-<md5("oriport/<name>")>`. Levels and other shared bundles reference it through
+an external entry `archive:/CAB-.../CAB-...` with the same path ID (`TryExternal`), so nothing is copied twice and
+prefabs are no longer pulled into levels. `pack <in> <out>` LZ4-compresses (chunked); `verify` also checks duplicate
+path IDs. `ORIPORT_PARTS` / `ORIPORT_NO_EXTERNAL` help find which part of a file a problem comes from.
+
+Level 3 (`sunkenGladesRunaway`) needs sharedassets0-3 and resources (followed transitively). Packed: resources 74 MB,
+sharedassets0 9, 1 5, 2 25, 3 45 MB, the level itself **1 MB** (was 158 MB). All 27k objects match their type trees.
+
+PC (`RunScene -oriShared <dir>`): the level loads (0.4 s, 790 GameObjects, 0 missing scripts, prefabs referenced from
+the shared bundles load with their scripts). Learned:
+- **Load shared bundles in dependency order.** A bundle loaded before a bundle it references is refused: "not
+  compatible with this newer version of the Unity runtime" (resources -> sharedassets0). Found by bisection: assets,
+  then materials, then materials without external references loaded.
+- A source object with path ID 1 (resources.assets: a Material) clashed with the AssetBundle object (fixed, not the
+  cause of the refusal).
+- With resources loaded, game code instantiates Sein's prefabs into the scene; the **editor** then "fixes" their bundle
+  MonoScripts ("references runtime script in scene file. Fixing!"), logs ~1,600 "referenced script (Unknown)" and
+  crashes ("MemoryStream is corrupted" / "Size overflow in allocator"). This repair code is editor-only; the phone
+  player has none, so the phone run decides (next).
+
+Next: the phone run (test app rebuilt: it loads `persistentDataPath/shared/*.bundle` first; make it load in dependency
+order), then a converter-written load order / manifest, AnimationClips, AudioClips.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).

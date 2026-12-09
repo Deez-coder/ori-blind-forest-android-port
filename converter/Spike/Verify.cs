@@ -17,6 +17,10 @@ static partial class Program
         {
             if (!bun.file.IsAssetsFile(i)) continue;
             var f = am.LoadAssetsFileFromBundle(bun, i, false);
+            foreach (var g in f.file.AssetInfos.GroupBy(x => x.PathId).Where(g => g.Count() > 1))
+            {
+                bad++; Console.WriteLine($"  {bun.file.BlockAndDirInfo.DirectoryInfos[i].Name}: path ID {g.Key} used {g.Count()} times");
+            }
             foreach (var info in f.file.AssetInfos)
             {
                 total++;

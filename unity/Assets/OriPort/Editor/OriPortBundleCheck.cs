@@ -5,7 +5,7 @@
 //   Unity -batchmode -quit -projectPath <P> -buildTarget Android -executeMethod OriPortBundleCheck.Run -oriBundle <file> [-oriOut <txt>]
 // RunScene: a converted scene bundle (converter `scene`), loaded in play mode the way the game loads levels
 // (Application.LoadLevelAdditiveAsync by name), then counts objects, components, missing scripts and logged errors.
-//   ... -executeMethod OriPortBundleCheck.RunScene -oriBundle <file> -oriSceneName <name> [-oriSeconds 5] [-oriOut <txt>]
+//   ... -executeMethod OriPortBundleCheck.RunScene -oriBundle <file> -oriSceneName <name> [-oriShared <dir>] [-oriSeconds 5] [-oriOut <txt>]
 using System;
 using System.IO;
 using System.Linq;
@@ -59,7 +59,7 @@ public static class OriPortBundleCheck
         Finish(sb, outPath, errors == 0 ? 0 : 1);
     }
 
-    static StringBuilder s_sb; static string s_out, s_sceneName, s_bundle; static float s_seconds;
+    static StringBuilder s_sb; static string s_out, s_sceneName, s_bundle, s_shared; static float s_seconds;
     static double s_start; static AsyncOperation s_op; static int s_stage;
     static readonly Dictionary<string, int> s_errors = new Dictionary<string, int>();
 
@@ -67,7 +67,7 @@ public static class OriPortBundleCheck
     {
         var args = Environment.GetCommandLineArgs();
         string Arg(string n, string d = null) { int i = Array.IndexOf(args, n); return i >= 0 && i + 1 < args.Length ? args[i + 1] : d; }
-        s_bundle = Arg("-oriBundle"); s_sceneName = Arg("-oriSceneName"); s_out = Arg("-oriOut");
+        s_bundle = Arg("-oriBundle"); s_sceneName = Arg("-oriSceneName"); s_out = Arg("-oriOut"); s_shared = Arg("-oriShared");
         s_seconds = float.Parse(Arg("-oriSeconds", "5"), System.Globalization.CultureInfo.InvariantCulture);
         s_sb = new StringBuilder();
         EditorSettings.enterPlayModeOptionsEnabled = true;
@@ -89,6 +89,9 @@ public static class OriPortBundleCheck
         double t = EditorApplication.timeSinceStartup - s_start;
         if (s_stage == 0)
         {
+            if (s_shared != null)       // shared bundles (converter `shared`) the level points into, loaded first
+                foreach (var f in Directory.GetFiles(s_shared, "*.bundle"))
+                    Log(AssetBundle.LoadFromFile(f) != null ? $"shared bundle {System.IO.Path.GetFileName(f)} loaded" : $"FAIL shared bundle {System.IO.Path.GetFileName(f)} did not load");
             var ab = AssetBundle.LoadFromFile(s_bundle);
             Log(ab == null ? "FAIL bundle did not load" : $"bundle loaded, scenes: {string.Join(", ", ab.GetAllScenePaths())}");
             if (ab == null) { SceneDone(1); return; }
@@ -124,6 +127,16 @@ public static class OriPortBundleCheck
                 }
             }
         Log($"{gos} GameObjects, {missing} missing scripts");
+        // Objects loaded from other bundles (prefabs the level references, in the shared bundles).
+        int pgos = 0, pmissing = 0; var pnames = new List<string>();
+        foreach (var go in Resources.FindObjectsOfTypeAll<GameObject>())
+        {
+            if (go.scene.IsValid()) continue;       // scene objects and editor objects with a scene
+            pgos++;
+            foreach (var c in go.GetComponents<Component>())
+                if (c == null) { pmissing++; if (pnames.Count < 12 && !pnames.Contains(go.name)) pnames.Add(go.name); }
+        }
+        Log($"loaded from shared bundles: {pgos} GameObjects, {pmissing} missing scripts {string.Join(", ", pnames)}");
         Log("components: " + string.Join(", ", byType.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Value} {kv.Key}")));
         Log("built-in component samples:");
         foreach (var x in samples) Log(x.Length > 1500 ? x.Substring(0, 1500) + "..." : x);

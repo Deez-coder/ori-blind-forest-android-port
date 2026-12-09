@@ -21,6 +21,8 @@ static partial class Program
         public long NextId;
         public readonly List<long> Written = new();
         public string Label = "";
+        public string? StablePath;      // shared bundles: objects from this source file keep their path IDs
+        public string? Cab;             // set for another (shared) bundle referenced from here: its file name
     }
 
     readonly record struct Ref(Out? O, long Id)
@@ -103,6 +105,10 @@ static partial class Program
 
         Ref Reserve(Out o) => new(o, o.NextId++);
 
+        // A source object's output ID: its own path ID in a shared bundle (levels reference it by that ID), else the next.
+        Ref Reserve(Out o, AssetsFileInstance file, long srcId) =>
+            o.StablePath != null && srcId != 0 && file.path == o.StablePath ? new Ref(o, StableId(srcId)) : Reserve(o);
+
         void Write(Ref r, int cid, AssetTypeValueField f, ushort scriptIndex = 0xffff, string? countAs = null)
         {
             var info = NewInfo(r.O!, r.Id, cid, scriptIndex);
@@ -124,7 +130,8 @@ static partial class Program
             if (target.IsNull) id = 0;
             else if (target.O != from)
             {
-                if (from == scene && target.O == assets) fileId = assetsFileId;
+                if (target.O.Cab != null) fileId = ExternalIndex(from, target.O.Cab);
+                else if (from == scene && target.O == assets) fileId = assetsFileId;
                 else { skipped.Add("asset referencing a scene object: dropped"); id = 0; }
             }
             p["m_FileID"].AsInt = fileId; p["m_PathID"].AsLong = id;
@@ -155,15 +162,17 @@ static partial class Program
         {
             var goExt = s.Get(file, srcTr["m_GameObject"]);
             var srcGo = goExt.baseField;
-            var goRef = Reserve(o); var trRef = Reserve(o);
+            var goRef = Reserve(o, goExt.file, goExt.info.PathId);
+            var trRef = Reserve(o, file, SourceId(s, file, srcGo, CidTransform));
+            transformOf[goRef] = trRef;
             Map(goExt.file, goExt.info.PathId, goRef);
             Map(file, SourceId(s, file, srcGo, CidTransform), trRef);
 
-            var children = new List<Ref>();
+            var children = new List<Ref>();   // their Transforms
             foreach (var c in srcTr["m_Children"]["Array"].Children)
             {
                 var ct = s.Get(file, c);
-                if (ct.baseField != null) children.Add(CopyTree(s, ct.file, ct.baseField, trRef, o));
+                if (ct.baseField != null) children.Add(transformOf[CopyTree(s, ct.file, ct.baseField, trRef, o)]);
             }
 
             var comps = new List<Ref> { trRef };
@@ -183,7 +192,7 @@ static partial class Program
                     {
                         // Kept even without a mesh: many are filled at runtime (sprite animators, UberShader meshes).
                         var mf = Field(CidMeshFilter);
-                        r = Reserve(o);
+                        r = Reserve(o, ce.file, ce.info.PathId);
                         Ptr(mf["m_GameObject"], goRef, o);
                         Ptr(mf["m_Mesh"], ConvertMeshRef(s, ce.file, ce.baseField["m_Mesh"]), o);
                         Write(r, CidMeshFilter, mf); break;
@@ -192,7 +201,7 @@ static partial class Program
                     {
                         var src = ce.baseField;
                         var mr = Field(CidMeshRenderer);
-                        r = Reserve(o);
+                        r = Reserve(o, ce.file, ce.info.PathId);
                         Ptr(mr["m_GameObject"], goRef, o);
                         mr["m_Enabled"].AsBool = src["m_Enabled"].AsBool;
                         var arr = mr["m_Materials"]["Array"];
@@ -219,7 +228,7 @@ static partial class Program
                 foreach (var c in tr[part].Children) c.AsFloat = srcTr[part][c.FieldName].AsFloat;
             var kids = tr["m_Children"]["Array"];
             var kl = NewList(kids, children.Count);
-            for (int k = 0; k < kl.Count; k++) Ptr(kl[k], new Ref(o, children[k].Id + 1), o);
+            for (int k = 0; k < kl.Count; k++) Ptr(kl[k], children[k], o);
             kids.Children = kl;
             Ptr(tr["m_Father"], father, o);
             Write(trRef, CidTransform, tr);
@@ -248,6 +257,7 @@ static partial class Program
 
         Ref PrefabObject(Source s, AssetExternal e, string where)
         {
+            if (TryExternal(e, out var ext)) return ext;
             if (NoPrefabs) { skipped.Add($"{where}: prefab object in {Path.GetFileName(e.file.path)} (switched off)"); return Ref.Null; }
             var bf = e.info.TypeId == CidGameObject ? e.baseField : s.Get(e.file, e.baseField["m_GameObject"]).baseField;
             if (bf == null) { skipped.Add($"{where}: unresolved prefab object"); return Ref.Null; }
@@ -274,22 +284,27 @@ static partial class Program
         }
 
         // ------------------------------------------------------------ assets
-        Ref ConvertMeshRef(Source s, AssetsFileInstance file, AssetTypeValueField pptr)
+        Ref ConvertMeshRef(Source s, AssetsFileInstance file, AssetTypeValueField pptr) => MeshAsset(s, s.Get(file, pptr));
+
+        Ref MeshAsset(Source s, AssetExternal e)
         {
-            var e = s.Get(file, pptr);
             if (e.baseField == null) return Ref.Null;
+            if (TryExternal(e, out var ext)) return ext;
             var key = (e.file.path, e.info.PathId);
             if (map.TryGetValue(key, out var r)) return r;
             var t = Field(CidMesh);
             try { ConvertMesh(e.baseField, t, e.baseField["m_Name"].AsString); }
             catch (NotSupportedException ex) { skipped.Add($"mesh {e.baseField["m_Name"].AsString}: {ex.Message}"); return map[key] = Ref.Null; }
-            return map[key] = Add(assets, CidMesh, t);
+            var mr = Reserve(assets, e.file, e.info.PathId); Write(mr, CidMesh, t);
+            return map[key] = mr;
         }
 
-        Ref ConvertMaterial(Source s, AssetsFileInstance file, AssetTypeValueField pptr)
+        Ref ConvertMaterial(Source s, AssetsFileInstance file, AssetTypeValueField pptr) => MaterialAsset(s, s.Get(file, pptr));
+
+        Ref MaterialAsset(Source s, AssetExternal e)
         {
-            var e = s.Get(file, pptr);
             if (e.baseField == null) return Ref.Null;
+            if (TryExternal(e, out var ext)) return ext;
             var key = (e.file.path, e.info.PathId);
             if (map.TryGetValue(key, out var r)) return r;
             var src = e.baseField;
@@ -303,13 +318,16 @@ static partial class Program
                 if (name == "_MainTex") tex = ConvertTexture(s, e.file, p["second"]["m_Texture"]);
             }
             Ptr(mat["m_SavedProperties"]["m_TexEnvs"]["Array"].Children[0]["second"]["m_Texture"], tex, assets);
-            return map[key] = Add(assets, CidMaterial, mat);
+            var matRef = Reserve(assets, e.file, e.info.PathId); Write(matRef, CidMaterial, mat);
+            return map[key] = matRef;
         }
 
-        Ref ConvertTexture(Source s, AssetsFileInstance file, AssetTypeValueField pptr)
+        Ref ConvertTexture(Source s, AssetsFileInstance file, AssetTypeValueField pptr) => TextureAsset(s, s.Get(file, pptr));
+
+        Ref TextureAsset(Source s, AssetExternal e)
         {
-            var e = s.Get(file, pptr);
             if (e.baseField == null || e.info.TypeId != CidTexture2D) return Ref.Null;
+            if (TryExternal(e, out var ext)) return ext;
             var key = (e.file.path, e.info.PathId);
             if (map.TryGetValue(key, out var r)) return r;
             var tf = TextureFile.ReadTextureFile(e.baseField);
@@ -342,7 +360,7 @@ static partial class Program
             tex["m_StreamData"]["offset"].AsULong = 0;
             tex["m_StreamData"]["size"].AsUInt = 0;
             tex["m_StreamData"]["path"].AsString = "";
-            r = Reserve(assets);
+            r = Reserve(assets, e.file, e.info.PathId);
             Write(r, CidTexture2D, tex, countAs: "Texture2D " + (KeepFormat.Contains(fmt) ? fmt.ToString() : "RGBA32 from " + fmt));
             return map[key] = r;
         }
@@ -372,9 +390,30 @@ static partial class Program
             abInfo.SetNewData(ab);
         }
 
+        string? cabName;
+
+        /// Shared mode: the bundle object lists every object (one container entry), and the bundle's file gets its CAB name.
+        public void FinishShared(string name, string cab)
+        {
+            var first = assets.Written.Count > 0 ? new Ref(assets, assets.Written[0]) : Ref.Null;
+            Finish($"assets/oriport/shared/{name}", first);
+            var abInfo = proto[CidAssetBundle];
+            var ab = am.GetBaseField(assets.Inst, abInfo);
+            ab["m_Name"].AsString = name.ToLowerInvariant();
+            if (!ab["m_AssetBundleName"].IsDummy) ab["m_AssetBundleName"].AsString = name.ToLowerInvariant();
+            abInfo.SetNewData(ab);
+            cabName = cab;
+        }
+
         public void Save(string output)
         {
             var dirs = bun.file.BlockAndDirInfo.DirectoryInfos;
+            if (cabName != null)
+            {
+                string old = dirs[assetsIndex].Name;
+                dirs[assetsIndex].Name = cabName;
+                if (dirs.Count > 1) foreach (var d in dirs) if (d.Name.StartsWith(old + ".")) d.Name = cabName + d.Name[old.Length..];   // .resS / .resource
+            }
             if (sceneName != null)
             {
                 // Unity finds the scene by its file names (BuildPlayer-<scene>) and the container path.

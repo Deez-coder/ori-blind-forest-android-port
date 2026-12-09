@@ -39,7 +39,7 @@ static partial class Program
                 using var w = new StreamWriter($"trace-{goName}-{TypeName(cid)}.txt");
                 var old = Console.Out; Console.SetOut(w); PrintField(src, 0); Console.SetOut(old);
             }
-            var r = Reserve(o);
+            var r = Reserve(o, file, info.PathId);
             var dst = Field(cid);
             CopyByName(s, file, src, dst, o, TypeName(cid));
             Adjust(cid, src, dst);
@@ -53,7 +53,8 @@ static partial class Program
         {
             var key = (e.file.path, e.info.PathId);
             if (map.TryGetValue(key, out var known)) return known;
-            var r = map[key] = Reserve(assets);
+            if (TryExternal(e, out var ext)) return ext;
+            var r = map[key] = Reserve(assets, e.file, e.info.PathId);
             var dst = Field(e.info.TypeId);
             CopyByName(s, e.file, e.baseField, dst, assets, TypeName(e.info.TypeId));
             Adjust(e.info.TypeId, e.baseField, dst);

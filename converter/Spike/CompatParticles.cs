@@ -84,7 +84,7 @@ static partial class Program
                 dst["m_UVAnimationYTile"].AsInt = uv["y Tile"].AsInt;
                 dst["m_UVAnimationCycles"].AsFloat = uv["cycles"].AsFloat;
             }
-            var r = Reserve(o);
+            var r = Reserve(o, file, info.PathId);
             var (script, index) = Script(o, "OriPort.Compat", "", cls, 0, dst.TemplateField);
             Ptr(dst["m_GameObject"], go, o);
             Ptr(dst["m_Script"], script, o);

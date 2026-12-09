@@ -131,3 +131,10 @@ bundles, referenced by the levels, as Unity's own builds do with sharedassetsN.a
 Adding prototypes to the template scene (Camera, Rigidbody, joints) left them in every converted scene file as
 "dangling" components: the scene file used to drop only the classes it knew. Keep a list of what to keep (scene
 settings), not of what to remove.
+
+## "Not compatible with this newer version of the Unity runtime" can mean a missing dependency (2026-12-09)
+
+A converted bundle that referenced another bundle (external `archive:/CAB-...`) was refused with that message when it
+was loaded before the bundle it references; loaded after it, it worked. Nothing was wrong with its version. Load
+bundles in dependency order. Also: an AssetBundle object always has path ID 1, so source objects keeping their IDs
+must avoid 1. Bisecting by object kind (env switches in the converter) found it in four runs.
