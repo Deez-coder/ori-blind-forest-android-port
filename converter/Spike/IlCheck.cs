@@ -1,0 +1,111 @@
+// OriPort converter spike (D15), step 3 groundwork: which references in the player's Unity 5.3 game DLL do not exist
+// in Unity 2022? GPL-3.0-or-later.
+//
+// On the phone there is no C# compiler: the game's Assembly-CSharp.dll is loaded as it is (HybridCLR) after IL edits
+// (Mono.Cecil). This lists every type and member it references in Unity's assemblies that cannot be resolved against
+// the Unity 2022 engine assemblies (following type forwarders, as the runtime does), grouped by type, with the number
+// of call sites: the IL patch to-do list.
+//
+// usage: spike ilcheck <game Managed folder> <Unity 2022 Managed folder (Editor/Data/Managed)> [more folders...]
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+static partial class Program
+{
+    static int IlCheck(string gameManaged, string[] unityDirs)
+    {
+        var resolver = new DefaultAssemblyResolver();
+        foreach (var d in unityDirs) resolver.AddSearchDirectory(d);
+        // Game-side assemblies (firstpass, plugins) resolve from the game folder; Unity/BCL ones must come from 2022.
+        var gameSide = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            { "Assembly-CSharp-firstpass", "J2i.Net.XInputWrapper", "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "SteamworksManaged" };
+        var gameResolver = new DefaultAssemblyResolver();
+        gameResolver.AddSearchDirectory(gameManaged);
+        var dual = new DualResolver(resolver, gameResolver, gameSide);
+
+        var asm = AssemblyDefinition.ReadAssembly(Path.Combine(gameManaged, "Assembly-CSharp.dll"),
+            new ReaderParameters { AssemblyResolver = dual });
+        Console.WriteLine("references: " + string.Join(", ", asm.MainModule.AssemblyReferences.Select(r => $"{r.Name} {r.Version}")));
+
+        var missingTypes = new Dictionary<string, int>();
+        var missingMembers = new Dictionary<string, int>();
+        int sites = 0;
+
+        void CheckType(TypeReference t)
+        {
+            while (t is TypeSpecification ts) { if (t is GenericInstanceType git) foreach (var a in git.GenericArguments) CheckType(a); t = ts.ElementType; }
+            if (t is GenericParameter || t.Scope is ModuleDefinition) return;
+            if (gameSide.Contains(t.Scope.Name.Replace(".dll", ""))) return;
+            TypeDefinition? def = null;
+            try { def = t.Resolve(); } catch (AssemblyResolutionException) { }
+            if (def == null) { missingTypes[$"[{t.Scope.Name}] {t.FullName}"] = missingTypes.GetValueOrDefault($"[{t.Scope.Name}] {t.FullName}") + 1; }
+        }
+
+        void CheckMember(MemberReference m)
+        {
+            var decl = m.DeclaringType;
+            if (decl == null) return;
+            CheckType(decl);
+            var et = decl; while (et is TypeSpecification ts) et = ts.ElementType;
+            if (et.Scope is ModuleDefinition || gameSide.Contains(et.Scope.Name.Replace(".dll", ""))) return;
+            IMemberDefinition? def = null;
+            try { def = m switch { MethodReference mr => mr.Resolve(), FieldReference fr => fr.Resolve(), _ => null }; } catch (AssemblyResolutionException) { }
+            if (def == null)
+            {
+                string key = $"{et.FullName}::{m.Name}" + (m is MethodReference mr2 ? $"({string.Join(",", mr2.Parameters.Select(p => p.ParameterType.Name))})" : "");
+                missingMembers[key] = missingMembers.GetValueOrDefault(key) + 1;
+            }
+            if (m is MethodReference mref) { CheckType(mref.ReturnType); foreach (var p in mref.Parameters) CheckType(p.ParameterType); }
+            if (m is FieldReference f) CheckType(f.FieldType);
+        }
+
+        foreach (var type in asm.MainModule.GetTypes())
+        {
+            if (type.BaseType != null) CheckType(type.BaseType);
+            foreach (var i in type.Interfaces) CheckType(i.InterfaceType);
+            foreach (var f in type.Fields) CheckType(f.FieldType);
+            foreach (var method in type.Methods)
+            {
+                CheckType(method.ReturnType);
+                foreach (var p in method.Parameters) CheckType(p.ParameterType);
+                if (!method.HasBody) continue;
+                foreach (var v in method.Body.Variables) CheckType(v.VariableType);
+                foreach (var ins in method.Body.Instructions)
+                {
+                    sites++;
+                    switch (ins.Operand)
+                    {
+                        case MethodReference mr: CheckMember(mr); break;
+                        case FieldReference fr: CheckMember(fr); break;
+                        case TypeReference tr: CheckType(tr); break;
+                    }
+                }
+            }
+        }
+
+        Console.WriteLine($"\n{asm.MainModule.Types.Count} top-level types, {sites} instructions scanned");
+        Console.WriteLine($"\n== missing types ({missingTypes.Count}, {missingTypes.Values.Sum()} uses)");
+        foreach (var kv in missingTypes.OrderByDescending(k => k.Value)) Console.WriteLine($"{kv.Value,6}  {kv.Key}");
+        Console.WriteLine($"\n== missing members ({missingMembers.Count}, {missingMembers.Values.Sum()} uses)");
+        foreach (var kv in missingMembers.OrderBy(k => k.Key)) Console.WriteLine($"{kv.Value,6}  {kv.Key}");
+        return 0;
+    }
+
+    sealed class DualResolver : IAssemblyResolver
+    {
+        readonly IAssemblyResolver unity, game; readonly HashSet<string> gameSide;
+        public DualResolver(IAssemblyResolver unity, IAssemblyResolver game, HashSet<string> gameSide) { this.unity = unity; this.game = game; this.gameSide = gameSide; }
+        public AssemblyDefinition Resolve(AssemblyNameReference name) => Resolve(name, new ReaderParameters { AssemblyResolver = this });
+        readonly Dictionary<string, AssemblyDefinition> cache = new(StringComparer.OrdinalIgnoreCase);
+        public AssemblyDefinition Resolve(AssemblyNameReference name, ReaderParameters p)
+        {
+            // Cecil's (name, parameters) overload does not cache: without this every reference re-read the assembly.
+            if (cache.TryGetValue(name.Name, out var hit)) return hit;
+            p.AssemblyResolver = this;
+            // Unity 2022 / .NET: match by name only (the game references mscorlib 2.0, UnityEngine 0.0.0.0).
+            var a = gameSide.Contains(name.Name) ? game.Resolve(name, p) : unity.Resolve(new AssemblyNameReference(name.Name, null), p);
+            return cache[name.Name] = a;
+        }
+        public void Dispose() { unity.Dispose(); game.Dispose(); }
+    }
+}

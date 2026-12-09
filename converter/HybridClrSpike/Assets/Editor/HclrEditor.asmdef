@@ -1,0 +1,1 @@
+{ "name": "HclrEditor", "references": ["HybridCLR.Editor", "HybridCLR.Runtime", "Boot"], "includePlatforms": ["Editor"] }

@@ -58,6 +58,9 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- Converter step 3a: HybridCLR v9.1.0 on 2022.3.62f3, tested on the phone: a MonoBehaviour from a DLL loaded at
+  runtime, on a prefab in a bundle, gets its serialized fields and runs (`converter/HybridClrSpike/`). Step 3b:
+  `ilcheck` lists what the 5.3 game DLL references that 2022 lacks: 4 types, 55 members, all known.
 - Converter step 2 (D15): `prefab` writes a whole GameObject tree from a 5.3 level into one 2022 bundle with all
   references rewritten; `backgroundMid` (56 objects, 49 renderers, 24 meshes, 23 textures) loads and renders in
   Unity 2022. Template v2 + load test now in `converter/TemplateProject/`.

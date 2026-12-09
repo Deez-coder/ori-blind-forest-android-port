@@ -46,10 +46,41 @@ Known gaps seen in the test: 15 objects use compressed meshes (skipped, not supp
 game's look because materials use the template's `Unlit/Transparent` (the game's UberShader comes with step 4);
 textures are uncompressed RGBA32 (bundle 386 MB; ASTC is step 5).
 
+## Step 3a (2026-12-09): HybridCLR runs bundle MonoBehaviours from a DLL loaded at runtime: passed
+
+`HybridClrSpike/` (copy into an empty 2022.3.62f3 project; adds `com.code-philosophy.hybridclr` v9.1.0 from
+`https://github.com/focus-creative-games/hybridclr_unity.git#v9.1.0`, MIT). `HclrBuild.Install` installs HybridCLR's
+il2cpp runtime; `HclrBuild.Build` makes the scene, a prefab using `HotSpinner` from the hot-update assembly `Hot`
+(Speed = 42, Label = "from-bundle"), its Android bundle, `Hot.dll` (CompileDllCommand), and an IL2CPP arm64 APK
+(96 MB build, 9 MB APK). `Boot` (AOT) reads `Hot.dll.bytes`, `Assembly.Load`s it, then loads the bundle and
+instantiates the prefab.
+
+On the Galaxy S24 Ultra (Android 16): `Hot` loaded; `HotSpinner.Awake: Speed=42 Label=from-bundle`; `Update` ran
+(30 frames) and a generic method of an interpreted type worked. So a MonoBehaviour that the app was never built with,
+attached to an object in a bundle, gets its serialized fields and runs. Quirk: `GetComponent("HotSpinner")` (by name
+string) returned null for the interpreted type; lookups by `Type` are the way.
+
+v9 API notes: namespaces are `HybridCLR`, `HybridCLR.Commands`, `HybridCLR.Installer`, `HybridCLR.Settings` (older
+docs say `HybridCLR.Editor.*`); the package's editor assembly is not auto-referenced, so build scripts need an
+asmdef referencing `HybridCLR.Editor`.
+
+## Step 3b (2026-12-09): what the game DLL needs from Unity 2022 (`ilcheck`)
+
+`ilcheck <game Managed> <2022 UnityEngine dir> <unityaot-linux> <ugui Runtime>` resolves every type and member the
+5.3 `Assembly-CSharp.dll` references against Unity 2022 (following type forwarders; game-side DLLs resolve from the
+game folder). Ori DE: 2,050 types, 274,693 instructions; **4 missing types (116 uses), 55 missing members (142
+uses)**, all known: legacy particles `ParticleEmitter`/`Particle`/`ParticleRenderer` (-> OriPort Compat stand-ins),
+`GUIText`/`GUITexture`/`MovieTexture` members (-> Compat stand-ins), `Profiler` (-> `UnityEngine.Profiling.Profiler`),
+`Texture2D.EncodeToPNG` (-> `ImageConversion.EncodeToPNG`), `Application.isWebPlayer` (-> false). `String::Get/Set`
+(3-D array accessors) are a checker false positive. Behaviour fixes (the 32 patch-scripts rules) are separate IL edits.
+Full list: private `notes/ilcheck-1.txt`.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
-2. A GameObject hierarchy with a game MonoBehaviour, loaded through HybridCLR (the big remaining unknown).
+2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (done, step 3a). Next: the game's own 5.3
+   `Assembly-CSharp.dll` loaded this way (`ilcheck` lists what it references that Unity 2022 lacks: the IL patch
+   list), and converter-written MonoScript + MonoBehaviour objects.
 3. Scenes (scene bundles) and the streaming the game does (ScenesManager).
 4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
 5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.

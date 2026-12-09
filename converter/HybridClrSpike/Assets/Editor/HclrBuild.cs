@@ -1,0 +1,84 @@
+using System.IO;
+using HybridCLR;
+using HybridCLR.Commands;
+using HybridCLR.Installer;
+using HybridCLR.Settings;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// HybridCLR spike for OriPort (D15): can a script DLL loaded at runtime drive MonoBehaviours inside asset bundles
+// in an IL2CPP Android build of Unity 2022.3.62f3?
+public static class HclrBuild
+{
+    // Step 1: install HybridCLR's modified il2cpp runtime into the project (HybridCLRData/).
+    public static void Install()
+    {
+        var c = new InstallerController();
+        Debug.Log($"[HCLR] installed before: {c.HasInstalledHybridCLR()}, package {c.PackageVersion}");
+        if (!c.HasInstalledHybridCLR()) c.InstallDefaultHybridCLR();
+        Debug.Log($"[HCLR] installed after: {c.HasInstalledHybridCLR()}");
+    }
+
+    // Step 2: settings, scene, prefab, generate, bundle, hot DLL, APK.
+    public static void Build()
+    {
+        var target = BuildTarget.Android;
+        var s = SettingsUtil.HybridCLRSettings;
+        s.enable = true;
+        s.hotUpdateAssemblies = new[] { "Hot" };
+        HybridCLRSettings.Save();
+
+        PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.hclrspike");
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+        PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Minimal);
+        PlayerSettings.productName = "HCLR spike";
+
+        // Scene with the boot object.
+        Directory.CreateDirectory("Assets/Scenes");
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+        new GameObject("Boot").AddComponent<Boot>();
+        EditorSceneManager.SaveScene(scene, "Assets/Scenes/Main.unity");
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true) };
+
+        // Prefab with the hot MonoBehaviour and non-default serialized values.
+        Directory.CreateDirectory("Assets/Bundle");
+        var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        cube.name = "HotCube";
+        var type = System.Type.GetType("HotSpinner, Hot");
+        var comp = cube.AddComponent(type);
+        var so = new SerializedObject(comp);
+        so.FindProperty("Speed").intValue = 42;
+        so.FindProperty("Label").stringValue = "from-bundle";
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PrefabUtility.SaveAsPrefabAsset(cube, "Assets/Bundle/HotCube.prefab");
+        Object.DestroyImmediate(cube);
+
+        Directory.CreateDirectory("Assets/StreamingAssets");
+        Directory.CreateDirectory("Temp/bundles");
+        BuildPipeline.BuildAssetBundles("Temp/bundles", new[] { new AssetBundleBuild
+        {
+            assetBundleName = "hotbundle", assetNames = new[] { "Assets/Bundle/HotCube.prefab" },
+        } }, BuildAssetBundleOptions.None, target);
+        File.Copy("Temp/bundles/hotbundle", "Assets/StreamingAssets/hotbundle", true);
+
+        PrebuildCommand.GenerateAll();
+        CompileDllCommand.CompileDll(target);
+        string hot = Path.Combine(SettingsUtil.GetHotUpdateDllsOutputDirByTarget(target), "Hot.dll");
+        File.Copy(hot, "Assets/StreamingAssets/Hot.dll.bytes", true);
+        AssetDatabase.Refresh();
+        Debug.Log($"[HCLR] hot dll {new FileInfo(hot).Length} bytes, bundle {new FileInfo("Temp/bundles/hotbundle").Length} bytes");
+
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = new[] { "Assets/Scenes/Main.unity" },
+            locationPathName = "Builds/hclr-spike.apk",
+            target = target,
+            options = BuildOptions.None,
+        });
+        Debug.Log($"[HCLR] build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1048576} MB");
+        EditorApplication.Exit(report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+    }
+}
