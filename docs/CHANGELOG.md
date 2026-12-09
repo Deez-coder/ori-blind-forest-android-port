@@ -58,6 +58,9 @@
   exports), agreed-property restore, wildcard texture group, counter-texture matching.
 - Builder: AssetRipper export paths are made absolute (relative paths resolved in AssetRipper's folder, exported
   nothing).
+- OriPortLog: the game log as `Player.log` (previous run `Player-prev.log`) in the app folder on Android, written
+  by a background thread, repeats collapsed, 16 MB cap; the launcher's Export logs already zips those names.
+  Build 5 (both visual fixes + log file) built (0 errors) and installed over USB.
 - Smoke test: `-oriShotAfterPress <s>` takes an extra screenshot that long after each scripted press.
 
 ## 2026-12-08

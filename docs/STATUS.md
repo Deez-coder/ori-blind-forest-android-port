@@ -54,19 +54,18 @@ line; the PC pipeline stays as the development reference. Spike passed (texture 
 C#). Converter next steps: `converter/README.md`. The Android test build (milestone 1) still matters: it is the
 engine/launcher shell the converter output will run in.
 
-**Phone state (2026-12-09):** test APK (11 scenes) on the user's Galaxy S24 Ultra (SM-S928B, Snapdragon 8 Gen 3 /
-Adreno 750, Android 16, arm64 only). Run 1: launcher, Vulkan, OriPort boot and loading screen work, then the game
-tried to create a folder inside the read-only APK. Run 2 (build 3): that is fixed; the next blocker was
-`OutputFolder.AppData` (from %LOCALAPPDATA%, falling back to the current directory = read-only `/` on Android) used
-by `GameController.HandleTrialData` -> no game controller (`notes/phone-3/logcat.txt`). Fixed at the source with
-rule 32 (AppData = persistentDataPath on phones). **Build 4 installed 13:47, not yet run** (phone left while the
-launcher menu was open; `notes/phone-4/` only shows the launcher). USB debugging is on again when the user is
-here: adb install + logcat work. Unity licence: keep Unity Hub open or batch builds fail with "No valid Unity
-Editor license".
+**Phone state (2026-12-09, evening):** the game **boots and plays on the phone** (build 4, Galaxy S24 Ultra; user:
+"runs pretty well"). Run 1 blocker (folder inside the APK) and run 2 blocker (`OutputFolder.AppData` -> `/`) fixed
+with patch rules (32 total). Build 4 showed two visual bugs, both fixed and checked on PC (smoke-22/23, 0 errors):
+the spirit leaf was invisible (its materials saved at alpha 0 by editor play sessions; second restore pass, 57
+materials, 0 left at alpha 0) and a screen-sized box on jumps (legacy particle stand-in scaled sizes by the transform
+and grew them exponentially). **Build 5 installed over USB 2026-12-09 ~16:45, not yet run by the user**; it also
+writes `Player.log` (OriPortLog) so the launcher's Advanced > Export logs zip now holds the game log. USB debugging
+works when the user plugs in. Keep Unity Hub open for batch builds.
 
-**Resume here:** 1) run build 4 (press Play in the launcher; read logcat if connected); 2) phone fixes as needed;
-3) a log file + "Export logs" in the launcher; 4) converter: many objects per bundle + references, then
-GameObject/MonoBehaviour via HybridCLR (`converter/README.md`).
+**Resume here:** 1) user runs build 5 (leaf visible? jump dust small? anything else odd?); 2) fixes as needed;
+3) converter (D15, the release blocker): many objects per bundle + references, then GameObject/MonoBehaviour via
+HybridCLR (`converter/README.md`).
 
 ## Next checks, in order
 
