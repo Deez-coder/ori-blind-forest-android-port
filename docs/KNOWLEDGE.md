@@ -206,11 +206,11 @@ about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. 
   polling/vibration skipped on Android, rumble → Input System gamepad. Needs `com.unity.inputsystem` 1.7.0 and
   `activeInputHandler: 2` (Both) — compiles with 0 errors (code-only project).
 
-### Frame timing consequence (from playerData.txt, not yet measured in-engine `?`)
+### Frame timing consequence (from playerData.txt; confirmed in the editor)
 `Time.fixedDeltaTime = Time.maximumDeltaTime = 1/60 s`. Unity never advances game time by more than
 maximumDeltaTime per frame, so below 60 fps **the game runs slower than real time** instead of skipping steps. On
 phones the frame rate must hold 60; graphics options trade quality/resolution, and a 30 fps cap would mean
-half-speed play. To confirm in the editor (force a slow frame, measure Time.time vs real time).
+half-speed play. Confirmed in the editor (2026-12-07): see "Time-step slowdown" below.
 
 ### Controller support (checked 2026-12-07)
 - `PlayerInput.RefreshControlScheme` always adds controller + Xbox One + keyboard bindings; nothing is gated on
@@ -343,3 +343,13 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
 - Prompt icons: `MoonIconRenderer` draws `<icon>e</>` as an object per letter from `TextBoxIconsFontGenerator.Icons`. We add
   icons under unused letters and swap `[Jump]`-style tokens when touch is in use. A gamepad keeps the originals.
 - Losing focus in play shows the game's "Game paused" screen; any touch resumes.
+
+## The screen copy: `_AlphaGrabTex` (2026-12-10, read from the code and the lifted shaders)
+
+- `UberAlphaBuffer` copies the camera image's alpha to a half-size texture in `UberPostProcess.DoPost`; world shaders read it
+  in the **next** frame, shifted by `_CameraVelocity`.
+- 54 shaders read it (50 different programs after translation), all with the same Direct3D form of `ComputeGrabScreenPos` in the vertex
+  program: `uv = (0.5x + 0.5w, 0.5w - 0.5y)`. On OpenGL that is upside down; it needs `+ 0.5y`.
+- Seen on the phone as the ground's outline mirrored over the sky and trees. Fixed and confirmed on
+  the phone (2026-12-10).
+- The post shader's own flip (`_MainTex_TexelSize.y < 0`) needs no change: on OpenGL that value is never negative.

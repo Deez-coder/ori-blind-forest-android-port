@@ -105,8 +105,11 @@ public final class TouchRenderer {
     Bitmap stickPushed(float dx, float dy) {
         Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        stickBase(c, 64, 64, 52, 1f);
-        button(c, KNOB, 64 + dx * 26, 64 + dy * 26, 52 * TouchLayout.KNOB, 1f, dx != 0 || dy != 0);
+        /* Bolder than the stick on the screen: in a prompt it is the size of a letter. */
+        Paint q = new Paint(Paint.ANTI_ALIAS_FLAG);
+        q.setColor(0xC0101828); c.drawCircle(64, 64, 52, q);
+        q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(7); q.setColor(0xFFFFFFFF); c.drawCircle(64, 64, 52, q);
+        q.setStyle(Paint.Style.FILL); c.drawCircle(64 + dx * 22, 64 + dy * 22, 24, q);
         return b;
     }
 

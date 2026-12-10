@@ -12,6 +12,7 @@ static class Glsl
     public static string Translate(ShaderProgram vp, ShaderProgram fp, out int channels)
     {
         var v = new Stage(vp, true); var f = new Stage(fp, false);
+        if (fp.Textures.Values.Any(t => t.Name is "_AlphaGrabTex" or "_GrabTexture")) v.FlipGrabPosition();
         v.Run(); f.Run();
         var written = v.Dx.Outputs.Where(o => !IsPos(o)).Select(o => o.Register).ToHashSet();
         var read = f.Dx.Inputs.Where(i => !IsSys(i)).Select(i => i.Register).Distinct().ToList();
@@ -115,6 +116,18 @@ static class Glsl
             };
             Channels |= 1 << bit;
             return $"in_{n}{i.Index}";
+        }
+
+        // ComputeGrabScreenPos: where a program reads the copy of the screen. D3D's textures start at the top, so it has
+        // (w - y) / 2; GL's start at the bottom: (w + y) / 2. Without this the copy is read upside down.
+        public void FlipGrabPosition()
+        {
+            uint half = BitConverter.SingleToUInt32Bits(0.5f), minus = BitConverter.SingleToUInt32Bits(-0.5f);
+            int n = 0;
+            foreach (var i in Dx.Code.Where(i => i.Op == "mul"))
+                foreach (var o in i.Args.Where(o => o.Kind == Dxbc.Kind.Imm && o.Imm.Count(x => x == half) == 2 && o.Imm.Count(x => x == minus) == 1))
+                { o.Imm[Array.IndexOf(o.Imm, minus)] = half; n++; }
+            if (n != 1) throw new ShaderException("screen copy: position not recognised", $"{n} candidates");
         }
 
         public void Run()

@@ -5,9 +5,9 @@ contains only original code: launcher, touch controls, Android platform layer, m
 patches and the builder. It contains no game code or assets, and never will.
 
 - **Target build:** Steam, Unity 5.3.2, `Assembly-CSharp.dll` SHA-256 `18e70a4c…1d88` (full list in `KNOWLEDGE.md`).
-- **State:** reverse-engineering and architecture (see `STATUS.md`). Nothing runs yet.
-- **How it will work:** run the builder on your PC → it makes a personal APK + a data pack from your install →
-  install the APK, import the data pack in the launcher, play.
+- **State:** playable on a phone as a private test app, from data converted on a PC (see `STATUS.md`). Not released: the
+  conversion must run on the phone first (D15).
+- **How it will work:** install the APK, give it your own game files, and it converts them on the phone. No PC needed.
 
 ## Docs
 
@@ -18,7 +18,11 @@ patches and the builder. It contains no game code or assets, and never will.
 | `DECISIONS.md` | Architecture choices and the alternatives that were rejected. |
 | `PITFALLS.md` | Dead ends and tool problems. |
 | `CHANGELOG.md` | Dated changes. |
-| `BACKLOG.md` | Features for after the port is playable (custom touch buttons, ...). |
+| `BACKLOG.md` | Features for later. |
+| `guides/setup.md` | Setting up a development PC. |
+| `research/no-pc-build.md` | Research behind building on the phone. |
+| `../converter/README.md` | The converter, step by step. |
+| `../builder/README.md` | The PC pipeline (development reference). |
 
 General Unity/Android porting knowledge goes to the shared knowledge base: `<shared knowledge base>`.
 

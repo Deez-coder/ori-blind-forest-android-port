@@ -17,3 +17,10 @@
 6. Build the builder: `dotnet build -c Release builder/OriPort.Builder`.
 7. FFmpeg for the video step: `winget install Gyan.FFmpeg` (the builder finds it in the WinGet packages folder,
    or pass `--ffmpeg <path>`).
+
+## The converter and the test app (the main line)
+
+8. Build the converter: `dotnet build -c Release converter/Spike`. It needs UABEA's `classdata.tpk`.
+9. HybridCLR v9.1.0 goes into the test app's Unity project (`converter/HybridClrSpike/`, see `converter/README.md` step 3a);
+   `git` must be on PATH. Keep Unity Hub open during batch builds.
+10. The build and phone scripts are private; `docs/STATUS.md` lists what each does.

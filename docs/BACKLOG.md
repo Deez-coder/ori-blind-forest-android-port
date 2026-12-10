@@ -1,6 +1,6 @@
-# Backlog (after the port is playable)
+# Backlog
 
-Ideas and requests to do once the game runs well on phones. Not started; the first goal is a playable build.
+Ideas and requests for later. The release blocker (building on the phone) is in `STATUS.md`, not here.
 
 ## Custom touch buttons (user request, 2026-12-07)
 
@@ -27,6 +27,8 @@ toggles and context buttons. The layout editor from the touch kit is the base fo
 - Save import/export between PC and phone (PC `.sav` compatibility still to test).
 
 ## Build without a PC (user asked, 2026-12-08)
+
+**Now the main line (D15), no longer backlog:** route 1 below. Kept for the reasoning.
 
 Players without a PC can't run the builder (AssetRipper and the D3D shader compiler are Windows tools; the Unity
 Editor doesn't run on Android). Possible later routes, in order of preference:

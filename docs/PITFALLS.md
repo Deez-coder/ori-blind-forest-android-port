@@ -159,3 +159,19 @@ log lines end after 60 s (not a freeze), and whole-process CPU is a poor measure
 
 Scripts that tap or take screenshots check for a call and that the game is in front first; a screenshot that caught
 something personal is deleted.
+
+## Screen textures are upside down when Direct3D shaders are translated to OpenGL (2026-12-10)
+
+Unity decides the texture direction when it compiles a shader, so D3D11 bytecode holds D3D's rule as plain numbers. It
+translates without an error and looks almost right. Look for a mirrored ghost of the scene. Effects that use
+`_ProjectionParams.x` are safe: Unity sets it per platform.
+
+## A bug described in the user's words was the bug (2026-12-10)
+
+"A flipped around version of the terrain" was literally the cause, while contrast-boosted screenshots showed nothing. Ask for the
+moment it is clearest and take the picture then.
+
+## Docs drift when only the changelog is updated (2026-12-10)
+
+`docs/README.md` still said "Nothing runs yet" and STATUS opened with a three-day-old plan while the game was playable. When a
+milestone lands, rewrite STATUS instead of adding lines to it.

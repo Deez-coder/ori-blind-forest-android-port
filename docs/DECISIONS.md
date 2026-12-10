@@ -14,6 +14,8 @@ an oracle for comparing behaviour.
 
 ## D2: Shareable = our code only, and every player builds from their own copy (2026-12-07)
 
+*The PC builder is superseded by D15 (players build on the phone). Publishing only our own code still stands.*
+
 The user wants to share the port. Decompiled code, extracted assets and original binaries can never be published.
 What we publish:
 
@@ -112,6 +114,8 @@ for testing. Input handling is "Both" so the game's keyboard/legacy code still c
 
 ## D12: Android app = kit launcher + UnityPlayerActivity subclass in ":game"; minSdk 26, target 35 (2026-12-07)
 
+*The touch layout below (Xbox buttons) is superseded by D16.*
+
 - `OriLauncherActivity` (KitActivity) is the only entry point (launcher requirement); Play is locked until a data
   pack with `oriport-datapack.json` is in `<external files>/data/`. `OriGameActivity` extends `UnityPlayerActivity`,
   runs in `:game`, overlays the kit's `TouchControlsView`, and leaves the touch state in static fields read by
@@ -180,3 +184,25 @@ HybridCLR with scene-attached MonoBehaviours from bundles; conversion time and s
 
 **Spike result (same day): passed for Texture2D and Mesh.** Written in plain C# (AssetsTools.NET) from the 5.3 files
 into a 2022.3.62f3 template bundle; Unity 2022 loads both with correct data. Details: `converter/README.md`.
+
+## D16: Touch buttons per ability, drawn by us, shown when they mean something (2026-12-10)
+
+One button per Ori ability with white outlines (mockups approved by the user), instead of Xbox letters. They appear as
+Ori learns the abilities; Bash and Light Burst aim by dragging; menus and the map take taps, swipes and pinches. The
+icons are made from the player's own files and never published. Rejected: the kit's gamepad layout (its letters mean
+nothing to a touch player).
+
+## D17: Our code that needs the game's types is its own runtime DLL (2026-12-10)
+
+`OriPort.Glue.dll` (`unity/Assets/OriPort/GameGlue`) is compiled against the player's DLLs and loaded by HybridCLR after them.
+It holds only our code, reads the game's state for the touch controls and adds the prompt icons. Rejected: reflection
+(slow each frame) and more IL edits (unreadable). Open for D15: it is built on the PC today; it may ship prebuilt
+because it contains no game code.
+
+## D18: The game's Resolution option sets the render scale on a phone (2026-12-10)
+
+It lists 100 to 50% of the screen's own size and shares `graphics.ini` with the launcher. Full Screen does nothing there.
+
+## D19: On a phone, the app's lifecycle belongs to Android (2026-12-10)
+
+The game's own switching of `Application.runInBackground` is ignored (it froze the engine, see PITFALLS).

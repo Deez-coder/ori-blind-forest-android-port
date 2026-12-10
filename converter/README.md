@@ -404,18 +404,24 @@ Rule from the user: nothing that lowers quality. `slim ... tree --stream <tpk> <
   still marked LZ4 is misread by Unity. `fixblocks` stores such blocks plain (1 in the whole game now; which one
   depends on the file layout).
 
-Known: 1.4 GB of memory, still a lot for cheaper phones; some soft sprites show
-hard mesh outlines (pale blob over Naru, blocky foreground bushes, title corners; cause unknown); a touch shorter than
-a display frame is lost; the touch right stick covers the menu; no gamepad in the test app (it lacks the Input System
-package); most levels converted but not yet played.
+### Play fixes (2026-12-10)
+
+- New touch controls, prompt icons, resolution option, and the freeze after leaving the app: see `docs/CHANGELOG.md`. New
+  here: `icons` command (button pictures from the player's files), `build-glue.sh` (the glue DLL, D17), IL edits for the mouse,
+  prompts, resolution and `runInBackground`.
+- **Screen copy upside down:** `Glsl.FlipGrabPosition` corrects the vertex programs of shaders that read `_AlphaGrabTex`.
+  Confirmed on the phone. Only 35 of 605 files changed, so `push.sh` is not needed for such a fix: compare checksums.
+
+Known: 1.20 GB of memory in the Sunken Glades, still a lot for cheaper phones; some soft sprites and foreground edges
+are hard or blocky (not the screen copy); no gamepad in the test app (it lacks the Input System package); most levels converted but not played.
 
 ## Next
 
-1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).
-2. ~~A MonoBehaviour from a runtime-loaded DLL in a bundle~~ (3a), ~~API gaps~~ (3c), ~~behaviour fixes~~ (3d) in IL,
-   ~~the patched game DLLs running on the phone~~ (3e), ~~game components in converted bundles~~ (4).
-3. ~~Scenes as scene bundles, loaded by the game's own call~~ (5a). Built-in components and legacy particles (5b). Next (5c): the
-   shared files (sharedassetsN, resources) as their own bundles that levels reference, AnimationClips, AudioClips,
-   then the app loading all level bundles so ScenesManager streams them.
-4. Shaders: GLSL ES 3 backend for the lifter, written as Unity 2022 Shader objects.
-5. Textures to ASTC on the device; compressed meshes (`m_MeshCompression`, 15 of 49 renderers in the step 2 test); AudioClips; AnimationClips.
+Done: objects and references (2), game DLLs under HybridCLR (3), game components (4), scenes, shared files, audio (5),
+boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
+
+1. **Run the converter on the phone (D15).** It is a .NET 8 console program today. Open: how it runs inside the app, how long
+   it takes and how much memory and storage it needs there.
+2. Textures to ASTC on the device, for phones whose driver can't read DXT.
+3. The videos on the device.
+4. The last 7 shaders, highp to mediump where a slower phone needs it, more memory.

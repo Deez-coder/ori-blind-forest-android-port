@@ -1,5 +1,8 @@
 # OriPort Builder
 
+> **Development reference only.** Players build on the phone with `converter/` (D15). This PC pipeline rebuilds the game as a
+> Unity project to compare the converter against. It does not have the newest fixes (touch controls, freeze, screen copy).
+
 A .NET 8 command-line tool that turns **your own** Ori and the Blind Forest: Definitive Edition install into an
 Android build. It contains no game code or assets; every step works on files from your install, on your PC.
 

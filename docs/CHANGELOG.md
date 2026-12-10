@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+- **Fixed: flipped terrain outlines.** 54 shaders read the game's copy of the screen
+  (`_AlphaGrabTex`) with Direct3D's top-down rule. `Glsl.cs` turns it the right way up and refuses a program it doesn't
+  recognise. Checked over every shader: 3,839 of 3,846 still translate. Verified
+  on the S24 Ultra in the Sunken Glades: the mirrored outlines are gone; the blocky ground edges are a separate matter.
+- The joystick icon in prompts is redrawn (it was cut off in the "jump down" sign). Not yet seen on a phone.
+- The touch icons were seen in an in-game sign during the user's play.
+- Docs and knowledge base brought up to date: STATUS rewritten, stale "needs a PC" statements removed, changelog dates corrected.
 - **Fixed: the game froze after leaving and reopening it.** It switched `Application.runInBackground` on focus changes; on
   Android that could stop the engine for good. The IL patch leaves the setting alone on a phone. Verified in gameplay
   on the S24 Ultra: one build, old behaviour freezes after opening recents (2000 ms pause timeouts in logcat), fixed
@@ -9,55 +16,21 @@
 - **Touch controls rebuilt** as one button per ability (appear as Ori learns them), floating stick, drag to aim for Bash and Light
   Burst, charge jump on release, taps and swipes in menus and the map. Tested on the phone: all but Bash aim, the skill
   tree and gamepad switching. Layout editor: hold Pause 1 s (fixed: crash on opening, title bar over two buttons; saving a layout not tested).
-- Prompts show the touch icons (checked in menus and "Game paused"; in-game tutorial signs not yet seen).
+- Prompts show the touch icons (checked in menus and "Game paused").
 - The Resolution option lists 100-50% of the phone's screen and really applies. Full Screen does nothing on a phone.
-
-## 2026-12-07
-
-- Controller support checked against the game code; added pause-on-disconnect and the launcher Vibration switch
-  (OriPortControllerHooks). Verified: code-only project compiles.
-
-- OriPortBoot (60 fps target, resolution scale, FPS counter, device log) and OriPortSettings (kit Ini reader).
-  Verified: code-only project compiles.
-
-- Android layer: launcher (kit), game activity with touch overlay (kit), Ori touch layout, JNI glue, manifest;
-  minSdk 26 (guarded the one API-30 helper). Verified: javac against android-35 (0 errors) and android-26 (only
-  guarded calls). setup-project also installs the manifest.
-
-- Builder `setup-project` + builder README. Verified on a scratch project (two runs, second is a no-op).
-
-- Input: OriPortVirtualPad (touch state + Input System gamepads) injected at XboxControllerInput; XInput skipped
-  on Android. 5 rules (18 total). Verified: code-only project compiles with the Input System package.
-
-- Builder `convert-videos` (FFmpeg 9.1): .avi → .mp4 with stream copy + AAC. Verified with ffprobe (durations,
-  codecs, faststart).
-
-- Platform services: Steam left to the game's offline path (+1 null guard); videos via OriPortVideoPlayer
-  (UnityEngine.Video); saves to persistentDataPath. 13 patch rules, still compiles (code-only project).
-
-- Unity 2022.3.62f3 + Android installed. Game code compiles on it with 0 errors (code-only project); added
-  GUILayer and MovieTexture stand-ins and the builder `patch-scripts` step (10 rules). Verified by: Unity batch
-  compile log and the built Assembly-CSharp.dll.
-
-- AssetRipper export done; measured the uber-shader feature set (1,549 property sets over about 40 modules).
-  Verified by: parsing every exported uber shader's Properties block.
-- Installed Unity Hub (by the user) and Unity CLI 1.3.0.
-
-- Project started. Fingerprinted Ori DE (Unity 5.3.2 Mono), pinned hashes, decompiled the game code into the private
-  workspace, surveyed porting blockers. Verified by: exe version info, file listing, ilspycmd output, grep counts
-  (see `KNOWLEDGE.md`).
-- Chose the architecture (`DECISIONS.md` D1 to D6): managed rebuild on Unity 2022.3 LTS with IL2CPP; shareable
-  as source + builder; data pack imported by the launcher.
-- Added the user's launcher and touch-controls UI kits (`ui-kits/`, GPL-3.0-or-later).
-
-## 2026-12-07 (evening)
-
-- Full asset import of the converted export finished; patch rules 11 to 18 and `setup-project --link` applied;
-  the whole project compiles on 2022.3.62f3.
-- Added `OriPortSmokeTest` (editor, command line play-mode test with error report, timeline, screenshots).
-- First play: boots through the shader warm-up and intro logos to the title screen at 60 fps, 3 errors (see
-  STATUS). Confirmed the below-60-fps slowdown (about 0.4x speed at 22 fps). Found that `WaitForEndOfFrame` never
-  resumes in `-batchmode` (tests must be windowed).
+- Converter: `slim --stream` (textures in `.resS`, extras soundtracks not preloaded) and `slimcheck`; title scene unloads in play; memory 1.38 -> 1.20 GB on the phone.
+- Fixed: revisited scenes turned pink (bundles are reopened at each load); sounds in badly packed blocks (`fixblocks`).
+- Converter: bundles open only when a scene needs them (memory 1.69 -> 1.38 GB, measured on the phone); memory report in
+  the test app. Touch controls confirmed by the user on the phone.
+- Converter step 8: all levels converted (`preloadall`), gameplay verified on the phone, touch controls in the test app.
+- Converter step 7: shaders. D3D11 programs translated to GLSL ES 3 in plain C# (`Dxbc`, `Glsl`, `ShaderLab`,
+  `ShaderAsset`), full material properties, Shader.Find redirect, prewarm skipped. Verified: title screen on the phone.
+- Converter step 6: the game boots itself on the phone to the title screen state (blank picture, no shaders yet):
+  Resources.Load redirect (`OriPortResources`, `preloadres`), game settings sync, AudioMixer, template v7, boot mode.
+- Converter step 5d: audio clips (FSB5 Vorbis copied into the bundle's .resource file), template v6, `classes` takes a
+  file pattern. Phone: 16 of 16 played clips produce sound; one clip of 568 refused by FMOD (known issue).
+- Converter step 5c (part 2): scene preload list (`preload`), compressed meshes, `loadorder`; phone: level 3 with five
+  shared bundles, 0 missing scripts. Corrects part 1's load-order explanation.
 
 ## 2026-12-09
 
@@ -73,19 +46,6 @@
 - Converter step 5c (part 1): `shared` command (a sharedassets/resources file -> its own bundle, stable path IDs,
   CAB names), levels reference shared bundles through external entries, `pack` (LZ4), `verify` checks duplicate IDs;
   RunScene `-oriShared`; test app loads shared bundles first. PC: level 3 loads with its five shared bundles.
-- Converter: `slim --stream` (textures in `.resS`, extras soundtracks not preloaded) and `slimcheck`; title scene unloads in play; memory 1.38 -> 1.20 GB on the phone.
-- Fixed: revisited scenes turned pink (bundles are reopened at each load); sounds in badly packed blocks (`fixblocks`).
-- Converter: bundles open only when a scene needs them (memory 1.69 -> 1.38 GB, measured on the phone); memory report in
-  the test app. Touch controls confirmed by the user on the phone.
-- Converter step 8: all levels converted (`preloadall`), gameplay verified on the phone, touch controls in the test app.
-- Converter step 7: shaders. D3D11 programs translated to GLSL ES 3 in plain C# (`Dxbc`, `Glsl`, `ShaderLab`,
-  `ShaderAsset`), full material properties, Shader.Find redirect, prewarm skipped. Verified: title screen on the phone.
-- Converter step 6: the game boots itself on the phone to the title screen state (blank picture, no shaders yet):
-  Resources.Load redirect (`OriPortResources`, `preloadres`), game settings sync, AudioMixer, template v7, boot mode.
-- Converter step 5d: audio clips (FSB5 Vorbis copied into the bundle's .resource file), template v6, `classes` takes a
-  file pattern. Phone: 16 of 16 played clips produce sound; one clip of 568 refused by FMOD (known issue).
-- Converter step 5c (part 2): scene preload list (`preload`), compressed meshes, `loadorder`; phone: level 3 with five
-  shared bundles, 0 missing scripts. Corrects part 1's load-order explanation.
 - Converter step 5b: built-in components by field name over template v5 prototypes (physics, joints, line/trail,
   ParticleSystem with its 5.3 -> 2022 renames, text, animation, audio, camera, PhysicMaterial); legacy particles and
   GUIText/GUITexture -> OriPort.Compat MonoBehaviours; `Writer.cs` (scene file + .sharedAssets outputs); `verify`
@@ -173,3 +133,50 @@
   stuck: `OutputFolder.BuildOutputPath` creates a folder under `Application.dataPath` (the read-only APK on
   Android), so `GamePlaceholder` never created the game controller. Fixed (rule 30), plus `WindowManager` off
   Windows (rule 31). Rebuild 3 for the second run.
+
+## 2026-12-07 (evening)
+
+- Full asset import of the converted export finished; patch rules 11 to 18 and `setup-project --link` applied;
+  the whole project compiles on 2022.3.62f3.
+- Added `OriPortSmokeTest` (editor, command line play-mode test with error report, timeline, screenshots).
+- First play: boots through the shader warm-up and intro logos to the title screen at 60 fps, 3 errors (see
+  STATUS). Confirmed the below-60-fps slowdown (about 0.4x speed at 22 fps). Found that `WaitForEndOfFrame` never
+  resumes in `-batchmode` (tests must be windowed).
+
+## 2026-12-07
+
+- Controller support checked against the game code; added pause-on-disconnect and the launcher Vibration switch
+  (OriPortControllerHooks). Verified: code-only project compiles.
+
+- OriPortBoot (60 fps target, resolution scale, FPS counter, device log) and OriPortSettings (kit Ini reader).
+  Verified: code-only project compiles.
+
+- Android layer: launcher (kit), game activity with touch overlay (kit), Ori touch layout, JNI glue, manifest;
+  minSdk 26 (guarded the one API-30 helper). Verified: javac against android-35 (0 errors) and android-26 (only
+  guarded calls). setup-project also installs the manifest.
+
+- Builder `setup-project` + builder README. Verified on a scratch project (two runs, second is a no-op).
+
+- Input: OriPortVirtualPad (touch state + Input System gamepads) injected at XboxControllerInput; XInput skipped
+  on Android. 5 rules (18 total). Verified: code-only project compiles with the Input System package.
+
+- Builder `convert-videos` (FFmpeg 9.1): .avi → .mp4 with stream copy + AAC. Verified with ffprobe (durations,
+  codecs, faststart).
+
+- Platform services: Steam left to the game's offline path (+1 null guard); videos via OriPortVideoPlayer
+  (UnityEngine.Video); saves to persistentDataPath. 13 patch rules, still compiles (code-only project).
+
+- Unity 2022.3.62f3 + Android installed. Game code compiles on it with 0 errors (code-only project); added
+  GUILayer and MovieTexture stand-ins and the builder `patch-scripts` step (10 rules). Verified by: Unity batch
+  compile log and the built Assembly-CSharp.dll.
+
+- AssetRipper export done; measured the uber-shader feature set (1,549 property sets over about 40 modules).
+  Verified by: parsing every exported uber shader's Properties block.
+- Installed Unity Hub (by the user) and Unity CLI 1.3.0.
+
+- Project started. Fingerprinted Ori DE (Unity 5.3.2 Mono), pinned hashes, decompiled the game code into the private
+  workspace, surveyed porting blockers. Verified by: exe version info, file listing, ilspycmd output, grep counts
+  (see `KNOWLEDGE.md`).
+- Chose the architecture (`DECISIONS.md` D1 to D6): managed rebuild on Unity 2022.3 LTS with IL2CPP; shareable
+  as source + builder; data pack imported by the launcher.
+- Added the user's launcher and touch-controls UI kits (`ui-kits/`, GPL-3.0-or-later).
