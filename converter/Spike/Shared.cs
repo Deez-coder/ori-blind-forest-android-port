@@ -33,7 +33,7 @@ static partial class Program
         // Classes a shared bundle holds (so a reference into one is valid).
         bool Convertible(int cid) =>
             cid is CidGameObject or CidTransform or CidMeshFilter or CidMeshRenderer or CidMesh or CidMaterial or CidTexture2D
-                or CidMonoBehaviour or CidAudioClip or 134 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
+                or CidMonoBehaviour or CidAudioClip or 134 or 241 or 243 or 245 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
 
         /// A reference into another shared file: points into that file's bundle (same path ID).
         bool TryExternal(AssetExternal e, out Ref r)
@@ -42,9 +42,9 @@ static partial class Program
             if (e.file == null || e.info == null) return false;
             string name = Path.GetFileName(e.file.path);
             if (!SharedFile.IsMatch(name) || string.Equals(name, LocalShared, StringComparison.OrdinalIgnoreCase)) return false;
-            ExternalUse[name] = ExternalUse.GetValueOrDefault(name) + 1;
             if (Environment.GetEnvironmentVariable("ORIPORT_NO_EXTERNAL") == "1") return true;   // diagnosis: references into other bundles become null
             if (!Convertible(e.info.TypeId)) { skipped.Add($"x: {TypeName(e.info.TypeId)} in {name} not converted"); return true; }
+            ExternalUse[name] = ExternalUse.GetValueOrDefault(name) + 1;
             if (!externals.TryGetValue(name, out var o)) externals[name] = o = new Out { Label = name, Cab = CabName(Path.GetFileNameWithoutExtension(name)) };
             r = new Ref(o, StableId(e.info.PathId));
             return true;
@@ -87,7 +87,7 @@ static partial class Program
                         if (tr["m_Father"]["m_PathID"].AsLong == 0 && !map.ContainsKey((file.path, info.PathId)))
                             CopyTree(s, file, tr, Ref.Null, assets);
                         break;
-                    case CidMesh: case CidMaterial: case CidTexture2D: case CidAudioClip: case 134:
+                    case CidMesh: case CidMaterial: case CidTexture2D: case CidAudioClip: case 134: case 241: case 243: case 245:
                         if (map.ContainsKey((file.path, info.PathId))) break;
                         e.baseField = am.GetBaseField(file, info);
                         if (cid == CidMesh) MeshAsset(s, e); else if (cid == CidMaterial) MaterialAsset(s, e);
@@ -119,6 +119,14 @@ static partial class Program
         w.SetCab(CabName(name));
         w.ConvertWholeFile(s, s.Inst);
         w.FinishShared(name, CabName(name));
+        if (name.Equals("resources", StringComparison.OrdinalIgnoreCase))
+        {
+            // The Resources paths are in globalgamemanagers' ResourceManager.
+            var ggm = s.Am.LoadAssetsFile(Path.Combine(Path.GetDirectoryName(src)!, "globalgamemanagers"), true);
+            var rm = s.Am.GetBaseField(ggm, ggm.file.GetAssetsOfType(AssetClassID.ResourceManager).First());
+            int n = w.AddContainerEntries(s, ggm, rm["m_Container"]["Array"].Children.Select(p => ("res/" + p["first"].AsString, p["second"])));
+            Console.WriteLine($"resources: {n} of {rm["m_Container"]["Array"].Children.Count} paths");
+        }
         w.Save(output);
         Console.WriteLine($"wrote {output} ({new FileInfo(output).Length / 1024} KB, {CabName(name)}): {w.Report()}");
         Console.WriteLine("references into other shared files: " + string.Join(", ", w.ExternalUse.Select(kv => $"{kv.Key} {kv.Value}")));

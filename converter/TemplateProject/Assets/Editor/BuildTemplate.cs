@@ -7,6 +7,7 @@ using UnityEngine;
 // v1: texture + mesh. v2: a prefab (GameObject + Transform + MeshFilter + MeshRenderer + Material, one child).
 // v3: + a MonoBehaviour (OriPortTemplateBehaviour) on the root, for MonoScript / MonoBehaviour objects.
 // v4: + a scene bundle (templatescene): an empty-ish scene holding one prefab instance, for the scene bundle layout.
+// v7: + an audio mixer prototype.
 // v6: + an audio clip prototype.
 // v5: + built-in component prototypes with Unity 2022's default values (physics, line/trail renderers, particle
 //     system, text mesh, animation, audio source, camera) and assets (PhysicMaterial, legacy AnimationClip).
@@ -65,6 +66,11 @@ public static class BuildTemplate
         // v6: an audio clip prototype (half a second of silence), in the prefab bundle only.
         WriteSilence("Assets/Template/tplAudio.wav");
         AssetDatabase.ImportAsset("Assets/Template/tplAudio.wav");
+        // v7: an audio mixer prototype (Unity's editor-only factory, reached by reflection).
+        AssetDatabase.DeleteAsset("Assets/Template/tplMixer.mixer");
+        var mixerType = typeof(UnityEditor.Editor).Assembly.GetType("UnityEditor.Audio.AudioMixerController", true);
+        mixerType.GetMethod("CreateMixerControllerAtPath", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+            .Invoke(null, new object[] { "Assets/Template/tplMixer.mixer" });
         PrefabUtility.SaveAsPrefabAsset(root, "Assets/Template/tplPrefab.prefab");
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
@@ -79,7 +85,7 @@ public static class BuildTemplate
         var build = new AssetBundleBuild
         {
             assetBundleName = "template",
-            assetNames = new[] { "Assets/Template/tplPrefab.prefab", "Assets/Template/tplTexture.asset", "Assets/Template/tplMesh.asset", "Assets/Template/tplAudio.wav" },
+            assetNames = new[] { "Assets/Template/tplPrefab.prefab", "Assets/Template/tplTexture.asset", "Assets/Template/tplMesh.asset", "Assets/Template/tplAudio.wav", "Assets/Template/tplMixer.mixer" },
         };
         foreach (var (target, dir) in new[] { (BuildTarget.StandaloneWindows64, "Bundles/win"), (BuildTarget.Android, "Bundles/android") })
         {

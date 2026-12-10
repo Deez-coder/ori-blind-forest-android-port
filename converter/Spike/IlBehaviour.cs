@@ -74,6 +74,28 @@ static partial class Program
         var app = Unity("Application");
         var padExclusive = Static(pad, "get_Exclusive", ts.Boolean);
 
+        // Resources.Load (all three forms) -> OriPortResources.Load: the game's resources are in a converted bundle.
+        {
+            var res = Rt("OriPortResources"); int n = 0;
+            foreach (var m in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+                foreach (var ins in m.Body.Instructions)
+                {
+                    if (ins.Operand is not MethodReference mr || mr.Name != "Load" || mr.DeclaringType.FullName != "UnityEngine.Resources") continue;
+                    if (mr is GenericInstanceMethod gi)
+                    {
+                        var open = new MethodReference("Load", ts.Void, res) { HasThis = false };
+                        var gp = new GenericParameter("T", open); open.GenericParameters.Add(gp); open.ReturnType = gp;
+                        open.Parameters.Add(new ParameterDefinition(ts.String));
+                        var inst = new GenericInstanceMethod(open); inst.GenericArguments.Add(gi.GenericArguments[0]);
+                        ins.Operand = inst;
+                    }
+                    else ins.Operand = Static(res, "Load", mr.ReturnType, mr.Parameters.Select(p => p.ParameterType).ToArray());
+                    n++;
+                }
+            if (n < 15) Fail($"Resources.Load: {n} calls, expected about 20");
+            else count($"behaviour: Resources.Load -> OriPortResources ({n} calls)");
+        }
+
         // EnvironmentLight.ClearBind: the two SetColor calls on texture slots become no-ops (pop their 3 arguments).
         if (Method("EnvironmentLight", "ClearBind") is { } clearBind)
         {

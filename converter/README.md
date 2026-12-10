@@ -313,7 +313,27 @@ phone).
 - **Memory**: 862 MB PSS with level 3, its five bundles and all clips loaded. Too much for low-end phones; to
   investigate: DXT textures are unpacked to RGBA on the phone (-> ASTC), the preload list loads everything up front.
 
-Not converted yet: the AudioMixer (22 groups), 2 Fonts, RenderTextures in levels, game shaders.
+Not converted yet (as of 5d; the AudioMixer followed in step 6): 2 Fonts, RenderTextures in levels, game shaders.
+
+## Step 6 (2026-12-10): the game boots itself on the phone
+
+The test app's boot mode (a file named `boot` in its data folder) loads the shared and scene bundles and then only
+calls `Application.LoadLevel("loadBootstrap")`, the game's first scene. The game's own code does the rest:
+loadBootstrap -> shaderPrewarm + introLogos -> titleScreenSwallowsNest, game state Logos -> **StartScreen** after about
+12 s. 60 fps on the S24 Ultra, 0 missing scripts, no crash in 60 s. **The picture is blank white** (no game shaders).
+
+- **Resources.Load**: `ilpatch` points the game's 21 calls at `OriPortResources` (`unity/Assets/OriPort/Platform`),
+  which loads from the resources bundle by the original path (`res/<path>`, from globalgamemanagers' ResourceManager).
+  `preloadres` writes each path's preload list. 97 of 102 paths; the other 5 are shaders.
+- **Global settings** (`HybridClrSpike/sync-game-settings.sh`): layer and tag names, collision matrix, gravity -45,
+  1/60 s step, default physics material, voice counts. The shareable app must get these from the player's files or
+  carry its own list of names (layer/tag names cannot be set at runtime).
+- **AudioMixer** (classes 241, 243, 245): same layout in 2022, copied by name over a template v7 prototype. Without
+  it every sound threw and leaked an object (about 120 per second).
+- `shaderPrewarm` (level 302) must exist: the bootstrap waits for it.
+
+Errors left (16 kinds): 15 come from missing shaders. The other, once per boot: `SceneRootRecruiter.Awake`, with
+`introLogos` loaded twice; not understood yet (port bug or original behaviour).
 
 ## Next
 

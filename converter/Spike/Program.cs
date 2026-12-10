@@ -26,6 +26,7 @@ static partial class Program
         if (args.Length >= 6 && args[0] == "shared") return Shared(args[1], args[2], args[3], args[4], args[5], args.Length > 6 ? args[6] : null);
         if (args.Length >= 2 && args[0] == "loadorder") return LoadOrder(args[1]);
         if (args.Length >= 5 && args[0] == "preload") return Preload(args[1], args[2], args[3], args[4]);
+        if (args.Length >= 5 && args[0] == "preloadres") return PreloadResources(args[1], args[2], args[3], args[4]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
         if (args.Length >= 3 && args[0] == "verify") return Verify(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);

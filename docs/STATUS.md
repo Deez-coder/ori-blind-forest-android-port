@@ -80,7 +80,10 @@ HybridCLR. Step 5a passed on the phone: a whole level converted to a scene bundl
 scripts, and spawns the game's real game controller. Build: `spike/step5c/build.sh`, run: `phone.sh` (private).
 Step 5d: audio works on the phone (FSB5 copied as is); the
 game has no AnimationClips. Memory is 862 MB with level 3: too much for low-end phones.
-Next: game startup (boot scene, global settings, Resources.Load), game shaders, all levels.
+Step 6: **the game boots itself on the phone from converted data** (bootstrap -> logos -> title screen state, 60 fps),
+with a blank white picture: no game shaders yet. Build/run: private `spike/step6/build.sh "<levels>"`, `boot.sh [push]`.
+Next: game shaders (the PC path already lifts 3,806 of 3,811 to source; the phone needs them compiled without Unity),
+memory, all levels.
 
 ## Next checks, in order
 

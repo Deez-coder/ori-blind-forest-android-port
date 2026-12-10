@@ -1,1 +1,8 @@
-{ "name": "Boot", "references": ["HybridCLR.Runtime"], "autoReferenced": true }
+{
+    "name": "Boot",
+    "references": [
+        "HybridCLR.Runtime",
+        "OriPort.Runtime"
+    ],
+    "autoReferenced": true
+}

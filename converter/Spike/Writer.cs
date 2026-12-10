@@ -393,6 +393,28 @@ static partial class Program
 
         string? cabName;
 
+        /// Adds names under which assets of this bundle can be loaded (Resources paths). Preload: PreloadResources.
+        public int AddContainerEntries(Source s, AssetsFileInstance from, IEnumerable<(string name, AssetTypeValueField pptr)> entries)
+        {
+            var abInfo = proto[CidAssetBundle];
+            var ab = am.GetBaseField(assets.Inst, abInfo);
+            var cont = ab["m_Container"]["Array"];
+            var list = new List<AssetTypeValueField>(); int missing = 0;
+            foreach (var (name, pptr) in entries.OrderBy(e => e.name, StringComparer.Ordinal))
+            {
+                var r = Target(s, from, pptr, "x");
+                if (r.IsNull) { missing++; Console.WriteLine($"resource not converted: {name} ({TypeName(s.Get(from, pptr).info?.TypeId ?? 0)})"); continue; }
+                var entry = ValueBuilder.DefaultValueFieldFromArrayTemplate(cont);
+                entry["first"].AsString = name;
+                entry["second"]["preloadIndex"].AsInt = 0; entry["second"]["preloadSize"].AsInt = 0;
+                Ptr(entry["second"]["asset"], r, assets);
+                list.Add(entry);
+            }
+            cont.Children = list;
+            abInfo.SetNewData(ab);
+            return list.Count;
+        }
+
         /// Shared mode: the bundle object lists every object (one container entry), and the bundle's file gets its CAB name.
         public void FinishShared(string name, string cab)
         {

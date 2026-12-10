@@ -137,7 +137,7 @@ static partial class Program
                 case CidTransform:
                     return PrefabObject(s, e, where);
                 case CidAudioClip: return AudioAsset(s, e);
-                case 134:               // PhysicMaterial
+                case 134: case 241: case 243: case 245:     // PhysicMaterial, AudioMixer (controller, group, snapshot)
                     return ConvertBuiltinAsset(s, e);
                 // AnimationClip (74): the 5.3 clip layout differs a lot from 2022's; not converted until one is checked.
                 default:
