@@ -6,7 +6,10 @@
   (`_AlphaGrabTex`) with Direct3D's top-down rule. `Glsl.cs` turns it the right way up and refuses a program it doesn't
   recognise. Checked over every shader: 3,839 of 3,846 still translate. Verified
   on the S24 Ultra in the Sunken Glades: the mirrored outlines are gone; the blocky ground edges are a separate matter.
-- The joystick icon in prompts is redrawn (it was cut off in the "jump down" sign). Not yet seen on a phone.
+- Prompt icons: every one had its white ring trimmed off (the joystick looked off centre), because ours are drawn on the game's
+  own button shape. They now get a whole square (`OriPortTouchState.Square`). Redrawing the joystick alone did not
+  fix it (user, 2026-12-10). On the phone the rings show whole
+  and centred (Jump, tick, copy, delete, back); **the joystick icon itself is for the user to check**.
 - The touch icons were seen in an in-game sign during the user's play.
 - Docs and knowledge base brought up to date: STATUS rewritten, stale "needs a PC" statements removed, changelog dates corrected.
 - **Fixed: the game froze after leaving and reopening it.** It switched `Application.runInBackground` on focus changes; on

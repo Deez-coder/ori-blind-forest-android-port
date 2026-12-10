@@ -83,6 +83,7 @@ public static class OriPortTouchState
             icon.transform.SetParent(shelf.transform, false);
             icon.transform.localScale = model.Icon.transform.localScale * Bigger;
             foreach (var r in icon.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = new Material(r.sharedMaterial) { mainTexture = picture };
+            foreach (var f in icon.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null) f.sharedMesh = Square(f.sharedMesh.bounds);
             font.Icons.Add(new TextBoxIconsFontGenerator.IconData { Character = letter.ToString(), Icon = icon, Width = model.Width * Bigger });
             var like = chars['e' - '!'];
             chars[letter - '!'] = new CatlikeCoding.TextBox.BitmapFontChar
@@ -98,6 +99,22 @@ public static class OriPortTouchState
         Debug.Log("[OriPort] prompts: " + put + " touch icons");
     }
     const float Bigger = 1.2f;
+
+    // The game's icons are cut to the shape of its own button picture, which trims ours (the ring and the stick's frame).
+    // A whole square, larger because our ring has a margin around it.
+    static Mesh Square(Bounds b)
+    {
+        float h = Mathf.Max(b.extents.x, b.extents.y) * 1.2f;
+        Vector3 c = b.center, x = new Vector3(h, 0f, 0f), y = new Vector3(0f, h, 0f);
+        return new Mesh
+        {
+            name = "OriPort icon",
+            vertices = new[] { c - x - y, c + x - y, c - x + y, c + x + y },
+            uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) },
+            colors = new[] { Color.white, Color.white, Color.white, Color.white },
+            triangles = new[] { 0, 2, 1, 1, 2, 3 },
+        };
+    }
 
     static bool AtWell()
     {

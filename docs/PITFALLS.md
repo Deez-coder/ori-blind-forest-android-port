@@ -166,6 +166,11 @@ Unity decides the texture direction when it compiles a shader, so D3D11 bytecode
 translates without an error and looks almost right. Look for a mirrored ghost of the scene. Effects that use
 `_ProjectionParams.x` are safe: Unity sets it per platform.
 
+## Prompt icons lost their edges: the game's icon mesh (2026-12-10)
+
+The game draws each prompt icon on a mesh trimmed to its own picture, so a new texture on it shows only its middle. Replace the
+mesh as well. The first "fix" redrew the joystick picture without looking at why its ring was missing.
+
 ## A bug described in the user's words was the bug (2026-12-10)
 
 "A flipped around version of the terrain" was literally the cause, while contrast-boosted screenshots showed nothing. Ask for the
