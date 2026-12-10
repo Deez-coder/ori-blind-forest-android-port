@@ -186,3 +186,8 @@ milestone lands, rewrite STATUS instead of adding lines to it.
 A NativeAOT program aborts with "Cannot get required symbol ... from libssl" at the first MD5/SHA call, libraries included, and
 Mono.Cecil can't resolve `netstandard`/`mscorlib` from a .NET install that isn't there. Both work on the PC and hide until the
 phone. Own hashes (`Hashes.cs`); give Cecil's resolver every folder; `netstandard.dll` next to the compat layouts.
+
+## Converted objects pointing at objects not converted yet
+
+A converter that fills in each object while walking the tree silently drops references further down it (930 joints lost their connected body, found only when a
+tester couldn't pass the first lake). Give every object its ID first, fill them in after, and count references before and after.

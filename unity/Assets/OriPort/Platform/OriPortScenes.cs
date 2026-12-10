@@ -61,7 +61,7 @@ public static class OriPortScenes
         foreach (var b in needs) Open("shared/" + b);
         Open(path);
         Debug.Log("[OriPort] scene " + scene + ": opened " + (s_open.Count - before) + " bundles (" + s_open.Count + " open) in " +
-                  Mathf.RoundToInt((Time.realtimeSinceStartup - t) * 1000f) + " ms");
+                  Mathf.RoundToInt((Time.realtimeSinceStartup - t) * 1000f) + " ms" + OriPortBoot.Memory());
     }
 
     // The shapes of UnityEngine.Application's old calls.

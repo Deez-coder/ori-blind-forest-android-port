@@ -40,6 +40,13 @@ public class InstallService extends Service {
 
     static File gameDir(Context c) { return new File(c.getExternalFilesDir(null), "game"); }
     static boolean installed(Context c) { return new File(gameDir(c), "installed.txt").isFile(); }
+    /* The game was set up by an older version of the app and should be set up again (Install.cs, Format). */
+    static final String FORMAT = "3";
+    static boolean outdated(Context c) {
+        if (!installed(c)) return false;
+        try (BufferedReader r = new BufferedReader(new java.io.FileReader(new File(gameDir(c), "installed.txt")))) { return !FORMAT.equals(r.readLine()); }
+        catch (java.io.IOException e) { return true; }
+    }
     static boolean unfinished(Context c) { return !installed(c) && new File(gameDir(c), "work").isDirectory(); }
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -62,7 +69,7 @@ public class InstallService extends Service {
             if (stopping) bad = null;
             error = bad; running = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
-            if (installed(this) || bad != null)
+            if ((installed(this) && !outdated(this)) || bad != null)
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(2, base(bad == null ? "The game is ready to play" : "The game setup stopped").setAutoCancel(true).build());
             stopSelf();
         }, "install").start();

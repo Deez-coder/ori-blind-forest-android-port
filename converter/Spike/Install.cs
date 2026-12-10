@@ -54,6 +54,10 @@ static partial class Program
 
     static readonly string[] GameDlls = { "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged", "Assembly-CSharp-firstpass", "Assembly-CSharp" };
 
+    // Goes up when what this makes changes, so that a game set up before is set up again (InstallService.FORMAT says the same).
+    //   1: 0.1.0   2: sorting layers (0.1.1, not given out)   3: references between components (joints), 0.1.2
+    const string Format = "3";
+
     static int InstallAll(string[] args)
     {
         string game = args[1], kit = args[2], output = args[3];
@@ -66,7 +70,9 @@ static partial class Program
         string Dir(string d) { string p = Path.Combine(output, d); Directory.CreateDirectory(p); return p; }
         string work = Dir("work"), meta = Dir("work/meta"), raw = Dir("work/raw"), listed = Dir("work/listed"), packed = Dir("shared"), scenes = Dir("scenes"), dlls = Dir("dlls"); string mark = Path.Combine(output, "installed.txt");
         var screen = Console.Out;
-        if (File.Exists(mark)) File.Delete(mark);
+        // What an older version of this program made is thrown away: the game must be set up again.
+        string made = Path.Combine(output, "format.txt");
+        bool stale = !(File.Exists(made) && File.ReadAllText(made).Trim() == Format) && (File.Exists(mark) || Directory.EnumerateFileSystemEntries(scenes).Any() || Directory.EnumerateFileSystemEntries(packed).Any());
         var log = new StreamWriter(Path.Combine(output, "install.log"), append: true) { AutoFlush = true };
         Console.SetOut(TextWriter.Synchronized(log));
         void Say(string t) { lock (screen) { screen.WriteLine(t); screen.Flush(); } }
@@ -107,8 +113,16 @@ static partial class Program
 
         // Everything must be there before the first file goes.
         var missing = shared.Append("resources").Select(n => n + ".assets").Concat(GameDlls.Select(d => "Managed/" + d + ".dll")).Append("globalgamemanagers").Where(f => !Have(f))
-            .Concat(levels.Where(l => !File.Exists(SceneOf(l.name)) && !Have(l.file)).Select(l => l.file)).ToList();
+            .Concat(levels.Where(l => (stale || !File.Exists(SceneOf(l.name))) && !Have(l.file)).Select(l => l.file)).ToList();
         if (missing.Count > 0) { Say($"error missing game files: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? $" and {missing.Count - 5} more" : "")}"); return 3; }
+
+        if (File.Exists(mark)) File.Delete(mark);
+        if (stale)
+        {
+            foreach (var d in new[] { packed, scenes, dlls, meta, raw, listed }) { Directory.Delete(d, true); Directory.CreateDirectory(d); }
+            foreach (var f in Directory.GetFiles(work)) File.Delete(f);
+        }
+        File.WriteAllText(made, Format + "\n");
 
         // Progress goes by how long things take: a shared file by its size, a level about as long as 12 MB.
         var weight = shared.Append("resources").ToDictionary(n => n, n => 5 + (int)(Big(n) >> 20));
@@ -212,7 +226,7 @@ static partial class Program
         SceneDeps(scenes, meta);
         File.Move(Path.Combine(meta, "scene-deps.txt"), Path.Combine(packed, "scene-deps.txt"), true);
         Directory.Delete(work, true);
-        File.WriteAllText(mark, "1\n");
+        File.WriteAllText(mark, Format + "\n");
         Say("done");
         return 0;
     }

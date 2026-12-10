@@ -62,12 +62,12 @@ public class OriLauncherActivity extends KitActivity {
     Ini install() { return new Ini(new File(config, "install.ini")); }
 
     void gamePage() {
-        boolean have = InstallService.installed(this), busy = InstallService.running;
+        boolean busy = InstallService.running, have = InstallService.installed(this) && !busy, old = InstallService.outdated(this);
         LinearLayout card = card();
         card.addView(text("Ori and the Blind Forest", 20, TEXT, true));
         card.addView(text("Definitive Edition", 13, DIM, false));
         card.addView(space(12));
-        card.addView(statusLine("Game", have ? "ready" : busy ? "setting up" : "not set up yet", have ? OK : WARN));
+        card.addView(statusLine("Game", have ? old ? "needs an update" : "ready" : busy ? "setting up" : "not set up yet", have && !old ? OK : WARN));
         if (have) {
             card.addView(space(16));
             Button play = button("▶  Play", ACCENT);
@@ -77,7 +77,7 @@ public class OriLauncherActivity extends KitActivity {
             card.addView(play, fullWidth(56));
         }
         content.addView(card);
-        if (busy) progressCard(); else if (!have) setupCard(); else leftoversCard();
+        if (busy) progressCard(); else if (!have || old) setupCard(); else leftoversCard();
     }
 
     void progressCard() {
@@ -113,10 +113,12 @@ public class OriLauncherActivity extends KitActivity {
 
     void setupCard() {
         LinearLayout c = card();
-        boolean unfinished = InstallService.unfinished(this);
-        c.addView(header(unfinished ? "Carry on setting up" : "Set up the game"));
+        boolean unfinished = InstallService.unfinished(this), old = InstallService.outdated(this);
+        c.addView(header(unfinished ? "Carry on setting up" : old ? "Set up the game again" : "Set up the game"));
         c.addView(text("You need your own PC copy of Ori and the Blind Forest: Definitive Edition. Copy its folder to this phone, for example into "
                 + "Download, and choose it here. Nothing is sent anywhere.", 13, DIM, false));
+        if (old) { c.addView(space(6)); c.addView(warning("This version fixes how the game is converted, so it has to be set up once more, from the same PC files. "
+                + "Your saves are kept. You can still play without it.")); }
         if (InstallService.error != null) { c.addView(space(6)); c.addView(warning("It stopped: " + InstallService.error)); }
         c.addView(space(10));
 
@@ -278,7 +280,7 @@ public class OriLauncherActivity extends KitActivity {
                     + "phone " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                     + (Build.VERSION.SDK_INT >= 31 ? "chip " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL + "\n" : "")
                     + "abi " + String.join(" ", Build.SUPPORTED_ABIS) + "\n"
-                    + "game " + (InstallService.installed(this) ? "installed" : InstallService.unfinished(this) ? "unfinished" : "missing") + "\n";
+                    + "game " + (InstallService.installed(this) ? "installed" + (InstallService.outdated(this) ? ", by an older version" : "") : InstallService.unfinished(this) ? "unfinished" : "missing") + "\n";
             z.putNextEntry(new ZipEntry("info.txt"));
             z.write(info.getBytes(StandardCharsets.UTF_8));
             z.closeEntry();
@@ -290,6 +292,28 @@ public class OriLauncherActivity extends KitActivity {
                 if (!src.isFile()) continue;
                 z.putNextEntry(new ZipEntry(f[1]));
                 try (InputStream in = new FileInputStream(src)) { pipe(in, z); }
+                z.closeEntry();
+            }
+            /* Unity's crash reports, the newest three. */
+            File[] crashes = root.listFiles((d, n) -> n.startsWith("tombstone"));
+            if (crashes != null) {
+                java.util.Arrays.sort(crashes, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+                for (int i = 0; i < Math.min(3, crashes.length); i++) {
+                    ZipEntry e = new ZipEntry("crash-" + crashes[i].getName() + ".txt");
+                    e.setTime(crashes[i].lastModified());
+                    z.putNextEntry(e);
+                    try (InputStream in = new FileInputStream(crashes[i])) { pipe(in, z); }
+                    z.closeEntry();
+                }
+            }
+            /* Why Android says this app's processes ended: crash, out of memory, closed... (Android 11 and newer). */
+            if (Build.VERSION.SDK_INT >= 30) {
+                StringBuilder s = new StringBuilder();
+                for (android.app.ApplicationExitInfo x : ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getHistoricalProcessExitReasons(null, 0, 10))
+                    s.append(new java.util.Date(x.getTimestamp())).append("  ").append(x.getProcessName()).append("  reason ").append(x.getReason())
+                            .append(" status ").append(x.getStatus()).append("  memory ").append(x.getRss() >> 10).append(" MB  ").append(x.getDescription()).append("\n");
+                z.putNextEntry(new ZipEntry("exits.txt"));
+                z.write(s.toString().getBytes(StandardCharsets.UTF_8));
                 z.closeEntry();
             }
             Process p = new ProcessBuilder("logcat", "-d", "-v", "threadtime", "-b", "main,system,crash").redirectErrorStream(true).start();

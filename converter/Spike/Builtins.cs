@@ -40,11 +40,16 @@ static partial class Program
                 var old = Console.Out; Console.SetOut(w); PrintField(src, 0); Console.SetOut(old);
             }
             var r = Reserve(o, file, info.PathId);
-            var dst = Field(cid);
-            CopyByName(s, file, src, dst, o, TypeName(cid));
-            Adjust(cid, src, dst);
-            if (!dst["m_GameObject"].IsDummy) Ptr(dst["m_GameObject"], go, o);
-            Write(r, cid, dst);
+            // Filled in once every object has its place (WriteBehaviours): one can point at an object further down the tree, e.g. a
+            // joint at the body it hangs on. Done at once, that reference would be empty, and the joint would pull to the world's origin.
+            late.Enqueue(() =>
+            {
+                var dst = Field(cid);
+                CopyByName(s, file, src, dst, o, TypeName(cid));
+                Adjust(cid, src, dst);
+                if (!dst["m_GameObject"].IsDummy) Ptr(dst["m_GameObject"], go, o);
+                Write(r, cid, dst);
+            });
             return r;
         }
 

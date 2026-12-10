@@ -17,6 +17,8 @@ static partial class Program
     {
         readonly Queue<(AssetsFileInstance file, AssetFileInfo info, Ref id, Ref go)> pending = new();
 
+        readonly Queue<Action> late = new();        // built-in components
+
         Ref QueueBehaviour(AssetsFileInstance file, AssetFileInfo info, Ref go, Out o)
         {
             if (map.TryGetValue((file.path, info.PathId), out var known)) return known;
@@ -29,11 +31,12 @@ static partial class Program
         bool HasScript(Source s, AssetsFileInstance file, AssetFileInfo info) =>
             s.Get(file, am.GetBaseField(file, info, AssetReadFlags.SkipMonoBehaviourFields)["m_Script"]).baseField != null;
 
-        /// Writes every queued MonoBehaviour (components of the copied trees, then the assets they reference).
+        /// Writes every queued built-in component and MonoBehaviour (components of the copied trees, then the assets they reference).
         public void WriteBehaviours(Source s)
         {
-            while (pending.Count > 0)
+            while (pending.Count > 0 || late.Count > 0)
             {
+                if (late.TryDequeue(out var component)) { component(); continue; }
                 var (file, info, r, go) = pending.Dequeue();
                 var bf = am.GetBaseField(file, info);
                 if (bf == null) { skipped.Add($"MonoBehaviour {info.PathId}: unreadable"); continue; }

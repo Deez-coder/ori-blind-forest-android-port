@@ -353,3 +353,9 @@ half-speed play. Confirmed in the editor (2026-12-07): see "Time-step slowdown" 
 - Seen on the phone as the ground's outline mirrored over the sky and trees. Fixed and confirmed on
   the phone (2026-12-10).
 - The post shader's own flip (`_MainTex_TexelSize.y < 0`) needs no change: on OpenGL that value is never negative.
+
+## Sorting layers (2026-12-10)
+
+Nearly every sprite is on one of the game's ten sorting layers, in drawing order: water, earlyZ, fillsZ, farBackground, background, center, lighting,
+distortion, foreground, farForeground (globalgamemanagers, TagManager). 5.3 stores a renderer's layer ID; 2022 also the layer's place in the list
+(`m_SortingLayer`, Default = 0). Uber shaders are ZTest Less and nearly all ZWrite Off; only about a dozen write depth, so the order matters.

@@ -110,8 +110,18 @@ static partial class Program
         Ref Reserve(Out o, AssetsFileInstance file, long srcId) =>
             o.StablePath != null && srcId != 0 && file.path == o.StablePath ? new Ref(o, StableId(srcId)) : Reserve(o);
 
+        // The game's sorting layers after Default, first drawn first (its TagManager): water, earlyZ, fillsZ, farBackground, background,
+        // center, lighting, distortion, foreground, farForeground. Solid sprites are drawn in two parts: a rough middle in earlyZ,
+        // then its soft edge. 2022 stores a renderer's layer ID and the layer's place in this list; 5.3 only the ID.
+        static readonly uint[] SortingLayers = { 2604243991, 3952829685, 4278613593, 157001373, 2019375385, 23812717, 966164247, 325440903, 3246721801, 2015828917 };
+
         void Write(Ref r, int cid, AssetTypeValueField f, ushort scriptIndex = 0xffff, string? countAs = null)
         {
+            if (f["m_SortingLayer"] is { IsDummy: false } place && f["m_SortingLayerID"].AsInt is var layer and not 0)
+            {
+                int k2 = Array.IndexOf(SortingLayers, (uint)layer);
+                if (k2 < 0) skipped.Add($"sorting layer {(uint)layer} unknown"); else place.AsShort = (short)(k2 + 1);
+            }
             var info = NewInfo(r.O!, r.Id, cid, scriptIndex);
             info.SetNewData(f);
             r.O!.Inst.file.Metadata.AddAssetInfo(info);
@@ -212,6 +222,7 @@ static partial class Program
                         for (int k = 0; k < list.Count; k++) Ptr(list[k], ConvertMaterial(s, ce.file, mats[k]), o);
                         arr.Children = list;
                         if (!src["m_SortingOrder"].IsDummy) mr["m_SortingOrder"].AsShort = (short)src["m_SortingOrder"].AsInt;
+                        if (!src["m_SortingLayerID"].IsDummy) mr["m_SortingLayerID"].AsInt = src["m_SortingLayerID"].AsInt;      // Write adds the layer's place
                         mr["m_CastShadows"].AsByte = 0; mr["m_ReceiveShadows"].AsByte = 0;
                         Write(r, CidMeshRenderer, mr); break;
                     }
@@ -272,7 +283,9 @@ static partial class Program
                 CopyTree(s, trExt.file, trExt.baseField, Ref.Null, assets);
                 counts["prefab from another file"] = counts.GetValueOrDefault("prefab from another file") + 1;
             }
-            return map.TryGetValue((e.file.path, e.info.PathId), out var r) ? r : Ref.Null;
+            if (map.TryGetValue((e.file.path, e.info.PathId), out var r)) return r;
+            skipped.Add($"{where}: reference to an object that is not converted");
+            return Ref.Null;
         }
 
         static AssetTypeValueField ComponentPPtrOf(Source s, AssetsFileInstance file, AssetTypeValueField go, int cid)

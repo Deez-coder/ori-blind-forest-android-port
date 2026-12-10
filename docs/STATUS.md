@@ -22,7 +22,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/OriPort-0.1.0.apk` and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
+2. The user's testers: `release/OriPort-0.1.2.apk (not given out until tested on the user's phone; testers have 0.1.0)` and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
 
@@ -36,8 +36,9 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Known problems
 
 - Two game shaders and a few engine ones don't translate (7 of 3,846; list in converter/README step 7).
-- Blocky steps along foreground ground edges, cause unknown (not the flipped screen copy: still there after that fix). The user
-  is fine with them. Soft sprites with hard edges (pale blob over Naru, title corners): not rechecked since the fix.
+- Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (not yet seen on a phone). Missing logs on the first lake: lost joint links, the same.
+- Crash after the prologue on a Huawei ANG-LX1 (Mali): unknown. Running out of memory is one guess (no DXT support: textures unpacked).
+-  Soft sprites with hard edges (pale blob over Naru, title corners): not rechecked since the fix.
 - Six audio clips are refused by FMOD; one harmless `SceneRootRecruiter` error at start.
 - Settings: an open dropdown overlaps "ON"; Full Screen and VSync do nothing on a phone.
 - Below 60 fps the game slows down instead of skipping (KNOWLEDGE "Frame timing").

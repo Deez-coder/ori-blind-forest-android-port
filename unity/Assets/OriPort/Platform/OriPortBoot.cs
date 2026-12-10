@@ -36,6 +36,20 @@ public static class OriPortBoot
         Debug.Log($"[OriPort] boot: {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}, GPU {SystemInfo.graphicsDeviceName} " +
                   $"({SystemInfo.graphicsDeviceType}, {SystemInfo.graphicsMemorySize} MB), CPU {SystemInfo.processorType} x" +
                   $"{SystemInfo.processorCount}, RAM {SystemInfo.systemMemorySize} MB, screen {Screen.currentResolution.width}x" +
-                  $"{Screen.currentResolution.height}, resolution scale {ResolutionScale:0.00}, target 60 fps");
+                  $"{Screen.currentResolution.height}, resolution scale {ResolutionScale:0.00}, target 60 fps" +
+                  (SystemInfo.SupportsTextureFormat(TextureFormat.DXT5) ? "" : ", no DXT: textures are unpacked, far more memory"));
+        Application.lowMemory += () => Debug.LogWarning("[OriPort] Android says memory is low" + Memory());
+    }
+
+    /// <summary>", memory X MB, Y free" for the log (a crash report without it can't tell running out of memory from a bug); "" if unknown.</summary>
+    public static string Memory()
+    {
+        try
+        {
+            string stats = OriPortPerfOverlay.PhoneStats == null ? null : OriPortPerfOverlay.PhoneStats();
+            var w = stats == null ? new string[0] : stats.Split('|');
+            return w.Length < 2 ? "" : ", memory " + w[0] + " MB, " + w[1] + " free";
+        }
+        catch (System.Exception) { return ""; }
     }
 }

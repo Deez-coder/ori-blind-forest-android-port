@@ -2,6 +2,15 @@
 
 ## 2026-12-10
 
+- **0.1.2 (with 0.1.1's changes): lost references between components.** Built-in components were converted as the tree was walked, and a reference to an object
+  not reached yet became empty. 930 of the game's 2,420 joint links (70 files) were lost; such a joint is tied to the world's origin. Tester report: the
+  floating logs on the first lake (`floatingLogSetup`, sunkenGladesIntroSplitA) are gone, a softlock. Fixed by converting built-in components last. Checked against the
+  originals on the PC: all joint links and all 173,648 renderers' layers and orders agree. **Not yet tested on a phone.** `Install.Format` = 3.
+- **0.1.1 (not given out):** the converter dropped every MeshRenderer's sorting layer (Writer.cs), so props were drawn in the wrong
+  order. Probably the cause of the testers' jagged, invisible and clipping props, and of our own "blocky ground edges". Needs a new setup:
+  `format.txt` / `Install.Format` = 2, and the launcher asks for it (saves are kept).
+- Crash report: Huawei ANG-LX1 (Mali-G57, Android 10), right after the prologue, last log line `sunkenGladesIntroSplitB`. Cause unknown; the log has no crash
+  details. 0.1.1 logs memory at each scene load and low-memory warnings, and exports Unity's crash files and Android's exit reasons.
 - Every update is numbered from now on (D25): `release/release.sh`, `release/CHANGES.md`. The first testers have 0.1.0.
 - **OriPort 0.1.0, the first build for testers** (`release/`, guide `release/TESTERS.md`): app ID `com.oriport.ori`, its own signing key,
   our own icon (a soul flame), no permissions for files or the network. The setup needs no "all files" access any more (D23).

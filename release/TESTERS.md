@@ -1,4 +1,4 @@
-# OriPort 0.1.0: guide for testers
+# OriPort 0.1.2: guide for testers
 
 OriPort runs **Ori and the Blind Forest: Definitive Edition** on Android, from your own PC copy. The app contains no
 game files.
@@ -16,14 +16,19 @@ game files.
 
 1. **On your PC,** in Steam: right-click the game, then Manage > Browse local files. You need the folder **`oriDE_Data`** (about 11 GB).
 2. **Copy that folder to your phone** with a USB cable, into a new folder: `Download/Ori`.
-3. **Install `OriPort-0.1.0.apk`** on the phone. Android asks whether to allow apps from this source: allow it.
+3. **Install `OriPort-0.1.2.apk`** on the phone. Android asks whether to allow apps from this source: allow it.
 4. Open OriPort and tap **Choose the game folder**. Open `Download`, then `Ori`, tap **Use this folder**, then **Allow**.
    (Android doesn't allow choosing `Download` itself.)
 5. Tap **Set up the game**. It takes about 10 minutes on a fast phone and longer on others. Plug the phone in: it gets
    warm. You can use other apps meanwhile. If it stops, tap **Carry on**.
 6. Tap **Play**.
 
-When it says "ready", you can delete `Download/Ori`.
+When it says "ready", you can delete `Download/Ori`. **If you have the space, keep it for now:** some updates need the game to be set
+up again, and then you don't have to copy it again. For the same reason, leave "Delete the game files as it goes" off.
+
+### Updating from 0.1.0
+
+Install 0.1.2 over it, then set up the game again when the app asks: it needs the PC files once more. Your saves are kept.
 
 ## Playing
 
@@ -51,7 +56,7 @@ The log holds technical information (phone model, settings, the game's messages)
 ## Known problems
 
 - The Theater's videos don't play.
-- Some foreground ground edges look blocky.
+- The game crashes after the prologue on at least one phone.
 - In the settings, an open list overlaps other text; Full Screen and VSync do nothing.
 
 ## Please don't share
