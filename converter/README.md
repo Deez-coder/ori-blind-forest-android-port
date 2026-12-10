@@ -300,6 +300,21 @@ Correction: on 2026-12-09 this section blamed the refused bundle on load order a
 Both were wrong (a stale report file was read after the editor crashed; all five bundles load in any order on the
 phone).
 
+## Step 5d (2026-12-10): audio clips; no animation clips needed
+
+- **AnimationClips: the game has none** (class census over all 303 levels and 305 .assets files:
+  `classes <tpk> <dir> "*.assets"`). Its few Animation components are empty; Ori animates through its own scripts.
+- **Audio** (`Audio.cs`): 2,161 AudioClips in 163 shared files, 972 MB. They are FSB5 Vorbis banks in `*.resource`
+  files; Unity 2022 plays the same format, so the bytes are copied unchanged into `<CAB>.resource` inside the bundle
+  (`m_Resource.m_Source` = `archive:/<CAB>/<CAB>.resource`). Prototype: template v6.
+- **Phone**: 568 clips reachable from level 3: 567 load (4 of them streaming), 16 of 16 played clips produced sound
+  (measured with `GetOutputData`). Known issue: `oriSpeechMedB` (resources.assets) is refused by FMOD every time
+  ("Unsupported file or audio format") although its bytes are an exact copy with a valid FSB5 header.
+- **Memory**: 862 MB PSS with level 3, its five bundles and all clips loaded. Too much for low-end phones; to
+  investigate: DXT textures are unpacked to RGBA on the phone (-> ASTC), the preload list loads everything up front.
+
+Not converted yet: the AudioMixer (22 groups), 2 Fonts, RenderTextures in levels, game shaders.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).

@@ -409,10 +409,17 @@ static partial class Program
         public void Save(string output)
         {
             var dirs = bun.file.BlockAndDirInfo.DirectoryInfos;
+            dirs.RemoveAll(d => d.Name.EndsWith(".resource"));      // the template's audio clip data
             if (cabName != null)
             {
                 string old = dirs[assetsIndex].Name;
                 dirs[assetsIndex].Name = cabName;
+                if (audioData != null)
+                {
+                    var res = AssetBundleDirectoryInfo.Create(cabName + ".resource", false);
+                    res.SetNewData(audioData.ToArray());
+                    dirs.Add(res);
+                }
                 if (dirs.Count > 1) foreach (var d in dirs) if (d.Name.StartsWith(old + ".")) d.Name = cabName + d.Name[old.Length..];   // .resS / .resource
             }
             if (sceneName != null)

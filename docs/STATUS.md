@@ -78,7 +78,9 @@ HybridCLR. Step 5a passed on the phone: a whole level converted to a scene bundl
 (physics, ParticleSystem, ...) and legacy particles (as Compat stand-ins) convert, values checked. Step 5c passed on the phone (2026-12-10): shared files
 (sharedassetsN, resources) convert to their own bundles that levels reference; level 3 loads with all five, 0 missing
 scripts, and spawns the game's real game controller. Build: `spike/step5c/build.sh`, run: `phone.sh` (private).
-Next: AnimationClips, AudioClips, game startup (boot scene, global settings, Resources.Load), game shaders, all levels.
+Step 5d: audio works on the phone (FSB5 copied as is); the
+game has no AnimationClips. Memory is 862 MB with level 3: too much for low-end phones.
+Next: game startup (boot scene, global settings, Resources.Load), game shaders, all levels.
 
 ## Next checks, in order
 

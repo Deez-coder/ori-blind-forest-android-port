@@ -33,7 +33,7 @@ static partial class Program
         // Classes a shared bundle holds (so a reference into one is valid).
         bool Convertible(int cid) =>
             cid is CidGameObject or CidTransform or CidMeshFilter or CidMeshRenderer or CidMesh or CidMaterial or CidTexture2D
-                or CidMonoBehaviour or 134 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
+                or CidMonoBehaviour or CidAudioClip or 134 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
 
         /// A reference into another shared file: points into that file's bundle (same path ID).
         bool TryExternal(AssetExternal e, out Ref r)
@@ -63,6 +63,8 @@ static partial class Program
             return i + 1;
         }
 
+        public void SetCab(string cab) => cabName = cab;
+
         /// Shared mode: converts every object of `file` the converter knows (prefab trees, assets, data).
         public void ConvertWholeFile(Source s, AssetsFileInstance file)
         {
@@ -74,7 +76,7 @@ static partial class Program
             foreach (var info in file.file.AssetInfos)
             {
                 int cid = info.TypeId;
-                string part = cid switch { CidMesh => "meshes", CidMaterial => "materials", CidTexture2D => "textures", 134 => "assets", CidTransform => "trees", CidMonoBehaviour or < 0 => "data", _ => "" };
+                string part = cid switch { CidAudioClip => "assets", CidMesh => "meshes", CidMaterial => "materials", CidTexture2D => "textures", 134 => "assets", CidTransform => "trees", CidMonoBehaviour or < 0 => "data", _ => "" };
                 if (parts.Contains("assets") && part is "meshes" or "materials" or "textures") part = "assets";
                 if (part != "" && !parts.Contains(part)) continue;
                 var e = new AssetExternal { file = file, info = info, baseField = null! };
@@ -85,11 +87,11 @@ static partial class Program
                         if (tr["m_Father"]["m_PathID"].AsLong == 0 && !map.ContainsKey((file.path, info.PathId)))
                             CopyTree(s, file, tr, Ref.Null, assets);
                         break;
-                    case CidMesh: case CidMaterial: case CidTexture2D: case 134:
+                    case CidMesh: case CidMaterial: case CidTexture2D: case CidAudioClip: case 134:
                         if (map.ContainsKey((file.path, info.PathId))) break;
                         e.baseField = am.GetBaseField(file, info);
                         if (cid == CidMesh) MeshAsset(s, e); else if (cid == CidMaterial) MaterialAsset(s, e);
-                        else if (cid == CidTexture2D) TextureAsset(s, e); else ConvertBuiltinAsset(s, e);
+                        else if (cid == CidTexture2D) TextureAsset(s, e); else if (cid == CidAudioClip) AudioAsset(s, e); else ConvertBuiltinAsset(s, e);
                         break;
                     case CidMonoBehaviour:
                     case < 0:
@@ -114,6 +116,7 @@ static partial class Program
         var w = new BundleWriter(s.Am, template);
         if (compatDir != null) w.CompatLayouts = new MonoCecilTempGenerator(compatDir);
         string name = Path.GetFileNameWithoutExtension(src);
+        w.SetCab(CabName(name));
         w.ConvertWholeFile(s, s.Inst);
         w.FinishShared(name, CabName(name));
         w.Save(output);

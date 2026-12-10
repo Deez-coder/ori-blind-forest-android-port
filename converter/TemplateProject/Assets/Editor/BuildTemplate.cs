@@ -7,6 +7,7 @@ using UnityEngine;
 // v1: texture + mesh. v2: a prefab (GameObject + Transform + MeshFilter + MeshRenderer + Material, one child).
 // v3: + a MonoBehaviour (OriPortTemplateBehaviour) on the root, for MonoScript / MonoBehaviour objects.
 // v4: + a scene bundle (templatescene): an empty-ish scene holding one prefab instance, for the scene bundle layout.
+// v6: + an audio clip prototype.
 // v5: + built-in component prototypes with Unity 2022's default values (physics, line/trail renderers, particle
 //     system, text mesh, animation, audio source, camera) and assets (PhysicMaterial, legacy AnimationClip).
 public static class BuildTemplate
@@ -61,6 +62,9 @@ public static class BuildTemplate
             g.AddComponent<AudioSource>();
             g.AddComponent<Camera>().enabled = false;
         });
+        // v6: an audio clip prototype (half a second of silence), in the prefab bundle only.
+        WriteSilence("Assets/Template/tplAudio.wav");
+        AssetDatabase.ImportAsset("Assets/Template/tplAudio.wav");
         PrefabUtility.SaveAsPrefabAsset(root, "Assets/Template/tplPrefab.prefab");
         Object.DestroyImmediate(root);
         AssetDatabase.SaveAssets();
@@ -75,7 +79,7 @@ public static class BuildTemplate
         var build = new AssetBundleBuild
         {
             assetBundleName = "template",
-            assetNames = new[] { "Assets/Template/tplPrefab.prefab", "Assets/Template/tplTexture.asset", "Assets/Template/tplMesh.asset" },
+            assetNames = new[] { "Assets/Template/tplPrefab.prefab", "Assets/Template/tplTexture.asset", "Assets/Template/tplMesh.asset", "Assets/Template/tplAudio.wav" },
         };
         foreach (var (target, dir) in new[] { (BuildTarget.StandaloneWindows64, "Bundles/win"), (BuildTarget.Android, "Bundles/android") })
         {
@@ -86,6 +90,17 @@ public static class BuildTemplate
             Directory.CreateDirectory(dir + "-scene");
             BuildPipeline.BuildAssetBundles(dir + "-scene", new[] { sceneBuild }, BuildAssetBundleOptions.UncompressedAssetBundle, target);
             Debug.Log("[Template] built " + dir);
+        }
+    }
+
+    static void WriteSilence(string path)
+    {
+        using (var w = new BinaryWriter(File.Create(path)))
+        {
+            int bytes = 22050 * 2 / 2;
+            w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes); w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+            w.Write(16); w.Write((short)1); w.Write((short)1); w.Write(22050); w.Write(44100); w.Write((short)2); w.Write((short)16);
+            w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes); w.Write(new byte[bytes]);
         }
     }
 }

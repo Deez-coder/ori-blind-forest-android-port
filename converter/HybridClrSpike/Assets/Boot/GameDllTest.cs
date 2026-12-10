@@ -31,7 +31,41 @@ public class GameDllTest : MonoBehaviour
     int m_Errors;
     Vector2 m_Scroll;
 
-    void Log(string line)
+// Step 5d: converted audio clips. All must load; a few are played (very quietly) and must produce sound.
+    IEnumerator AudioTest()
+    {
+        var clips = Resources.FindObjectsOfTypeAll<AudioClip>();
+        if (clips.Length == 0) { Log("     no audio clips loaded"); yield break; }
+        Array.Sort(clips, (x, y) => string.CompareOrdinal(x.name, y.name));
+        int loaded = 0, failed = 0; var bad = new List<string>();
+        foreach (var c in clips) if (c.loadType != AudioClipLoadType.Streaming) c.LoadAudioData();
+        float end = Time.realtimeSinceStartup + 15f;
+        while (Time.realtimeSinceStartup < end && Array.Exists(clips, c => c.loadState == AudioDataLoadState.Loading)) yield return null;
+        foreach (var c in clips)
+            if (c.loadState == AudioDataLoadState.Failed || c.loadState == AudioDataLoadState.Unloaded && c.loadType != AudioClipLoadType.Streaming) {   // FMOD refusals end as Unloaded
+                failed++; if (bad.Count < 5) bad.Add(c.name); }
+            else if (c.loadState == AudioDataLoadState.Loaded) loaded++;
+        Log($"{(failed == 0 ? "ok  " : "FAIL")} audio clips: {clips.Length}, {loaded} loaded, {failed} failed {string.Join(", ", bad)}");
+        var go = new GameObject("audioTest");
+        if (FindObjectOfType<AudioListener>() == null) go.AddComponent<AudioListener>();
+        var src = go.AddComponent<AudioSource>(); src.volume = 0.02f; src.spatialBlend = 0f; src.ignoreListenerPause = true;
+        AudioListener.pause = false;
+        var pick = new List<AudioClip>(); int streams = 0;
+        foreach (var c in clips) if (c.loadType == AudioClipLoadType.Streaming && streams++ < 4) pick.Add(c);
+        for (int i = 0; i < 12; i++) { var c = clips[i * clips.Length / 12]; if (!pick.Contains(c)) pick.Add(c); }
+        int sounded = 0; var silent = new List<string>(); var buf = new float[1024];
+        foreach (var c in pick)
+        {
+            src.clip = c; src.Play(); float peak = 0, until = Time.realtimeSinceStartup + 0.8f;
+            while (Time.realtimeSinceStartup < until) { yield return null; src.GetOutputData(buf, 0); foreach (float x in buf) peak = Mathf.Max(peak, Mathf.Abs(x)); }
+            src.Stop();
+            if (peak > 1e-5f) sounded++; else silent.Add($"{c.name} ({c.length:0.0} s, {c.loadType})");
+        }
+        Log($"{(sounded == pick.Count ? "ok  " : "FAIL")} audio playback: {sounded} of {pick.Count} clips produced sound ({streams} streaming in total){(silent.Count > 0 ? "; silent: " + string.Join(", ", silent) : "")}");
+        Destroy(go);
+    }
+
+        void Log(string line)
     {
         Debug.Log("[GAME] " + line);
         m_Report.AppendLine(line);
@@ -244,6 +278,7 @@ public class GameDllTest : MonoBehaviour
                     }
                 Log($"{(missing == 0 ? "ok  " : "FAIL")} scene objects: {gos} GameObjects, {gameComps} game components, {missing} missing scripts");
             }
+            yield return AudioTest();
             Application.logMessageReceived -= count;
             Log($"     errors logged by the scene: {m_Errors - errorsBefore} ({counter.Count} distinct)");
             foreach (var kv in counter.OrderByDescending(kv => kv.Value).Take(10)) Log($"       {kv.Value}x {kv.Key.Replace('\n', ' ')}");

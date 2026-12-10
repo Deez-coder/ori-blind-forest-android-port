@@ -61,6 +61,8 @@
 - Converter step 5c (part 1): `shared` command (a sharedassets/resources file -> its own bundle, stable path IDs,
   CAB names), levels reference shared bundles through external entries, `pack` (LZ4), `verify` checks duplicate IDs;
   RunScene `-oriShared`; test app loads shared bundles first. PC: level 3 loads with its five shared bundles.
+- Converter step 5d: audio clips (FSB5 Vorbis copied into the bundle's .resource file), template v6, `classes` takes a
+  file pattern. Phone: 16 of 16 played clips produce sound; one clip of 568 refused by FMOD (known issue).
 - Converter step 5c (part 2): scene preload list (`preload`), compressed meshes, `loadorder`; phone: level 3 with five
   shared bundles, 0 missing scripts. Corrects part 1's load-order explanation.
 - Converter step 5b: built-in components by field name over template v5 prototypes (physics, joints, line/trail,

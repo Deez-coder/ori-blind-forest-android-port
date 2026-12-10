@@ -20,7 +20,7 @@ static partial class Program
         if (args.Length >= 3 && args[0] == "ilpatch") return IlPatch(args);
         if (args.Length >= 3 && args[0] == "ildump") return IlDump(args[1], args[2], args.Length > 3 ? args[3] : null);
         if (args.Length >= 4 && args[0] == "monos") return Monos(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
-        if (args.Length >= 3 && args[0] == "classes") return Classes(args[1], args[2]);
+        if (args.Length >= 3 && args[0] == "classes") return Classes(args[1], args[2], args.Length > 3 ? args[3] : "level*");
         if (args.Length >= 8 && args[0] == "scene") return Scene(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args.Length > 8 ? args[8] : null);
         if (args.Length >= 3 && args[0] == "bundleinfo") return BundleInfo(args[1], args[2]);
         if (args.Length >= 6 && args[0] == "shared") return Shared(args[1], args[2], args[3], args[4], args[5], args.Length > 6 ? args[6] : null);
