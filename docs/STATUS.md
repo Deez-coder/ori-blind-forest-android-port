@@ -83,7 +83,9 @@ game has no AnimationClips. Memory is 862 MB with level 3: too much for low-end 
 Step 6: **the game boots itself on the phone from converted data** (bootstrap -> logos -> title screen state, 60 fps),
 with a blank white picture (fixed in step 7). Build/run: private `spike/step6/build.sh "<levels>"`, `boot.sh [push]`.
 Step 7: **shaders converted without Unity (3,839 of 3,846); the title screen draws on the phone at 60 fps.**
-Next: input past the title screen, memory, all levels.
+Step 8: **the whole game converts (302 levels, 7 min on the PC) and is playable on the phone** into the Sunken Glades,
+with the touch controls. Build/push/play: private `spike/step6/buildall.sh`, `push.sh`, `app.sh`, `play.sh`.
+Next: the user's touch test, memory (ASTC), playing further.
 
 ## Next checks, in order
 

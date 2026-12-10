@@ -359,6 +359,20 @@ is enough: the engine asks the driver for uniforms. Matrices are `vec4 hlslcc_mt
 Open: 7 errors per boot (6 audio clips FMOD refuses, `SceneRootRecruiter` once); faint silhouettes in the title
 screen's top corners, not yet compared with the PC; not played past the title screen; programs are all highp.
 
+## Step 8 (2026-12-10): the whole game converted; gameplay on the phone
+
+- **All 302 levels and 303 shared files convert in 7 minutes on the PC** (3.6 GB, level 302 = shader prewarm left
+  out), 0 dangling references. `preloadall` writes every scene's preload list in one run (shared bundles opened once).
+- Played on the S24 Ultra: title, menus, pause, the prologue (Naru finds Ori, first playable parts), skip prologue,
+  Ori in the Sunken Glades: moving, jumping, taking damage. About 60 fps. No new error kinds.
+- The touch controls (`unity/Assets/OriPort/Android`) are in the test app: `sync-game-test.sh` copies them and
+  `Assets/Plugins/Android/AndroidManifest.xml` starts `OriGameActivity`.
+
+Known: 1.0-1.8 GB of memory (DXT textures are unpacked to RGBA on phones: ASTC is the fix); some soft sprites show
+hard mesh outlines (pale blob over Naru, blocky foreground bushes, title corners; cause unknown); a touch shorter than
+a display frame is lost; the touch right stick covers the menu; no gamepad in the test app (it lacks the Input System
+package); most levels converted but not yet played.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).

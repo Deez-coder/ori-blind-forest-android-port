@@ -10,6 +10,8 @@ cp "$R"/unity/Assets/OriPort/Platform/*.cs "$P/Assets/OriPortRuntime/"
 (cd "$R/unity/Assets/OriPort/Compat" && find . -name '*.cs' | while read f; do mkdir -p "$P/Assets/OriPortCompat/$(dirname "$f")"; cp "$f" "$P/Assets/OriPortCompat/$f"; done)
 echo '{ "name": "OriPort.Runtime", "references": [], "autoReferenced": true }' > "$P/Assets/OriPortRuntime/OriPort.Runtime.asmdef"
 echo '{ "name": "OriPort.Compat", "references": [], "autoReferenced": true }' > "$P/Assets/OriPortCompat/OriPort.Compat.asmdef"
+# The touch controls (the manifest in Assets/Plugins/Android starts them with the game).
+mkdir -p "$P/Assets/Plugins/Android"; cp -r "$R/unity/Assets/OriPort/Android/java/com" "$P/Assets/Plugins/Android/"
 # HybridCLR's generated C# must not become an Assembly-CSharp (that name is the game's hot-update DLL).
 mkdir -p "$P/Assets/HybridCLR/Generate"
 echo '{ "name": "HybridCLRGenerated", "references": [], "autoReferenced": false }' > "$P/Assets/HybridCLR/Generate/HybridCLRGenerated.asmdef"
