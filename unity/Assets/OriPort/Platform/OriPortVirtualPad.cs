@@ -3,17 +3,13 @@
 // One virtual Xbox-style controller that the game reads through XboxControllerInput (builder rules put it at
 // the top of GetAxis / GetButton). It merges:
 //   - the on-screen touch controls (state pushed by the Android side each frame, SetTouchState), and
-//   - any real gamepad, read through Unity's Input System, which normalises Android controller layouts
-//     (the game's own path uses Windows joystick axis numbers that don't match Android).
+//   - any real controller (Gamepad.java reads it, SetPadState).
 // On Android it is the only source ("Exclusive"); on PC it is merged with the game's own XInput/keyboard path,
 // so the touch path can be tested in the editor.
 //
 // Button and axis numbers are the game's XboxControllerInput.Button / .Axis values.
 using System;
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 public static class OriPortVirtualPad
 {
@@ -32,15 +28,17 @@ public static class OriPortVirtualPad
     public static bool Active => true;
     public static bool Exclusive => Application.platform == RuntimePlatform.Android;
 
-    /// <summary>True while a real gamepad gave input recently; the touch overlay hides itself then.</summary>
+    /// <summary>The last input came from a real controller: prompts show its buttons.</summary>
     public static bool GamepadInUse { get; private set; }
+    /// <summary>The controller in use was disconnected (until the next controller input).</summary>
+    public static bool GamepadLost { get; private set; }
+    public static bool AnyPadButton => s_padButtons != 0;
 
-    static int s_touchButtons;
-    static Vector2 s_touchLeft, s_touchRight;
+    static int s_touchButtons, s_padButtons;
+    static Vector2 s_touchLeft, s_touchRight, s_padLeft, s_padRight;
     static readonly bool[] s_buttons = new bool[ButtonCount];
     static readonly float[] s_axes = new float[AxisCount];
     static int s_frame = -1;
-    static float s_lastGamepadInput = -100f;
     static bool s_refreshing;
 
     /// <summary>
@@ -56,6 +54,16 @@ public static class OriPortVirtualPad
         s_touchLeft = Vector2.ClampMagnitude(leftStick, 1f);
         s_touchRight = Vector2.ClampMagnitude(rightStick, 1f);
         if (!s_refreshing) s_frame = -1;   // pushed from outside: recombine on next read
+    }
+
+    /// <summary>A real controller's state, in the same form.</summary>
+    public static void SetPadState(int buttons, Vector2 leftStick, Vector2 rightStick, bool inUse, bool lost)
+    {
+        s_padButtons = buttons;
+        s_padLeft = leftStick;
+        s_padRight = rightStick;
+        GamepadInUse = inUse;
+        GamepadLost = lost;
     }
 
     public static float GetAxis(int axis)
@@ -91,14 +99,14 @@ public static class OriPortVirtualPad
     /// <summary>The launcher's Vibration switch (controls.ini), set at boot.</summary>
     public static bool VibrationEnabled = true;
 
-    /// <summary>Rumble from the game (0..1 low/high frequency motors).</summary>
+    /// <summary>Set by OriPortAndroid: the controller's motors, until the next call.</summary>
+    public static Action<float, float> Rumble;
+
+    /// <summary>Rumble from the game (0..1 low/high frequency motors), when it changes.</summary>
     public static void Vibrate(Vector2 magnitude)
     {
         if (!VibrationEnabled) magnitude = Vector2.zero;
-#if ENABLE_INPUT_SYSTEM
-        var pad = Gamepad.current;
-        if (pad != null) pad.SetMotorSpeeds(Mathf.Clamp01(magnitude.x), Mathf.Clamp01(magnitude.y));
-#endif
+        if (Rumble != null) Rumble(Mathf.Clamp01(magnitude.x), Mathf.Clamp01(magnitude.y));
     }
 
     // Combined once per rendered frame (the game reads from FixedUpdate too, several times a frame).
@@ -114,55 +122,24 @@ public static class OriPortVirtualPad
             finally { s_refreshing = false; }
         }
 
-        for (int i = 0; i < ButtonCount; i++) s_buttons[i] = (s_touchButtons & (1 << i)) != 0;
+        for (int i = 0; i < ButtonCount; i++) s_buttons[i] = ((s_touchButtons | s_padButtons) & (1 << i)) != 0;
         s_axes[LeftStickX] = s_touchLeft.x;
         s_axes[LeftStickY] = s_touchLeft.y;
         s_axes[RightStickX] = s_touchRight.x;
         s_axes[RightStickY] = s_touchRight.y;
         s_axes[DpadX] = Bit(TouchDpadRight) - Bit(TouchDpadLeft);
         s_axes[DpadY] = Bit(TouchDpadUp) - Bit(TouchDpadDown);
-
-#if ENABLE_INPUT_SYSTEM
-        var pad = Gamepad.current;
-        if (pad != null)
-        {
-            bool any = false;
-            Or(ButtonA, pad.buttonSouth.isPressed, ref any);
-            Or(ButtonB, pad.buttonEast.isPressed, ref any);
-            Or(ButtonX, pad.buttonWest.isPressed, ref any);
-            Or(ButtonY, pad.buttonNorth.isPressed, ref any);
-            Or(LeftTrigger, pad.leftTrigger.ReadValue() > TriggerThreshold, ref any);
-            Or(RightTrigger, pad.rightTrigger.ReadValue() > TriggerThreshold, ref any);
-            Or(LeftShoulder, pad.leftShoulder.isPressed, ref any);
-            Or(RightShoulder, pad.rightShoulder.isPressed, ref any);
-            Or(LeftStick, pad.leftStickButton.isPressed, ref any);
-            Or(RightStick, pad.rightStickButton.isPressed, ref any);
-            Or(Select, pad.selectButton.isPressed, ref any);
-            Or(Start, pad.startButton.isPressed, ref any);
-            MaxAxis(LeftStickX, LeftStickY, pad.leftStick.ReadValue(), ref any);
-            MaxAxis(RightStickX, RightStickY, pad.rightStick.ReadValue(), ref any);
-            MaxAxis(DpadX, DpadY, pad.dpad.ReadValue(), ref any);
-            if (any) s_lastGamepadInput = Time.unscaledTime;
-        }
-#endif
-        GamepadInUse = Time.unscaledTime - s_lastGamepadInput < 3f;
+        MaxAxis(LeftStickX, LeftStickY, s_padLeft);
+        MaxAxis(RightStickX, RightStickY, s_padRight);
     }
 
-    static float Bit(int bit) => (s_touchButtons & (1 << bit)) != 0 ? 1f : 0f;
-
-    static void Or(int button, bool pressed, ref bool any)
-    {
-        if (!pressed) return;
-        s_buttons[button] = true;
-        any = true;
-    }
+    static float Bit(int bit) => ((s_touchButtons | s_padButtons) & (1 << bit)) != 0 ? 1f : 0f;
 
     // Takes whichever source is pushed further, per stick, so touch and pad never fight.
-    static void MaxAxis(int x, int y, Vector2 v, ref bool any)
+    static void MaxAxis(int x, int y, Vector2 v)
     {
         const float deadzone = 0.15f;
         if (v.sqrMagnitude < deadzone * deadzone) return;
-        any = true;
         if (v.sqrMagnitude > s_axes[x] * s_axes[x] + s_axes[y] * s_axes[y])
         {
             s_axes[x] = v.x;

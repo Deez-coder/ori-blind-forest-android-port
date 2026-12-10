@@ -203,7 +203,7 @@ about 55 s; durations identical (e.g. Story 692.0 s), `moov` atom at the front. 
   (`XboxController.StartPolling/StopPolling/RetrieveController/Vibrate` → native XInputInterface), used only in
   `XboxControllerInput` and `Core/Devices/XboxControllerManager`.
 - Builder rules (5): `OriPortVirtualPad` answers first in GetAxis/GetButton (Exclusive on Android); XInput
-  polling/vibration skipped on Android, rumble → Input System gamepad. Needs `com.unity.inputsystem` 1.7.0 and
+  polling/vibration skipped on Android, rumble → the gamepad. (Until D22: Input System. It needed `com.unity.inputsystem` 1.7.0 and
   `activeInputHandler: 2` (Both) — compiles with 0 errors (code-only project).
 
 ### Frame timing consequence (from playerData.txt; confirmed in the editor)
@@ -219,8 +219,8 @@ half-speed play. Confirmed in the editor (2026-12-07): see "Time-step slowdown" 
   feeds ControllerButtonInput / ControllerAxisInput), so controller prompts show for gamepad *and* touch input.
 - `XboxLiveController.OnControllerStateChange` (Xbox Live event, no other callers) shows the pause screen
   (`Game.UI.Menu.ShowResumeScreen`) when the controller disconnects. It never fires on Android, so there is no false
-  "reconnect" screen; `OriPortControllerHooks` recreates the behaviour with Input System device-change events.
-- Android gamepad rumble through `Gamepad.SetMotorSpeeds` depends on the controller and Android version `?`.
+  "reconnect" screen; Gamepad.java and the glue recreate the behaviour (tested 2026-12-10).
+- Android gamepad rumble depends on the controller and Android version `?`.
 
 ## Boot sequence and first play-mode runs (2026-12-07, Unity 2022.3.62f3, converted export)
 

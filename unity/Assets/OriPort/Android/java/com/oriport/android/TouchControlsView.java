@@ -91,6 +91,8 @@ public class TouchControlsView extends View {
         lastPad = SystemClock.uptimeMillis();
         if (was && !visible()) postInvalidate();
     }
+    /* The controller was disconnected: the buttons come back. */
+    public synchronized void controllerGone() { lastPad = 0; postInvalidate(); }
     synchronized boolean visible() { return touchMode == 1 || (touchMode == 0 && lastTouch >= lastPad); }
 
     static boolean menu(int u) { int m = u & MODE; return m == MENU || m == MAPS; }

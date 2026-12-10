@@ -27,7 +27,15 @@ public static class OriPortPointer
         }
     }
     public static bool GetKey(KeyCode key) => Touch && key == KeyCode.Mouse0 ? (s_buttons & MouseBit) != 0 : Input.GetKey(key);
-    public static bool AnyKey => Touch && s_buttons != 0 || Input.anyKey;
+    public static bool AnyKey
+    {
+        get
+        {
+            if (!Touch) return Input.anyKey;
+            OriPortVirtualPad.Refresh();
+            return s_buttons != 0 || OriPortVirtualPad.AnyPadButton || Input.anyKey;
+        }
+    }
     public static float GetAxis(string name)
     {
         if (!Touch || name != "Mouse ScrollWheel") return Input.GetAxis(name);

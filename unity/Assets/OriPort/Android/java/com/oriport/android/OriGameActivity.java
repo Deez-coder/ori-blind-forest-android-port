@@ -12,7 +12,6 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Choreographer;
-import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.WindowManager;
@@ -36,6 +35,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
 
     TouchControlsView touch;
     final TouchControlsView.State state = new TouchControlsView.State();
+    Gamepad pad;
     boolean running;
 
     @Override protected void onCreate(Bundle b) {
@@ -56,6 +56,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         File icons = new File(ext, "icons");
         new Thread(() -> new TouchRenderer(icons).writePrompts(new File(icons, "prompts"))).start();
         touch.setListener(this);
+        pad = new Gamepad(this, touch::controllerGone);
         addContentView(touch, new FrameLayout.LayoutParams(-1, -1));
     }
 
@@ -68,6 +69,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     @Override protected void onPause() {
         super.onPause();
         running = false;
+        pad.release(); Gamepad.rumble(0f, 0f);
         sButtons = 0; sLX = sLY = 0f;     /* nothing stays held while away */
     }
 
@@ -83,19 +85,21 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     /* Pause held for a second: the layout editor, over the paused game. */
     @Override public void onEditLayout() { startActivity(new Intent(this, TouchLayoutEditorActivity.class)); }
 
-    /* A controller in use: the controls step aside (touch = auto) until the next touch; the events still go to Unity. */
+    /* Controllers come first; a controller in use makes the touch controls step aside (touch = auto) until the next touch. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
-        if (isController(e.getSource())) touch.controllerUsed();
+        if (pad.key(e)) { touch.controllerUsed(); return true; }
         return super.dispatchKeyEvent(e);
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
-        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK) touch.controllerUsed();
+        if (pad.motion(e)) { if (Gamepad.sInUse) touch.controllerUsed(); return true; }
         return super.dispatchGenericMotionEvent(e);
     }
 
-    static boolean isController(int s) {
-        return (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
-            || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        Gamepad.sInUse = false;
+        return super.dispatchTouchEvent(e);
     }
+
+    @Override protected void onDestroy() { pad.close(this); super.onDestroy(); }
 }

@@ -16,6 +16,8 @@ public static class OriPortTouchState
     [RuntimeInitializeOnLoadMethod]
     public static void Install() { OriPortTouchUi.State = Read; }
 
+    static bool s_pausedForPad;
+
     static int Read()
     {
         if (s_icons == null && Time.frameCount >= s_nextLook) { s_nextLook = Time.frameCount + 60; PutIcons(); }
@@ -35,6 +37,9 @@ public static class OriPortTouchState
 
         var sein = Characters.Sein;
         if (sein == null || !sein.Active) return Story;
+        // As on an Xbox: the controller in use went away, so the game pauses instead of playing on with no controls.
+        if (!OriPortVirtualPad.GamepadLost) s_pausedForPad = false;
+        else if (!s_pausedForPad) { s_pausedForPad = true; Debug.Log("[OriPort] controller disconnected: pausing"); UI.Menu.ShowResumeScreen(); }
         int ui = Play | Jump | Pause;
         var has = sein.PlayerAbilities;
         var can = sein.Abilities;

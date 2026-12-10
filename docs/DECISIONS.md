@@ -221,3 +221,15 @@ The user's idea. `install --delete` removes each big original (`.resS`, `.resour
 compressed, checked and written to storage; the small `.assets` files stay to the end, since everything refers to them.
 Deleting is optional and off by default, because a failed install then means copying the game again (being stopped is not a
 failure: it resumes). Every needed file must be present before the first one goes, and a file that reads another's data stops it.
+
+## D22: Controllers are read from Android itself, not through Unity's Input System (2026-12-10)
+
+Android already names every maker's buttons alike. OriGameActivity gives controller events to Gamepad.java first and keeps them from
+Unity, which would also take the d-pad for arrow keys and show keyboard prompts. No package to add, and rumble works
+through Android. The virtual pad at XboxControllerInput (D11) is unchanged.
+
+## D23: The setup reads the game where the player put it: "all files" access (2026-12-10)
+
+Copying 11 GB through Android's folder picker would be slow and need the space twice. The picker only names the folder; the
+converter, a separate program, opens the files by path. A folder `import` in the app's own folder needs no permission.
+Google Play restricts this permission; OriPort is shared as an APK.

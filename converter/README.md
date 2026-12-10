@@ -420,7 +420,7 @@ are hard or blocky (not the screen copy); no gamepad in the test app (it lacks t
 Done: objects and references (2), game DLLs under HybridCLR (3), game components (4), scenes, shared files, audio (5),
 boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
 
-1. **Start the converter from the app (D15, D20)**; see "The whole game at once".
+1. Done: the app starts the converter (InstallService.java).
 2. Textures to ASTC on the device, for phones whose driver can't read DXT.
 3. The videos on the device.
 4. The last 7 shaders, highp to mediump where a slower phone needs it, more memory.
@@ -428,8 +428,8 @@ boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
 ## The whole game at once: `install` (2026-12-10)
 
 `install <game data dir> <kit dir> <out dir> [--delete] [--jobs n]`. Kit: `classdata.tpk`, `template`, `templatescene` (the one from
-`android-scene`), `compat-layouts/`, `levels.txt`, `shared.txt`. Result: `out/packed`, `out/scenes`. Prints `progress <n> <total> <file>`, then `done` (or
-`error ...`); details in `out/work/log.txt`. Run it again to resume. `--delete`: D21. Not included yet: `ilpatch`, icons, videos.
+`android-scene`), `compat-layouts/`, `levels.txt`, `shared.txt`. Result: `out/shared`, `out/scenes`, `out/dlls`, and `installed.txt` at the end. Prints `progress <n> <total> <file>`, then `done` (or
+`error ...`); details in `out/install.log`. Run it again to resume. `--delete`: D21. Also patches the game DLLs (`out/dlls`) and writes the touch icons (`--icons dir`). Not included: videos.
 
 | S24 Ultra, `--jobs 4 --delete` | `install` | Separate steps |
 |---|---|---|

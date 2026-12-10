@@ -2,6 +2,14 @@
 
 ## 2026-12-10
 
+- **Setup in the app:** the launcher converts the player's game on the phone (InstallService runs the converter as a program; progress,
+  stop, carry on, optional delete-as-you-go) and starts it. The test app now has the launcher; no game DLLs ship in it any
+  more (38 MB). S24 Ultra, originals kept: about 13 minutes in the background, 751 MB, all 605 bundles and 6 DLLs as on the PC; the
+  game ran from them into Sunken Glades. Stop and Carry on tested. Not tested: the folder picker (reached its permission screen).
+- **Controllers** (D22): read in Java (Gamepad.java) instead of Unity's Input System. Tested with a virtual Xbox pad (`uinput`): menus,
+  d-pad, stick, jump, pause, Xbox prompts, touch buttons hiding, pause when unplugged, back to touch. Not tested: a real
+  controller, the triggers, vibration.
+- Launcher: removed the resolution slider (the same setting as the game's own option) and the Quality preset (nothing read it).
 - **Converter `install`: the whole game in one command, small enough for phones** (D21). S24 Ultra, with `--delete`: **517 s** (was 775),
   **733 MB** peak memory (was 4.4 GB), at most **61 MB of extra storage** (was about 12 GB on top of the game files). Resumes after being
   killed (tested on the PC, halfway, with `--delete`). Checked: the phone's 605 bundles equal the PC's; levels equal the

@@ -162,8 +162,11 @@ public class OriLauncherActivity extends KitActivity {
     @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete")) content.post(() -> show(tab)); }
 
     void start(File src, boolean delete) {
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+                && !"on".equals(install().get("asked_notifications", "off"))) {
+            install().set("asked_notifications", "on");
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);      /* progress; works without */
+        }
         startForegroundService(new Intent(this, InstallService.class).putExtra(InstallService.SOURCE, src.getPath()).putExtra(InstallService.DELETE, delete));
         content.postDelayed(() -> show(0), 300);
     }
