@@ -1,4 +1,4 @@
-# OriPort 0.1.2: guide for testers
+# OriPort 0.1.3: guide for testers
 
 OriPort runs **Ori and the Blind Forest: Definitive Edition** on Android, from your own PC copy. The app contains no
 game files.
@@ -16,7 +16,7 @@ game files.
 
 1. **On your PC,** in Steam: right-click the game, then Manage > Browse local files. You need the folder **`oriDE_Data`** (about 11 GB).
 2. **Copy that folder to your phone** with a USB cable, into a new folder: `Download/Ori`.
-3. **Install `OriPort-0.1.2.apk`** on the phone. Android asks whether to allow apps from this source: allow it.
+3. **Install `OriPort-0.1.3.apk`** on the phone. Android asks whether to allow apps from this source: allow it.
 4. Open OriPort and tap **Choose the game folder**. Open `Download`, then `Ori`, tap **Use this folder**, then **Allow**.
    (Android doesn't allow choosing `Download` itself.)
 5. Tap **Set up the game**. It takes about 10 minutes on a fast phone and longer on others. Plug the phone in: it gets
@@ -28,7 +28,7 @@ up again, and then you don't have to copy it again. For the same reason, leave "
 
 ### Updating from 0.1.0
 
-Install 0.1.2 over it, then set up the game again when the app asks: it needs the PC files once more. Your saves are kept.
+Install 0.1.3 over it, then set up the game again when the app asks: it needs the PC files once more. Your saves are kept.
 
 ## Playing
 
@@ -42,6 +42,8 @@ Install 0.1.2 over it, then set up the game again when the app asks: it needs th
 - Playing as far as you can. **Anywhere you get stuck, crash, or see something broken is the most useful thing to know.**
 - A controller, if you have one: every button, the triggers and vibration.
 - Locking the screen or getting a call while playing.
+
+**A button missing?** Please report it, then turn on **Show every button** on the app's Controls page to carry on.
 
 ## Reporting a problem
 

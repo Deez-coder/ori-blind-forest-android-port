@@ -191,3 +191,7 @@ phone. Own hashes (`Hashes.cs`); give Cecil's resolver every folder; `netstandar
 
 A converter that fills in each object while walking the tree silently drops references further down it (930 joints lost their connected body, found only when a
 tester couldn't pass the first lake). Give every object its ID first, fill them in after, and count references before and after.
+
+## "No valid Unity Editor license found" in a command-line build
+
+Unity Hub was closed: it provides the licence. Start the Hub (signed in) and build again (2026-12-10).

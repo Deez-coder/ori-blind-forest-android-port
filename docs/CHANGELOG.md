@@ -2,6 +2,10 @@
 
 ## 2026-12-10
 
+- **0.1.2's fixes confirmed by a tester** (S24 Ultra): props and lake logs are right.
+- **0.1.3, not yet tested on a phone: softlock at Sein.** `sunkenGladesOriRoom` waits for ButtonX (ButtonPressedCondition) before it gives Spirit Flame, and
+  the Spirit Flame touch button was only shown after. The glue now shows it near such a wait. Every ButtonPressedCondition in the game was listed: the only
+  one waiting for a hidden button. New optional switch `show_all` (controls.ini, Controls page). No new setup needed.
 - **0.1.2 (with 0.1.1's changes): lost references between components.** Built-in components were converted as the tree was walked, and a reference to an object
   not reached yet became empty. 930 of the game's 2,420 joint links (70 files) were lost; such a joint is tied to the world's origin. Tester report: the
   floating logs on the first lake (`floatingLogSetup`, sunkenGladesIntroSplitA) are gone, a softlock. Fixed by converting built-in components last. Checked against the

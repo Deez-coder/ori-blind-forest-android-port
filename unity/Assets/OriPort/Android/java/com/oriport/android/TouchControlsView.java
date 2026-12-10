@@ -43,6 +43,7 @@ public class TouchControlsView extends View {
     final Ini ini;
     Listener listener;
 
+    boolean showAll;                                         /* every button in play, whether Ori has the ability or not */
     int touchMode;                                           /* 0 auto, 1 always, 2 off */
     float opacity = 0.8f, scale = 1f;
     long iniTime = -1, iniCheckedAt;
@@ -72,6 +73,7 @@ public class TouchControlsView extends View {
     public synchronized void reload() {
         String t = ini.get("touch", "auto");
         touchMode = "off".equalsIgnoreCase(t) ? 2 : "on".equalsIgnoreCase(t) ? 1 : 0;
+        showAll = "on".equalsIgnoreCase(ini.get("show_all", "off"));
         opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.8"), 0.8f), 0.1f, 1f);
         scale = TouchLayout.clamp(TouchLayout.num(ini.get("touch_scale", "1.0"), 1f), 0.6f, 1.6f);
         layout.load(ini);
@@ -119,6 +121,7 @@ public class TouchControlsView extends View {
             }
         }
         if (touchMode == 2) return false;
+        if (showAll) return i < TouchLayout.N;
         if ((ui & MODE) == STORY) return i == TouchLayout.JUMP || i == TouchLayout.PAUSE || i == TouchLayout.STICK;
         return i < TouchLayout.N && (i == TouchLayout.STICK || (ui >> (SHOW_SHIFT + i) & 1) != 0);
     }

@@ -43,7 +43,7 @@ public static class OriPortTouchState
         int ui = Play | Jump | Pause;
         var has = sein.PlayerAbilities;
         var can = sein.Abilities;
-        if (has.SpiritFlame.HasAbility) ui |= Flame;
+        if (has.SpiritFlame.HasAbility || WaitsForFlame(sein)) ui |= Flame;
         if (has.Bash.HasAbility || AtWell()) ui |= Bash;
         if (has.Dash.HasAbility) ui |= Dash;
         if (has.ChargeJump.HasAbility || has.ChargeDash.HasAbility) ui |= Charge;
@@ -119,6 +119,24 @@ public static class OriPortTouchState
             colors = new[] { Color.white, Color.white, Color.white, Color.white },
             triangles = new[] { 0, 2, 1, 1, 2, 3 },
         };
+    }
+
+    // Finding Sein (sunkenGladesOriRoom) waits for the Spirit Flame button, which Ori doesn't have until then.
+    static Object[] s_waits;
+    static int s_nextWaits;
+    static bool WaitsForFlame(SeinCharacter sein)
+    {
+        if (s_waits == null || Time.frameCount >= s_nextWaits)
+        {
+            s_nextWaits = Time.frameCount + 60;
+            s_waits = Object.FindObjectsOfType(typeof(ButtonPressedCondition));
+        }
+        for (int i = 0; i < s_waits.Length; i++)
+        {
+            var w = s_waits[i] as ButtonPressedCondition;
+            if (w != null && w.Button == Core.Input.Button.ButtonX && Vector2.Distance(w.transform.position, sein.Position) < 15f) return true;
+        }
+        return false;
     }
 
     static bool AtWell()

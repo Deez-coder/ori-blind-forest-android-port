@@ -205,6 +205,8 @@ public class OriLauncherActivity extends KitActivity {
                 "Auto hides them while a controller is in use and brings them back at the next touch."));
         t.addView(slider(c, "touch_opacity", "Opacity", 10, 100, 5, 80, "%", 0.01f, null));
         t.addView(slider(c, "touch_scale", "Size", 60, 160, 5, 100, "%", 0.01f, null));
+        t.addView(toggle(c, "show_all", "Show every button", "on", "off", "off",
+                "Shows all the buttons from the start, also for abilities Ori doesn't have yet. Turn it on if a button you need is missing."));
         Button edit = button("Edit touch layout", ACCENT2);
         edit.setOnClickListener(v -> startActivity(new Intent(this, TouchLayoutEditorActivity.class)));
         t.addView(edit, fullWidth(48));

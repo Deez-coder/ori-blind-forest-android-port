@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.3 (2026-12-10)
+
+- Fixed: with touch controls, the button to pick up Sein was missing, so the game couldn't go on.
+- New: "Show every button" (Controls page, off at first) shows all the touch buttons, also for abilities Ori doesn't have yet.
+
+From 0.1.2: just install it. From 0.1.0: the game also has to be set up again (see 0.1.2).
+
 ## 0.1.2 (2026-12-10)
 
 - Fixed: jagged, pixelated edges on props and ground, and props that were hidden or clipped into each other.
