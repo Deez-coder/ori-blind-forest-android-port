@@ -368,7 +368,22 @@ screen's top corners, not yet compared with the PC; not played past the title sc
 - The touch controls (`unity/Assets/OriPort/Android`) are in the test app: `sync-game-test.sh` copies them and
   `Assets/Plugins/Android/AndroidManifest.xml` starts `OriGameActivity`.
 
-Known: 1.0-1.8 GB of memory (DXT textures are unpacked to RGBA on phones: ASTC is the fix); some soft sprites show
+### Memory, first cut (2026-12-10, S24 Ultra, Sunken Glades, total PSS): 1.69 -> 1.38 GB
+
+- Opening all 605 bundles at startup cost about 300 MB before any content loaded (Unity keeps every open bundle's
+  type and object tables). Now `OriPortScenes` opens a scene's bundles when the game first asks for that scene
+  (`ilpatch` redirects the game's scene-load calls): 28 open in the Sunken Glades, 1-23 ms per scene.
+  `scenedeps` writes `shared/scene-deps.txt`; `slim ... tree` drops type entries no object uses.
+- Order matters: what `resources.bundle` refers to must be open before it, or Unity drops those entries and
+  `Resources.Load` returns null for them (`loopingAudio` etc.).
+- Dead end: bundles without type trees (`slim ... notree`) are refused ("references scripts that are not
+  compatible"): Unity then needs correct script hashes.
+- **Correction:** DXT is *not* unpacked on this phone: its driver has `GL_EXT_texture_compression_s3tc`. Phones
+  without it still need ASTC.
+- What is left (`MemoryReport` in the test app; measured before the change): 560 MB textures, 45 MB render textures,
+  750 audio clips held compressed, 8,500 materials, 470 shaders.
+
+Known: 1.4 GB of memory, still a lot for cheaper phones; some soft sprites show
 hard mesh outlines (pale blob over Naru, blocky foreground bushes, title corners; cause unknown); a touch shorter than
 a display frame is lost; the touch right stick covers the menu; no gamepad in the test app (it lacks the Input System
 package); most levels converted but not yet played.

@@ -50,26 +50,17 @@ public class GameDllTest : MonoBehaviour
         Physics.defaultSolverIterations = 2;
         Log($"     settings: gravity {Physics.gravity.y}, step {Time.fixedDeltaTime:0.0000}, player layer {LayerMask.NameToLayer("player")}, hits triggers {Physics.queriesHitTriggers}, player/platform ignored {Physics.GetIgnoreLayerCollision(9, 19)}");
         string dir = Application.persistentDataPath; int count = 0;
-        foreach (var n in File.ReadAllLines(Path.Combine(dir, "shared", "load-order.txt")))
-        {
-            var b = AssetBundle.LoadFromFile(Path.Combine(dir, "shared", n));
-            if (b == null) { Log($"FAIL shared bundle {n}"); continue; }
-            count++;
-            if (n == "resources.bundle") OriPortResources.Bundle = b;
-        }
-        var scenes = new List<string>();
-        foreach (var f in Directory.GetFiles(Path.Combine(dir, "scenes"), "*.bundle"))
-        {
-            var b = AssetBundle.LoadFromFile(f);
-            if (b == null) Log($"FAIL scene bundle {Path.GetFileName(f)}"); else scenes.AddRange(b.GetAllScenePaths().Select(Path.GetFileNameWithoutExtension));
-        }
-        Log($"ok   boot: {count} shared bundles, scenes {string.Join(", ", scenes)}");
-#pragma warning disable 618
-        Application.LoadLevel("loadBootstrap");
-#pragma warning restore 618
+        foreach (var l in MemoryReport.Lines().Take(1)) Log("before bundles: " + l);
+        float t00 = Time.realtimeSinceStartup;
+        if (!OriPortScenes.Init(dir)) { Log("FAIL no converted game data"); yield break; }
+        count = OriPortScenes.OpenCount;
+        foreach (var l in MemoryReport.Lines().Take(1)) Log($"after bundles ({Time.realtimeSinceStartup - t00:0.0} s): " + l);
+        Log($"ok   boot: {count} bundles open");
+        OriPortScenes.LoadLevel("loadBootstrap");
         var gsm = game.GetType("GameStateMachine");
         for (int i = 0; i < 30; i++)
         {
+            if (i == 8) foreach (var l in MemoryReport.Lines()) Log(l);
             float until = Time.realtimeSinceStartup + 2f; int frames = 0; float t0 = Time.realtimeSinceStartup;
             while (Time.realtimeSinceStartup < until) { frames++; yield return null; }
             object state = null;
@@ -79,6 +70,12 @@ public class GameDllTest : MonoBehaviour
         }
         foreach (var kv in errors.OrderByDescending(kv => kv.Value).Take(25)) Log($"     error {kv.Value}x {kv.Key}");
         Log($"done; boot errors: {errors.Values.Sum()}");
+        while (true)
+        {
+            foreach (var l in MemoryReport.Lines()) Log(l);
+            float until = Time.realtimeSinceStartup + 60f;
+            while (Time.realtimeSinceStartup < until) yield return null;
+        }
     }
 
     // Step 5d: converted audio clips. All must load; a few are played (very quietly) and must produce sound.

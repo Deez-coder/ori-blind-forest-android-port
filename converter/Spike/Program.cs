@@ -32,6 +32,9 @@ static partial class Program
         if (args.Length >= 5 && args[0] == "preloadall") return PreloadAll(args[1], args[2], args[3], args[4]);
         if (args.Length >= 5 && args[0] == "preloadres") return PreloadResources(args[1], args[2], args[3], args[4]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
+        if (args.Length >= 4 && args[0] == "slim") return Slim(args[1], args[2], args[3] == "tree");
+        if (args.Length >= 3 && args[0] == "scenedeps") return SceneDeps(args[1], args[2]);
+        if (args.Length >= 2 && args[0] == "metasize") return MetaSize(args[1], args.Length > 2 ? int.Parse(args[2]) : 1);
         if (args.Length >= 3 && args[0] == "verify") return Verify(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
         if (args.Length < 6 || args[0] != "texture")

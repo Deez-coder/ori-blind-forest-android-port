@@ -61,6 +61,8 @@
 - Converter step 5c (part 1): `shared` command (a sharedassets/resources file -> its own bundle, stable path IDs,
   CAB names), levels reference shared bundles through external entries, `pack` (LZ4), `verify` checks duplicate IDs;
   RunScene `-oriShared`; test app loads shared bundles first. PC: level 3 loads with its five shared bundles.
+- Converter: bundles open only when a scene needs them (memory 1.69 -> 1.38 GB, measured on the phone); memory report in
+  the test app. Touch controls confirmed by the user on the phone.
 - Converter step 8: all levels converted (`preloadall`), gameplay verified on the phone, touch controls in the test app.
 - Converter step 7: shaders. D3D11 programs translated to GLSL ES 3 in plain C# (`Dxbc`, `Glsl`, `ShaderLab`,
   `ShaderAsset`), full material properties, Shader.Find redirect, prewarm skipped. Verified: title screen on the phone.

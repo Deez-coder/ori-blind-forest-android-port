@@ -106,6 +106,18 @@ static partial class Program
             if (n > 0) count($"behaviour: Shader.Find -> OriPortResources ({n} calls)");
         }
 
+        // Scene loads by name -> OriPortScenes: opens the scene's bundles first.
+        {
+            var scenes = Rt("OriPortScenes"); int n = 0;
+            string[] names = { "LoadLevel", "LoadLevelAsync", "LoadLevelAdditive", "LoadLevelAdditiveAsync", "CanStreamedLevelBeLoaded" };
+            foreach (var m in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+                foreach (var ins in m.Body.Instructions)
+                    if (ins.Operand is MethodReference mr && names.Contains(mr.Name) && mr.DeclaringType.FullName == "UnityEngine.Application" &&
+                        mr.Parameters.Count == 1 && mr.Parameters[0].ParameterType.FullName == "System.String")
+                    { ins.Operand = Static(scenes, mr.Name, mr.ReturnType, ts.String); n++; }
+            if (n < 8) Fail($"scene loads: {n} calls, expected about 12"); else count($"behaviour: scene loads -> OriPortScenes ({n} calls)");
+        }
+
         // Shader prewarming (a scene listing all 3,800 shaders, drawn one by one at startup): skipped. Loading every
         // shader would cost memory and minutes of driver compiling on a phone.
         if (Method("UberShaderPrewarmer", "Load") is { } warm && Method("UberShaderPrewarmer", "get_IsLoaded") is { } warmLoaded)
