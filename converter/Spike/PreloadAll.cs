@@ -7,7 +7,7 @@ using AssetsTools.NET.Extra;
 static partial class Program
 {
     // usage: spike preloadall <classdata.tpk> <dir of uncompressed scene bundles> <dir of uncompressed shared bundles> <out dir>
-    static int PreloadAll(string tpk, string sceneDir, string sharedDir, string outDir)
+    static int PreloadAll(string tpk, string sceneDir, string sharedDir, string outDir, IEnumerable<string>? paths = null, Action<string, string>? done = null)
     {
         Directory.CreateDirectory(outDir);
         var am = new AssetsManager();
@@ -27,7 +27,7 @@ static partial class Program
         static int Rank(int cid) => cid switch { CidMonoScript => 0, 48 => 1, CidTexture2D or CidMesh or CidAudioClip or 134 => 2, CidMaterial => 3, _ => 4 };
         int scenes = 0, bad = 0;
 
-        foreach (var path in Directory.GetFiles(sceneDir, "*.bundle").OrderBy(p => p))
+        foreach (var path in paths ?? Directory.GetFiles(sceneDir, "*.bundle").OrderBy(p => p))
         {
             var sb = am.LoadBundleFile(path, true);
             var dirs = sb.file.BlockAndDirInfo.DirectoryInfos;
@@ -96,7 +96,9 @@ static partial class Program
             scenes++;
             if (dangling > 0 || missing.Count > 0) { bad++; Console.WriteLine($"{Path.GetFileName(path)}: {dangling} dangling, missing bundles {string.Join(", ", missing)}"); }
             am.UnloadAssetsFile(own[sceneName].inst); am.UnloadAssetsFile(shared); am.UnloadBundleFile(sb);
+            done?.Invoke(path, Path.Combine(outDir, Path.GetFileName(path)));
         }
+        am.UnloadAll();
         Console.WriteLine($"preload lists: {scenes} scenes, {bad} with problems, {files.Count(f => f.Value != null)} shared bundles read");
         return 0;
     }

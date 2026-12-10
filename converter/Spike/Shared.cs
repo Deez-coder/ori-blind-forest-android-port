@@ -108,11 +108,11 @@ static partial class Program
     }
 
     // usage: spike shared <classdata.tpk> <sharedassetsN.assets | resources.assets> <template bundle> <out> <game Managed dir> [compat dir]
-    static int Shared(string tpk, string src, string template, string output, string managed, string? compatDir)
+    static int Shared(string tpk, string src, string template, string output, string managed, string? compatDir, Spool? spool = null)
     {
         var s = OpenSource(tpk, src);
         s.Am.MonoTempGenerator = new FixedTempGenerator(new MonoCecilTempGenerator(managed));
-        var w = new BundleWriter(s.Am, template);
+        var w = new BundleWriter(s.Am, template) { Spool = spool };
         if (compatDir != null) w.CompatLayouts = new MonoCecilTempGenerator(compatDir);
         string name = Path.GetFileNameWithoutExtension(src);
         w.SetCab(CabName(name));
@@ -136,6 +136,7 @@ static partial class Program
             Console.WriteLine($"resources: {n} of {rm["m_Container"]["Array"].Children.Count} paths");
         }
         w.Save(output);
+        s.Am.UnloadAll();
         Console.WriteLine($"wrote {output} ({new FileInfo(output).Length / 1024} KB, {CabName(name)}): {w.Report()}");
         Console.WriteLine("references into other shared files: " + string.Join(", ", w.ExternalUse.Select(kv => $"{kv.Key} {kv.Value}")));
         return 0;

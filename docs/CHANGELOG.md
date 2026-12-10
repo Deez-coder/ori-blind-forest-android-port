@@ -2,6 +2,11 @@
 
 ## 2026-12-10
 
+- **Converter `install`: the whole game in one command, small enough for phones** (D21). S24 Ultra, with `--delete`: **517 s** (was 775),
+  **733 MB** peak memory (was 4.4 GB), at most **61 MB of extra storage** (was about 12 GB on top of the game files). Resumes after being
+  killed (tested on the PC, halfway, with `--delete`). Checked: the phone's 605 bundles equal the PC's; levels equal the
+  separate steps' byte for byte; in 33 shared files the pictures are stored in another order, contents identical
+  (`slimcheck`: 4,593 textures, 163 sound files, 74,833 objects).
 - **The converter runs on the phone** (D20): `converter/Phone` compiles the same sources to a native Android program
   (.NET 8 NativeAOT, 11 MB). On the S24 Ultra, byte-identical to the PC: a level (0.9 s, 62 MB), art files of 153 MB (0.9 s) and
   759 MB (2.1 s, 1.3 GB of memory), both patched game DLLs (0.7 s). Run from adb, not yet from an app.

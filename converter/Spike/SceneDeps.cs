@@ -15,7 +15,7 @@ static partial class Program
                 if (bun.file.IsAssetsFile(i))
                     foreach (var e in am.LoadAssetsFileFromBundle(bun, i, false).file.Metadata.Externals)
                         if (e.PathName.StartsWith("archive:/") && byCab.TryGetValue(e.PathName.Split('/')[^1], out var b)) l.Add(b);
-            am.UnloadAll();
+            am.UnloadAll(true);
             l.Remove("resources.bundle");
             return string.Join(" ", l);
         }

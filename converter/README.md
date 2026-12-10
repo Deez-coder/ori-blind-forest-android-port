@@ -420,10 +420,24 @@ are hard or blocky (not the screen copy); no gamepad in the test app (it lacks t
 Done: objects and references (2), game DLLs under HybridCLR (3), game components (4), scenes, shared files, audio (5),
 boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
 
-1. **Start the converter from the app (D15, D20)** with less memory and storage; see "On the phone".
+1. **Start the converter from the app (D15, D20)**; see "The whole game at once".
 2. Textures to ASTC on the device, for phones whose driver can't read DXT.
 3. The videos on the device.
 4. The last 7 shaders, highp to mediump where a slower phone needs it, more memory.
+
+## The whole game at once: `install` (2026-12-10)
+
+`install <game data dir> <kit dir> <out dir> [--delete] [--jobs n]`. Kit: `classdata.tpk`, `template`, `templatescene` (the one from
+`android-scene`), `compat-layouts/`, `levels.txt`, `shared.txt`. Result: `out/packed`, `out/scenes`. Prints `progress <n> <total> <file>`, then `done` (or
+`error ...`); details in `out/work/log.txt`. Run it again to resume. `--delete`: D21. Not included yet: `ilpatch`, icons, videos.
+
+| S24 Ultra, `--jobs 4 --delete` | `install` | Separate steps |
+|---|---|---|
+| Time | 517 s | 775 s |
+| Peak memory | 733 MB | 4.4 GB |
+| Most storage beyond the game files | 61 MB | about 12 GB |
+
+Without `--delete` it also needs room for the result, 3.5 GB (calculated, not measured on the phone).
 
 ## On the phone (2026-12-10)
 

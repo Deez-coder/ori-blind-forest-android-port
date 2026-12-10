@@ -214,3 +214,10 @@ process, so its memory is returned when it ends. Rejected: inside Unity (IL2CPP/
 memory). Microsoft calls Android support for NativeAOT experimental; it worked at the first build. Before release: check the
 advisory NuGet reports for the compiler package 8.0.31 (GHSA-p3jp-9v83-76w9), and how the app starts the program
 (an APK may only run programs from its native library folder).
+
+## D21: Two install modes: keep the original files, or delete as you go (2026-12-10)
+
+The user's idea. `install --delete` removes each big original (`.resS`, `.resource`, level) once its converted copy is
+compressed, checked and written to storage; the small `.assets` files stay to the end, since everything refers to them.
+Deleting is optional and off by default, because a failed install then means copying the game again (being stopped is not a
+failure: it resumes). Every needed file must be present before the first one goes, and a file that reads another's data stops it.

@@ -168,6 +168,7 @@ static partial class Program
         abInfo.SetNewData(ab);
         res.file.BlockAndDirInfo.DirectoryInfos[0].SetNewData(rf.file);
         using (var w = new AssetsFileWriter(output)) res.file.Write(w);
+        am.UnloadAll();
         Console.WriteLine($"resources: {ab["m_Container"]["Array"].Children.Count} paths, {pre.Count} preload entries (largest {biggest})");
         return 0;
     }

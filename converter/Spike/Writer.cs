@@ -46,6 +46,7 @@ static partial class Program
         readonly List<string> skipped = new();
         readonly Ref shader;                        // the template shader converted materials use (for now)
         readonly long templateScriptId;
+        public Spool? Spool;                        // install: big data goes to files instead of into memory
         public int RoundTripMismatches;
         public Out SceneOut => scene;
 
@@ -344,7 +345,10 @@ static partial class Program
             var key = (e.file.path, e.info.PathId);
             if (map.TryGetValue(key, out var r)) return r;
             var tf = TextureFile.ReadTextureFile(e.baseField);
+            if (Spool != null && e.baseField["m_StreamData"]["size"].AsUInt > 0)
+                Spool.Source(Path.Combine(Path.GetDirectoryName(e.file.path)!, Path.GetFileName(e.baseField["m_StreamData"]["path"].AsString)), LocalShared!);
             tf.FillPictureData(e.file);
+            if (Spool != null && e.baseField["m_StreamData"]["size"].AsUInt > 0 && (tf.pictureData?.Length ?? 0) == 0) throw new InvalidDataException($"texture {tf.m_Name}: no pixels read");
             var tex = Field(CidTexture2D);
             tex["m_Name"].AsString = tf.m_Name;
             tex["m_Width"].AsInt = tf.m_Width;
@@ -376,6 +380,16 @@ static partial class Program
             tex["m_StreamData"]["offset"].AsULong = 0;
             tex["m_StreamData"]["size"].AsUInt = 0;
             tex["m_StreamData"]["path"].AsString = "";
+            if (Spool != null && tex["image data"].AsByteArray is { Length: > 0 } pixels)
+            {
+                while (Spool.Pixels.Position % 16 != 0) Spool.Pixels.WriteByte(0);
+                tex["m_StreamData"]["offset"].AsULong = (ulong)Spool.Pixels.Position;
+                tex["m_StreamData"]["size"].AsUInt = (uint)pixels.Length;
+                tex["m_StreamData"]["path"].AsString = $"archive:/{cabName}/{cabName}.resS";
+                Spool.Pixels.Write(pixels);
+                tex["image data"].AsByteArray = Array.Empty<byte>();
+                Spool.Breathe(pixels.Length);
+            }
             r = Reserve(assets, e.file, e.info.PathId);
             Write(r, CidTexture2D, tex, countAs: "Texture2D " + (KeepFormat.Contains(fmt) ? fmt.ToString() : "RGBA32 from " + fmt));
             return map[key] = r;
@@ -459,10 +473,10 @@ static partial class Program
             {
                 string old = dirs[assetsIndex].Name;
                 dirs[assetsIndex].Name = cabName;
-                if (audioData != null)
+                if (audioData is MemoryStream sound)
                 {
                     var res = AssetBundleDirectoryInfo.Create(cabName + ".resource", false);
-                    res.SetNewData(audioData.ToArray());
+                    res.SetNewData(sound.ToArray());
                     dirs.Add(res);
                 }
                 if (dirs.Count > 1) foreach (var d in dirs) if (d.Name.StartsWith(old + ".")) d.Name = cabName + d.Name[old.Length..];   // .resS / .resource

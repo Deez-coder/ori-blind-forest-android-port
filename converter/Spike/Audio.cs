@@ -11,7 +11,7 @@ static partial class Program
 
     sealed partial class BundleWriter
     {
-        MemoryStream? audioData;        // the bundle's .resource file
+        Stream? audioData;              // the bundle's .resource file
 
         Ref AudioAsset(Source s, AssetExternal e)
         {
@@ -22,16 +22,18 @@ static partial class Program
             string file = Path.Combine(Path.GetDirectoryName(e.file.path)!, Path.GetFileName(res["m_Source"].AsString));
             long size = (long)res["m_Size"].AsULong, offset = (long)res["m_Offset"].AsULong;
             var bytes = new byte[size];
+            if (Spool != null) { Spool.Source(file, LocalShared!); Spool.Breathe(size); }
             if (!File.Exists(file)) { skipped.Add($"x: AudioClip data file {Path.GetFileName(file)} missing"); return map[key] = Ref.Null; }
             using (var fs = File.OpenRead(file)) { fs.Position = offset; fs.ReadExactly(bytes); }
             if (size < 4 || bytes[0] != 'F' || bytes[1] != 'S' || bytes[2] != 'B' || bytes[3] != '5') { skipped.Add("x: AudioClip is not FSB5"); return map[key] = Ref.Null; }
-            audioData ??= new MemoryStream();
+            audioData ??= (Stream?)Spool?.Sound ?? new MemoryStream();
             while (audioData.Position % 32 != 0) audioData.WriteByte(0);
             var dst = Field(CidAudioClip);
             CopyByName(s, e.file, src, dst, assets, "AudioClip");
             dst["m_Resource"]["m_Source"].AsString = $"archive:/{cabName}/{cabName}.resource";
             dst["m_Resource"]["m_Offset"].AsULong = (ulong)audioData.Position;
             dst["m_Resource"]["m_Size"].AsULong = (ulong)size;
+            if (Spool != null && Spool.Videos.Contains(dst["m_Name"].AsString)) dst["m_PreloadAudioData"].AsBool = false;   // see Slim.cs
             audioData.Write(bytes);
             r = Reserve(assets, e.file, e.info.PathId);
             Write(r, CidAudioClip, dst, countAs: $"AudioClip (compression {src["m_CompressionFormat"].AsInt}, load type {src["m_LoadType"].AsInt})");

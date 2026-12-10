@@ -11,6 +11,7 @@
     <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
     <DisableUnsupportedError>true</DisableUnsupportedError>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <CppCompilerAndLinker>clang</CppCompilerAndLinker>
     <ObjCopyName>llvm-objcopy</ObjCopyName>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
