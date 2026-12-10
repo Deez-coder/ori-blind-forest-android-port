@@ -78,8 +78,7 @@ public class GameDllTest : MonoBehaviour
             { var sc = UnityEngine.SceneManagement.SceneManager.GetSceneAt(k); Log($"  scene {sc.name}: {sc.rootCount} roots{(sc.rootCount > 0 && sc.isLoaded ? ": " + string.Join(", ", sc.GetRootGameObjects().Take(6).Select(g => g.name + (g.activeSelf ? "" : " (off)"))) : "")}"); }
             yield return Resources.UnloadUnusedAssets();
             foreach (var l in MemoryReport.Lines()) Log("after unloading unused: " + l);
-            float until = Time.realtimeSinceStartup + 60f;
-            while (Time.realtimeSinceStartup < until) yield return null;
+            yield break;       // once: repeating it would stutter
         }
     }
 

@@ -32,6 +32,10 @@ static partial class Program
         if (args.Length >= 5 && args[0] == "preloadall") return PreloadAll(args[1], args[2], args[3], args[4]);
         if (args.Length >= 5 && args[0] == "preloadres") return PreloadResources(args[1], args[2], args[3], args[4]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
+        if (args.Length >= 5 && args[0] == "sceneres") return SceneRes(args[1], args[2], args[3], args[4].Split(','));
+        if (args.Length >= 2 && args[0] == "fixblocks") return FixBlocks(args[1]);
+        if (args.Length >= 2 && args[0] == "blocks") return Blocks(args[1], args.Length > 2 ? args[2] : null, args.Length > 3 ? long.Parse(args[3]) : 0);
+        if (args.Length >= 4 && args[0] == "clipinfo") return ClipInfo(args[1], args[2], args[3].Split(','));
         if (args.Length >= 4 && args[0] == "slimcheck") return SlimCheck(args[1], args[2], args[3]);
         if (args.Length >= 4 && args[0] == "whouses") return WhoUses(args[1], args[2], args[3].Split(','));
         if (args.Length >= 5 && args[0] == "scenecost") return SceneCost(args[1], args[2], args[3], args[4].Split(','));

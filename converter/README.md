@@ -383,18 +383,26 @@ screen's top corners, not yet compared with the PC; not played past the title sc
 - What is left (`MemoryReport` in the test app; measured before the change): 560 MB textures, 45 MB render textures,
   750 audio clips held compressed, 8,500 materials, 470 shaders.
 
-### Memory, second cut (2026-12-10): built, NOT yet tested on a phone
+### Memory, second cut (2026-12-10): tested on the S24 Ultra, 1.38 -> 1.20 GB
 
 Rule from the user: nothing that lowers quality. `slim ... tree --stream <tpk> <StreamingAssets>`:
-- 4,593 textures move to each bundle's `.resS`. Hypothesis `?`: pixels inside the objects pass through Unity's heap,
-  which explains 505 MB reserved vs 331 MB used in the Sunken Glades.
+- 4,593 textures move to each bundle's `.resS`. Pixels inside the objects passed through Unity's heap: reserved
+  went from 505 to 368 MB (used: 331 to 273 MB), total 1.38 -> 1.24 GB.
 - The ten extras-video soundtracks (about 80 MB, loaded at the title screen) are no longer preloaded. No game code
   plays `AudioTrack`.
 - `slimcheck` compared all 303 bundles: every texture and sound byte identical.
-- The test app also reports scene roots and memory after `UnloadUnusedAssets`: does the title screen's art
-  (about 90 MB) stay loaded in gameplay, and what holds it?
+- The title screen's scene now unloads in gameplay (`ilpatch`; the original keeps it for a fast return): 1.20 GB,
+  measured after a forced `UnloadUnusedAssets` (the game itself only does that at fades and on the map). After exiting
+  to the title and loading again: 1.28 GB.
 
-Next: private `spike/step6/memtest.sh` on the phone (compare with 1.38 GB); if good, use `--stream` in `buildall.sh`.
+### Two bugs found on the way (fixed)
+
+- **Revisited scenes came back pink.** On unload the game destroys the scene's own materials and meshes
+  (`SceneRoot.SceneResources`). Reading them again fails while the scene's bundle stays open; `OriPortScenes` now
+  reopens the bundle at each load. Checked with title -> save -> title -> save; not yet with two gameplay areas.
+- **A few sounds failed ("Unsupported file or audio format").** A block that LZ4 packs to exactly its own size but is
+  still marked LZ4 is misread by Unity. `fixblocks` stores such blocks plain (1 in the whole game now; which one
+  depends on the file layout).
 
 Known: 1.4 GB of memory, still a lot for cheaper phones; some soft sprites show
 hard mesh outlines (pale blob over Naru, blocky foreground bushes, title corners; cause unknown); a touch shorter than

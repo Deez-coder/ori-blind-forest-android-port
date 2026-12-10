@@ -48,7 +48,15 @@ public static class OriPortScenes
         string[] needs;
         if (s_needs == null || !s_needs.TryGetValue(scene, out needs)) return;
         string path = "scenes/" + scene + ".bundle";
-        if (s_open.ContainsKey(path)) return;
+        AssetBundle old;
+        if (s_open.TryGetValue(path, out old))
+        {
+            // Loaded before. When the game unloads a scene it destroys the scene's own materials and meshes
+            // (SceneRoot.SceneResources), and Unity can't load a destroyed asset again from a bundle that stays open:
+            // the scene would come back pink. A freshly opened bundle has them all.
+            if (old != null) old.Unload(false);
+            s_open.Remove(path);
+        }
         float t = Time.realtimeSinceStartup; int before = s_open.Count;
         foreach (var b in needs) Open("shared/" + b);
         Open(path);

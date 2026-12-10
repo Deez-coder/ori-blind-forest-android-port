@@ -118,6 +118,20 @@ static partial class Program
             if (n < 8) Fail($"scene loads: {n} calls, expected about 12"); else count($"behaviour: scene loads -> OriPortScenes ({n} calls)");
         }
 
+        // The title screen's scene (about 90 MB) unloads like any other once the player is elsewhere; the game kept it
+        // for a faster return. Exiting to the title loads it through the normal path (GoToSceneController).
+        if (Method("ScenesManager", "UnloadScenesAtPosition") is { } unload)
+        {
+            var calls = Calls(unload, "SceneManagerScene", "get_IsTitleScreen");
+            if (calls.Count != 1) Fail($"ScenesManager.UnloadScenesAtPosition: {calls.Count} IsTitleScreen reads, expected 1");
+            else
+            {
+                calls[0].OpCode = OpCodes.Pop; calls[0].Operand = null;
+                unload.Body.GetILProcessor().InsertAfter(calls[0], Instruction.Create(OpCodes.Ldc_I4_0));
+                count("behaviour: title screen scene unloads during play");
+            }
+        }
+
         // Shader prewarming (a scene listing all 3,800 shaders, drawn one by one at startup): skipped. Loading every
         // shader would cost memory and minutes of driver compiling on a phone.
         if (Method("UberShaderPrewarmer", "Load") is { } warm && Method("UberShaderPrewarmer", "get_IsLoaded") is { } warmLoaded)
