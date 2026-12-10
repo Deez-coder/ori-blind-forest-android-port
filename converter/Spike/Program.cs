@@ -24,6 +24,8 @@ static partial class Program
         if (args.Length >= 8 && args[0] == "scene") return Scene(args[1], args[2], args[3], args[4], args[5], args[6], args[7], args.Length > 8 ? args[8] : null);
         if (args.Length >= 3 && args[0] == "bundleinfo") return BundleInfo(args[1], args[2]);
         if (args.Length >= 6 && args[0] == "shared") return Shared(args[1], args[2], args[3], args[4], args[5], args.Length > 6 ? args[6] : null);
+        if (args.Length >= 2 && args[0] == "loadorder") return LoadOrder(args[1]);
+        if (args.Length >= 5 && args[0] == "preload") return Preload(args[1], args[2], args[3], args[4]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
         if (args.Length >= 3 && args[0] == "verify") return Verify(args[1], args[2]);
         if (args.Length >= 4 && args[0] == "dump") return Dump(args[1], args[2], args[3], args.Length > 4 ? args[4] : null);
@@ -106,7 +108,6 @@ static partial class Program
             if (f["m_Name"].AsString == meshName) { m = f; break; }
         }
         if (m == null) { Console.Error.WriteLine("mesh not found"); return 1; }
-        if (m["m_MeshCompression"].AsByte != 0) { Console.Error.WriteLine("compressed mesh: not handled in the spike"); return 1; }
         // template
         var bun = am.LoadBundleFile(template, true);
         var inst = am.LoadAssetsFileFromBundle(bun, 0, false);
@@ -122,47 +123,52 @@ static partial class Program
         return 0;
     }
 
-    // Fills the 2022 mesh `t` (a template Mesh field tree) from the 5.3 mesh `m`. Uncompressed meshes only.
+    // Fills the 2022 mesh `t` (a template Mesh field tree) from the 5.3 mesh `m` (compressed ones: CompressedMesh.cs).
     static (byte[] data, int stride) ConvertMesh(AssetTypeValueField m, AssetTypeValueField t, string meshName)
     {
-        if (m["m_MeshCompression"].AsByte != 0) throw new NotSupportedException("compressed mesh");
-
-        var vd = m["m_VertexData"];
-        int vcount = (int)vd["m_VertexCount"].AsUInt;
-        byte[] data = GetBytes(vd["m_DataSize"]);
-        var ch = vd["m_Channels"]["Array"].Children.Select(c => (stream: (int)c["stream"].AsByte, offset: (int)c["offset"].AsByte,
-            format: (int)c["format"].AsByte, dim: (int)(c["dimension"].AsByte & 0xF))).ToList();
-        // 5.3 stream layout
-        var streamStride = new int[4]; var streamStart = new int[4];
-        for (int i = 0; i < ch.Count; i++) if (ch[i].dim > 0)
-            streamStride[ch[i].stream] = Math.Max(streamStride[ch[i].stream], ch[i].offset + ch[i].dim * FormatSize53(ch[i].format));
-        int pos = 0;
-        for (int s = 0; s < 4; s++) { streamStart[s] = pos; pos += streamStride[s] * vcount; pos = (pos + 15) & ~15; }
-        Console.WriteLine($"source mesh {meshName}: {vcount} vertices, {data.Length} bytes, strides {string.Join(",", streamStride)}");
-
-        // 2022 interleaved layout, channels in 2022 order
-        var outCh = new (int offset, int format, int dim)[14];
-        int stride = 0;
-        var order = Enumerable.Range(0, ch.Count).Where(i => ch[i].dim > 0).OrderBy(i => ChannelMap53To2022[i]).ToList();
-        foreach (int i in order)
+        byte[] outData, indices; int stride, vcount; (int offset, int format, int dim)[] outCh;
+        if (m["m_MeshCompression"].AsByte != 0) (outData, stride, outCh, vcount, indices) = UnpackMesh(m);
+        else
         {
-            int size = ch[i].dim * FormatSize53(ch[i].format);
-            outCh[ChannelMap53To2022[i]] = (stride, Format53To2022(ch[i].format), ch[i].dim);
-            stride += size;
-        }
-        var outData = new byte[stride * vcount];
-        for (int v = 0; v < vcount; v++)
+
+            var vd = m["m_VertexData"];
+            vcount = (int)vd["m_VertexCount"].AsUInt;
+            byte[] data = GetBytes(vd["m_DataSize"]);
+            var ch = vd["m_Channels"]["Array"].Children.Select(c => (stream: (int)c["stream"].AsByte, offset: (int)c["offset"].AsByte,
+                format: (int)c["format"].AsByte, dim: (int)(c["dimension"].AsByte & 0xF))).ToList();
+            // 5.3 stream layout
+            var streamStride = new int[4]; var streamStart = new int[4];
+            for (int i = 0; i < ch.Count; i++) if (ch[i].dim > 0)
+                streamStride[ch[i].stream] = Math.Max(streamStride[ch[i].stream], ch[i].offset + ch[i].dim * FormatSize53(ch[i].format));
+            int pos = 0;
+            for (int s = 0; s < 4; s++) { streamStart[s] = pos; pos += streamStride[s] * vcount; pos = (pos + 15) & ~15; }
+            Console.WriteLine($"source mesh {meshName}: {vcount} vertices, {data.Length} bytes, strides {string.Join(",", streamStride)}");
+
+            // 2022 interleaved layout, channels in 2022 order
+            outCh = new (int offset, int format, int dim)[14];
+            stride = 0;
+            var order = Enumerable.Range(0, ch.Count).Where(i => ch[i].dim > 0).OrderBy(i => ChannelMap53To2022[i]).ToList();
             foreach (int i in order)
             {
                 int size = ch[i].dim * FormatSize53(ch[i].format);
-                Buffer.BlockCopy(data, streamStart[ch[i].stream] + v * streamStride[ch[i].stream] + ch[i].offset,
-                                 outData, v * stride + outCh[ChannelMap53To2022[i]].offset, size);
+                outCh[ChannelMap53To2022[i]] = (stride, Format53To2022(ch[i].format), ch[i].dim);
+                stride += size;
             }
+            outData = new byte[stride * vcount];
+            for (int v = 0; v < vcount; v++)
+                foreach (int i in order)
+                {
+                    int size = ch[i].dim * FormatSize53(ch[i].format);
+                    Buffer.BlockCopy(data, streamStart[ch[i].stream] + v * streamStride[ch[i].stream] + ch[i].offset,
+                                     outData, v * stride + outCh[ChannelMap53To2022[i]].offset, size);
+                }
+            indices = GetBytes(m["m_IndexBuffer"]);
+        }
 
         t["m_Name"].AsString = meshName;
         t["m_IsReadable"].AsBool = true;
         t["m_IndexFormat"].AsInt = 0;
-        SetBytes(t["m_IndexBuffer"], GetBytes(m["m_IndexBuffer"]));
+        SetBytes(t["m_IndexBuffer"], indices);
         var tvd = t["m_VertexData"];
         tvd["m_VertexCount"].AsUInt = (uint)vcount;
         var tch = tvd["m_Channels"]["Array"].Children;

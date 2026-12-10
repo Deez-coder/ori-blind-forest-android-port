@@ -60,8 +60,9 @@
   nothing).
 - Converter step 5c (part 1): `shared` command (a sharedassets/resources file -> its own bundle, stable path IDs,
   CAB names), levels reference shared bundles through external entries, `pack` (LZ4), `verify` checks duplicate IDs;
-  RunScene `-oriShared`; test app loads shared bundles first. PC: level 3 loads with its five shared bundles when they
-  load in dependency order.
+  RunScene `-oriShared`; test app loads shared bundles first. PC: level 3 loads with its five shared bundles.
+- Converter step 5c (part 2): scene preload list (`preload`), compressed meshes, `loadorder`; phone: level 3 with five
+  shared bundles, 0 missing scripts. Corrects part 1's load-order explanation.
 - Converter step 5b: built-in components by field name over template v5 prototypes (physics, joints, line/trail,
   ParticleSystem with its 5.3 -> 2022 renames, text, animation, audio, camera, PhysicMaterial); legacy particles and
   GUIText/GUITexture -> OriPort.Compat MonoBehaviours; `Writer.cs` (scene file + .sharedAssets outputs); `verify`

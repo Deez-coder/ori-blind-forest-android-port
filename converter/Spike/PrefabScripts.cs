@@ -26,6 +26,9 @@ static partial class Program
             return r;
         }
 
+        bool HasScript(Source s, AssetsFileInstance file, AssetFileInfo info) =>
+            s.Get(file, am.GetBaseField(file, info, AssetReadFlags.SkipMonoBehaviourFields)["m_Script"]).baseField != null;
+
         /// Writes every queued MonoBehaviour (components of the copied trees, then the assets they reference).
         public void WriteBehaviours(Source s)
         {

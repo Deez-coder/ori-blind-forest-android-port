@@ -205,7 +205,10 @@ public class GameDllTest : MonoBehaviour
             if (Directory.Exists(sharedDir))
             {
                 int sharedOk = 0, all = 0;
-                foreach (var f in Directory.GetFiles(sharedDir, "*.bundle")) { all++; if (AssetBundle.LoadFromFile(f) != null) sharedOk++; else Log($"FAIL shared bundle {Path.GetFileName(f)} did not load"); }
+                // Dependencies first (converter `loadorder`).
+                string orderFile = Path.Combine(sharedDir, "load-order.txt");
+                var files = File.Exists(orderFile) ? Array.ConvertAll(File.ReadAllLines(orderFile), n => Path.Combine(sharedDir, n)) : Directory.GetFiles(sharedDir, "*.bundle");
+                foreach (var f in files) { all++; if (AssetBundle.LoadFromFile(f) != null) sharedOk++; else Log($"FAIL shared bundle {Path.GetFileName(f)} did not load"); }
                 Log($"{(sharedOk == all ? "ok  " : "FAIL")} shared bundles loaded: {sharedOk} of {all} in {Time.realtimeSinceStartup - t0:0.0} s");
             }
             var sab = AssetBundle.LoadFromFile(scenePath);

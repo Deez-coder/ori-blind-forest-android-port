@@ -94,7 +94,7 @@ static partial class Program
                     case CidMonoBehaviour:
                     case < 0:
                         var mb = am.GetBaseField(file, info, AssetReadFlags.SkipMonoBehaviourFields);
-                        if (mb["m_GameObject"]["m_PathID"].AsLong == 0) QueueBehaviour(file, info, Ref.Null, assets);
+                        if (mb["m_GameObject"]["m_PathID"].AsLong == 0 && HasScript(s, file, info)) QueueBehaviour(file, info, Ref.Null, assets);
                         break;
                     case CidGameObject: case CidMeshFilter: case CidMeshRenderer: break;   // with their trees
                     default:

@@ -74,10 +74,10 @@ static partial class Program
             assetsIndex = dirs.FindIndex(d => d.Name.EndsWith(".sharedAssets"));
             var sceneInst = am.LoadAssetsFileFromBundle(bun, sceneIndex, false);
             var sharedInst = am.LoadAssetsFileFromBundle(bun, assetsIndex, false);
-            // Keep only the scene settings (OcclusionCullingSettings 29, RenderSettings 104, LightmapSettings 157,
+            // Keep only the scene settings (OcclusionCullingSettings 29, Cubemap 89 (reflections), RenderSettings 104, LightmapSettings 157,
             // NavMeshSettings 196); the template's placeholder objects go.
             foreach (var info in sceneInst.file.AssetInfos.ToList())
-                if (info.TypeId is not (29 or 104 or 157 or 196))
+                if (info.TypeId is not (29 or 89 or 104 or 157 or 196))
                     sceneInst.file.Metadata.RemoveAssetInfo(info);
             // Both files number objects 1, 2, 3... (with 64-bit hash-like IDs in the scene file, the phone player
             // rejected every GameObject: "contains a component type that is not recognized").
@@ -187,6 +187,7 @@ static partial class Program
                     case CidTransform: continue;
                     case CidMonoBehaviour:
                     case < 0:                       // 5.3 files store MonoBehaviours as -1-scriptIndex
+                        if (!HasScript(s, ce.file, ce.info)) { skipped.Add("x: component whose script is missing in the game itself"); continue; }
                         r = QueueBehaviour(ce.file, ce.info, goRef, o); break;
                     case CidMeshFilter:
                     {

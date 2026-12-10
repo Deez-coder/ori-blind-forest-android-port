@@ -264,7 +264,7 @@ Tried and dropped:
 Also fixed: the template scene's v5 placeholder components (Camera, Rigidbody, joints) stayed in the scene file as
 dangling components; the scene file now keeps only the scene settings objects (classes 29, 104, 157, 196).
 
-## Step 5c (2026-12-09, in progress): the game's shared files as their own bundles
+## Step 5c (2026-12-09/10): the game's shared files as their own bundles
 
 Ori's data is a normal Unity build: `levelN` + `sharedassetsN.assets` (the assets level N brought in first: meshes,
 textures, materials, prefabs, data) and `resources.assets`; later levels reference earlier sharedassets files.
@@ -278,20 +278,27 @@ path IDs. `ORIPORT_PARTS` / `ORIPORT_NO_EXTERNAL` help find which part of a file
 Level 3 (`sunkenGladesRunaway`) needs sharedassets0-3 and resources (followed transitively). Packed: resources 74 MB,
 sharedassets0 9, 1 5, 2 25, 3 45 MB, the level itself **1 MB** (was 158 MB). All 27k objects match their type trees.
 
-PC (`RunScene -oriShared <dir>`): the level loads (0.4 s, 790 GameObjects, 0 missing scripts, prefabs referenced from
-the shared bundles load with their scripts). Learned:
-- **Load shared bundles in dependency order.** A bundle loaded before a bundle it references is refused: "not
-  compatible with this newer version of the Unity runtime" (resources -> sharedassets0). Found by bisection: assets,
-  then materials, then materials without external references loaded.
-- A source object with path ID 1 (resources.assets: a Material) clashed with the AssetBundle object (fixed, not the
-  cause of the refusal).
-- With resources loaded, game code instantiates Sein's prefabs into the scene; the **editor** then "fixes" their bundle
-  MonoScripts ("references runtime script in scene file. Fixing!"), logs ~1,600 "referenced script (Unknown)" and
-  crashes ("MemoryStream is corrupted" / "Size overflow in allocator"). This repair code is editor-only; the phone
-  player has none, so the phone run decides (next).
+`preload <tpk> <scene bundle> <shared dir> <out>` fills the scene's `PreloadData` with everything the scene reaches
+outside its scene file (level 3: 24,431 objects), MonoScripts first; `loadorder <dir>` writes `load-order.txt`.
 
-Next: the phone run (test app rebuilt: it loads `persistentDataPath/shared/*.bundle` first; make it load in dependency
-order), then a converter-written load order / manifest, AnimationClips, AudioClips.
+**Phone (2026-12-10)**: level 3 with its five shared bundles loads in 0.7 s, 0 missing scripts anywhere, 0 unrecognized
+components, no crash. `GamePlaceholder` now spawns the game's real `gameController` prefab; its systems log
+NullReferenceExceptions every physics step (ControllerShakeLogic, AspectRatioManager, AchievementsLogic, ...) because
+the game's normal startup has not run. That is the game startup step.
+
+What it took:
+- **The preload list.** Objects of other files that load only because a reference is followed lose their scripts
+  ("The referenced script ... is missing", ~300 on the phone and in the editor; also the cause of the earlier losses
+  with copied prefabs and with data assets in `.sharedAssets`). With the list filled: none.
+- **Path ID 1** belongs to the AssetBundle object; resources.assets has a Material there and Unity refused the bundle
+  ("not compatible with this newer version of the Unity runtime"). `StableId` moves it.
+- **Compressed meshes** (`CompressedMesh.cs`): sharedassets0's only one, `UberShaderCustomMeshStatic`, is Ori's
+  standard sprite mesh, referenced 1,039 times from this level alone. Unpacked bounds match the stored ones to 0.0005.
+- Components whose script is missing in the game itself are dropped with their reference.
+
+Correction: on 2026-12-09 this section blamed the refused bundle on load order and the missing scripts on the editor.
+Both were wrong (a stale report file was read after the editor crashed; all five bundles load in any order on the
+phone).
 
 ## Next
 

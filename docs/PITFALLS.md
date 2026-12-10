@@ -132,9 +132,18 @@ Adding prototypes to the template scene (Camera, Rigidbody, joints) left them in
 "dangling" components: the scene file used to drop only the classes it knew. Keep a list of what to keep (scene
 settings), not of what to remove.
 
-## "Not compatible with this newer version of the Unity runtime" can mean a missing dependency (2026-12-09)
+## "Not compatible with this newer version of the Unity runtime": the AssetBundle object was not at path ID 1 (2026-12-10)
 
-A converted bundle that referenced another bundle (external `archive:/CAB-...`) was refused with that message when it
-was loaded before the bundle it references; loaded after it, it worked. Nothing was wrong with its version. Load
-bundles in dependency order. Also: an AssetBundle object always has path ID 1, so source objects keeping their IDs
-must avoid 1. Bisecting by object kind (env switches in the converter) found it in four runs.
+A bundle whose objects keep their source path IDs was refused with this message: a source Material had path ID 1, the
+ID of the bundle's own AssetBundle object. (First blamed on load order; bundles in fact load in any order.)
+
+## Scripts missing on objects of other bundles: the scene's PreloadData was empty (2026-12-10)
+
+MonoBehaviours outside the scene file lose their script when they load only because a reference is followed. List
+everything the scene reaches in the scene bundle's `PreloadData`, MonoScripts first. A check that only counts missing
+scripts in the scene itself does not see this: count the log's "referenced script" lines.
+
+## Delete a report before the run that writes it (2026-12-10)
+
+The editor crashed before writing its report, the script printed the previous run's file, and a wrong cause was
+documented. Check scripts must remove old output first and treat a missing report as a failure.

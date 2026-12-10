@@ -75,12 +75,10 @@ static constructors and 1,363 MonoBehaviours OK. Step 4 passed on the phone: con
 components (5.3 data + type tree, Unity reads by name); a converted squirrel timeline binds and animates under
 HybridCLR. Step 5a passed on the phone: a whole level converted to a scene bundle loads with the game's own
 `LoadLevelAdditiveAsync` (790 objects, 0 missing scripts, 0.2 s). Step 5b passed on PC and phone: built-in components
-(physics, ParticleSystem, ...) and legacy particles (as Compat stand-ins) convert, values checked. Step 5c in progress: shared
-files (sharedassetsN, resources) convert to their own bundles that levels reference (level 3: 1 MB + 158 MB shared,
-LZ4); loads on PC when the shared bundles load in dependency order; the editor then crashes in its editor-only script
-repair for instantiated bundle prefabs. **Resume with:** phone run of level 3 + shared bundles (test app already
-rebuilt, `spike/hclr/Builds/game-dll-test.apk`; push `spike/step5c/packed/*` to `files/shared/`, level to
-`files/scene.bundle`; load order: sharedassets0, 1, 2, resources, 3). Details: `converter/README.md` step 5c.
+(physics, ParticleSystem, ...) and legacy particles (as Compat stand-ins) convert, values checked. Step 5c passed on the phone (2026-12-10): shared files
+(sharedassetsN, resources) convert to their own bundles that levels reference; level 3 loads with all five, 0 missing
+scripts, and spawns the game's real game controller. Build: `spike/step5c/build.sh`, run: `phone.sh` (private).
+Next: AnimationClips, AudioClips, game startup (boot scene, global settings, Resources.Load), game shaders, all levels.
 
 ## Next checks, in order
 
