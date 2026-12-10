@@ -13,22 +13,20 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | Part | State |
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
-| App (`converter/HybridClrSpike/`, still package `com.oriport.gamedlltest`) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
+| App (`converter/HybridClrSpike/`, `com.oriport.ori`, 0.1.0) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
 | Touch controls | One button per ability, floating stick, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
-| Launcher (`unity/Assets/OriPort/Android`) | Setup, Play, FPS counter, touch and vibration settings, log export. Folder picker untested beyond its permission screen. |
+| Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, log export. |
 | PC pipeline (`builder/`) | Development reference only: rebuilds the game as a Unity project to compare against. |
 
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The folder picker: needs the user to allow "All files access" on the phone. The converted game is set aside there as `files/game.ok`
-   (rename to `game` afterwards); the PC game files are in `Download/Ori`.
-3. Then: the user's testers; more areas.
+2. The user's testers: `release/OriPort-0.1.0.apk` and `release/TESTERS.md`. Raise `bundleVersionCode` (HclrBuild.cs) for each build given out.
+3. Fix what they report; more areas.
 
 ## Left before a release
 
-- Before testers: final app ID, name, icon (still Unity's) and signing key (changing it later means reinstalling); a short how-to.
 - Setup on a phone with little memory; memory cards; replacing or clearing Unity's DLLs in the kit (licence); NU1903 advisory (D20).
 - Textures to ASTC for phones without DXT support (Unity unpacks them: far more memory); slower phones.
 - The Theater videos (not converted). A real controller.

@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- **OriPort 0.1.0, the first build for testers** (`release/`, guide `release/TESTERS.md`): app ID `com.oriport.ori`, its own signing key,
+  our own icon (a soul flame), no permissions for files or the network. The setup needs no "all files" access any more (D23).
+  Tested on the S24 Ultra: picking `Download/Ori`, then the whole setup with delete-as-you-go: about 8 minutes, 740 MB of
+  memory, at most 127 MB of extra storage, all 605 bundles as on the PC; title screen from the final app.
+- Performance overlay: off, FPS or full (frame graph, 1% low, memory, processor, temperature). Tested on the title screen. Its position
+  and the removal of a wrong GPU time came after that test.
 - **Setup in the app:** the launcher converts the player's game on the phone (InstallService runs the converter as a program; progress,
   stop, carry on, optional delete-as-you-go) and starts it. The test app now has the launcher; no game DLLs ship in it any
   more (38 MB). S24 Ultra, originals kept: about 13 minutes in the background, 751 MB, all 605 bundles and 6 DLLs as on the PC; the

@@ -10,16 +10,15 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
-    <!-- Setting up the game (InstallService): reads the player's copy where it is, for minutes, with the screen off. -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
+    <!-- Setting up the game (InstallService) takes minutes, also with the screen off. The player's files need no permission: the folder picker gives access to the folder they pick. -->
+    <!-- Unity adds it; nothing here uses the network. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <application android:requestLegacyExternalStorage="true">
+    <application>
         <service
             android:name="com.oriport.android.InstallService"
             android:exported="false"

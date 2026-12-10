@@ -33,6 +33,28 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     public static volatile String sDataRoot;
     public static volatile String sConfigDir;
 
+    static android.content.Context sApp;
+    private static long sCpu, sWall;
+
+    /* For the performance overlay (called from the game's thread): memory this game uses and what is free, in MB, the
+     * battery's temperature, how hot Android says the phone is, and processor use (100 = one core). */
+    public static String stats() {
+        long used = 0;
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/self/status"))) {
+            for (String l; (l = r.readLine()) != null; ) if (l.startsWith("VmRSS:")) { used = Long.parseLong(l.replaceAll("\\D", "")) / 1024; break; }
+        } catch (java.io.IOException ignored) { }
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) sApp.getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+        Intent b = sApp.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        float temp = b == null ? 0 : b.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE, 0) / 10f;
+        String[] heat = {"", "warm", "hot", "very hot", "too hot", "too hot", "too hot"};
+        int h = Build.VERSION.SDK_INT >= 29 ? ((android.os.PowerManager) sApp.getSystemService(POWER_SERVICE)).getCurrentThermalStatus() : 0;
+        long cpu = android.os.Process.getElapsedCpuTime(), wall = android.os.SystemClock.elapsedRealtime();
+        long use = sWall == 0 || wall == sWall ? 0 : (cpu - sCpu) * 100 / (wall - sWall);
+        sCpu = cpu; sWall = wall;
+        return used + "|" + (m.availMem >> 20) + "|" + temp + "|" + heat[Math.max(0, Math.min(h, 6))] + "|" + use;
+    }
+
     TouchControlsView touch;
     final TouchControlsView.State state = new TouchControlsView.State();
     Gamepad pad;
@@ -40,6 +62,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
 
     @Override protected void onCreate(Bundle b) {
         String root = getIntent() != null ? getIntent().getStringExtra(EXTRA_DATA_ROOT) : null;
+        sApp = getApplicationContext();
         File ext = getExternalFilesDir(null);
         sDataRoot = root != null ? root : (ext != null ? new File(ext, "game").getAbsolutePath() : null);
         File config = new File(ext, "config");

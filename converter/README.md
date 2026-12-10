@@ -427,7 +427,7 @@ boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
 
 ## The whole game at once: `install` (2026-12-10)
 
-`install <game data dir> <kit dir> <out dir> [--delete] [--jobs n]`. Kit: `classdata.tpk`, `template`, `templatescene` (the one from
+`install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir] [--files list]` (`--files`: the app hands over the big files one at a time, D23). Kit: `classdata.tpk`, `template`, `templatescene` (the one from
 `android-scene`), `compat-layouts/`, `levels.txt`, `shared.txt`. Result: `out/shared`, `out/scenes`, `out/dlls`, and `installed.txt` at the end. Prints `progress <n> <total> <file>`, then `done` (or
 `error ...`); details in `out/install.log`. Run it again to resume. `--delete`: D21. Also patches the game DLLs (`out/dlls`) and writes the touch icons (`--icons dir`). Not included: videos.
 

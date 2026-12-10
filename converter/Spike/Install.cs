@@ -35,6 +35,9 @@ static partial class Program
     static string[] BigFiles(string name) => new[] { name + ".assets.resS", name + ".resource", name + ".assets.resource" };
 
     // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir]
+    //   [--files list]: the big files are not in the data dir yet. `list` has a line "<bytes> <name>" for each; the program says
+    //   "need <name>", whoever started it puts the file there and answers "ok <name>" (or "fail <name> <why>"), and the copy is deleted
+    //   after use. With --delete it then says "gone <name>": the original can go.
     //   out: shared/ and scenes/ (bundles), dlls/ (patched game code), installed.txt once everything is done; work/ meanwhile
     //   kit: classdata.tpk, template, templatescene, compat-layouts/, levels.txt ("<number> <scene name>"), shared.txt (names)
     static int Install(string[] args)
@@ -70,7 +73,32 @@ static partial class Program
 
         string tpk = K("classdata.tpk"), template = K("template"), sceneTemplate = K("templatescene"), compat = K("compat-layouts"), managed = G("Managed");
         var levels = File.ReadAllLines(K("levels.txt")).Select(l => l.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Where(l => l.Length >= 2).Select(l => (file: "level" + l[0], name: l[1])).ToList();
-        long Big(string n) => BigFiles(n).Select(G).Where(File.Exists).Sum(f => new FileInfo(f).Length);
+        int fi = Array.IndexOf(args, "--files");
+        var listed_ = fi < 0 ? null : File.ReadAllLines(args[fi + 1]).Select(l => l.Split(' ', 2)).Where(l => l.Length == 2).ToDictionary(l => l[1], l => long.Parse(l[0]), StringComparer.OrdinalIgnoreCase);
+        bool Have(string f) => listed_ != null ? listed_.ContainsKey(f) || File.Exists(G(f)) : File.Exists(G(f));
+        long Big(string n) => BigFiles(n).Where(Have).Sum(f => listed_ != null && listed_.TryGetValue(f, out long size) ? size : new FileInfo(G(f)).Length);
+        var asked = new Dictionary<string, TaskCompletionSource<string?>>();
+        void Fetch(IEnumerable<string> files)
+        {
+            if (listed_ == null) return;
+            foreach (var f in files.Where(f => listed_.ContainsKey(f) && !File.Exists(G(f))))
+            {
+                var t = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+                lock (asked) asked[f] = t;
+                Say("need " + f);
+                if (t.Task.Result is { } why) throw new IOException($"{f}: {why}");
+            }
+        }
+        if (listed_ != null) new Thread(() =>
+        {
+            while (Console.In.ReadLine() is { } line)
+            {
+                var w = line.Split(' ', 3);
+                if (w.Length < 2) continue;
+                lock (asked) if (asked.Remove(w[1], out var t)) t.SetResult(w[0] == "ok" ? null : w.Length > 2 ? w[2] : "not copied");
+            }
+            lock (asked) foreach (var t in asked.Values) t.TrySetResult("the app stopped");
+        }) { IsBackground = true }.Start();
         var shared = File.ReadAllLines(K("shared.txt")).Select(l => l.Trim()).Where(l => l != "" && l != "resources").OrderBy(Big).ToList();
         var videos = Directory.Exists(G("StreamingAssets")) ? Directory.GetFiles(G("StreamingAssets"), "*.avi").Select(v => Path.GetFileNameWithoutExtension(v)!).ToHashSet(StringComparer.OrdinalIgnoreCase) : new();
         string Packed(string n) => Path.Combine(packed, n + ".bundle");
@@ -78,8 +106,8 @@ static partial class Program
         string SceneOf(string n) => Path.Combine(scenes, n + ".bundle");
 
         // Everything must be there before the first file goes.
-        var missing = shared.Append("resources").Select(n => n + ".assets").Concat(GameDlls.Select(d => "Managed/" + d + ".dll")).Append("globalgamemanagers").Where(f => !File.Exists(G(f)))
-            .Concat(levels.Where(l => !File.Exists(SceneOf(l.name)) && !File.Exists(G(l.file))).Select(l => l.file)).ToList();
+        var missing = shared.Append("resources").Select(n => n + ".assets").Concat(GameDlls.Select(d => "Managed/" + d + ".dll")).Append("globalgamemanagers").Where(f => !Have(f))
+            .Concat(levels.Where(l => !File.Exists(SceneOf(l.name)) && !Have(l.file)).Select(l => l.file)).ToList();
         if (missing.Count > 0) { Say($"error missing game files: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? $" and {missing.Count - 5} more" : "")}"); return 3; }
 
         // Progress goes by how long things take: a shared file by its size, a level about as long as 12 MB.
@@ -88,12 +116,20 @@ static partial class Program
         weight["code"] = 20;
         int total = weight.Values.Sum(), finished = 0;
         void Progress(string what) => Say($"progress {Interlocked.Add(ref finished, weight[what])} {total} {what}");
-        void Gone(IEnumerable<string> files) { if (delete) foreach (var f in files) File.Delete(G(f)); }
+        void Gone(IEnumerable<string> files)
+        {
+            foreach (var f in files)
+            {
+                if (delete || listed_ != null) File.Delete(G(f));        // with --files: only the copy
+                if (delete && listed_ != null && listed_.ContainsKey(f)) Say("gone " + f);
+            }
+        }
         Say($"start {weight.Count} files, {jobs} at a time{(delete ? ", deleting originals" : "")}");
         ParallelOptions Par(int n) => new() { MaxDegreeOfParallelism = n };
 
         void Convert(string n)
         {
+            Fetch(BigFiles(n));
             string at = Path.Combine(work, n);
             using (var spool = new Spool(at, videos)) Shared(tpk, G(n + ".assets"), template, at + ".part", managed, compat, spool);
         }
@@ -107,7 +143,7 @@ static partial class Program
             if (r != 0) throw new InvalidDataException($"could not patch {d}.dll");
             Commit(final + ".part", final);
         }
-        if (ii > 0 && File.Exists(G("resources.assets.resS"))) try { Icons(tpk, G("resources.assets"), args[ii + 1]); } catch (Exception e) { Console.WriteLine("icons: " + e); }
+        if (ii > 0 && Have("resources.assets.resS") && !File.Exists(Path.Combine(args[ii + 1], "STOMP.png"))) try { Fetch(new[] { "resources.assets.resS" }); Icons(tpk, G("resources.assets"), args[ii + 1]); } catch (Exception e) { Console.WriteLine("icons: " + e); }
         Progress("code");
 
         // 1. Shared files, the smallest first: with --delete, they make room for the big ones.
@@ -151,6 +187,7 @@ static partial class Program
                     Parallel.ForEach(Partitioner.Create(levels.Where(l => !File.Exists(SceneOf(l.name))).ToList(), EnumerablePartitionerOptions.NoBuffering), new ParallelOptions { MaxDegreeOfParallelism = jobs, CancellationToken = stop.Token }, l =>
                     {
                         string r = Path.Combine(raw, l.name + ".bundle");
+                        Fetch(new[] { l.file });
                         Scene(tpk, G(l.file), l.name, template, sceneTemplate, r, managed, compat);
                         queue.Add(r, stop.Token);
                     });

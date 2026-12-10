@@ -13,6 +13,7 @@ echo '{ "name": "OriPort.Compat", "references": [], "autoReferenced": true }' > 
 # The launcher, the touch controls and the manifest.
 mkdir -p "$P/Assets/Plugins/Android"; cp -r "$R/unity/Assets/OriPort/Android/java/com" "$P/Assets/Plugins/Android/"
 cp "$R/unity/Assets/OriPort/Android/AndroidManifest.xml" "$P/Assets/Plugins/Android/"
+mkdir -p "$P/Assets/AppIcon"; cp "$R"/unity/Assets/OriPort/Android/icon/*.png "$P/Assets/AppIcon/"
 # The converter (converter/Phone/build.sh): a program, named like a library because an app may only run what is in its library folder.
 mkdir -p "$P/Assets/Plugins/Android/libs/arm64-v8a"
 cp "$R/converter/Phone/bin/Release/net8.0/linux-bionic-arm64/publish/oriport-converter" "$P/Assets/Plugins/Android/libs/arm64-v8a/liboriportconverter.so"

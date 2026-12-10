@@ -10,7 +10,8 @@ public static class OriPortAndroid
 #if UNITY_ANDROID && !UNITY_EDITOR
     const string ActivityClass = "com/oriport/android/OriGameActivity";
     static IntPtr s_class, s_buttons, s_lx, s_ly, s_cx, s_cy, s_wheel, s_ui;
-    static IntPtr s_pad, s_padButtons, s_padLX, s_padLY, s_padRX, s_padRY, s_padInUse, s_padLost, s_rumble;
+    static IntPtr s_pad, s_padButtons, s_padLX, s_padLY, s_padRX, s_padRY, s_padInUse, s_padLost, s_rumble, s_stats;
+    static readonly jvalue[] s_noArgs = new jvalue[0];
     static readonly jvalue[] s_rumbleArgs = new jvalue[2];
     static int s_lastUi = -1;
     static bool s_uiFailed;
@@ -49,6 +50,8 @@ public static class OriPortAndroid
             s_padLost = AndroidJNI.GetStaticFieldID(s_pad, "sLost", "Z");
             s_rumble = AndroidJNI.GetStaticMethodID(s_pad, "rumble", "(FF)V");
             OriPortVirtualPad.Rumble = Rumble;
+            s_stats = AndroidJNI.GetStaticMethodID(s_class, "stats", "()Ljava/lang/String;");
+            OriPortPerfOverlay.PhoneStats = () => AndroidJNI.CallStaticStringMethod(s_class, s_stats, s_noArgs);
 
             OriPortVirtualPad.PollTouch = Poll;
             Debug.Log($"[OriPort] data root {OriPortPaths.DataRoot}, config {OriPortPaths.ConfigDir}");

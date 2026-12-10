@@ -28,7 +28,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 
 public class InstallService extends Service {
-    static final String SOURCE = "source", DELETE = "delete", STOP = "stop", CHANNEL = "install";
+    static final String DELETE = "delete", STOP = "stop", CHANNEL = "install";
 
     /* What the launcher shows. */
     static volatile boolean running;
@@ -52,13 +52,12 @@ public class InstallService extends Service {
                 new NotificationChannel(CHANNEL, "Game setup", NotificationManager.IMPORTANCE_LOW));
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(1, notification());
-        String source = i.getStringExtra(SOURCE);
         boolean delete = i.getBooleanExtra(DELETE, false);
         new Thread(() -> {
             PowerManager.WakeLock wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oriport:install");
             wake.acquire(3 * 60 * 60 * 1000L);
             String bad;
-            try { bad = convert(source, delete); } catch (Exception e) { bad = e.toString(); }
+            try { bad = convert(delete); } catch (Exception e) { bad = e.toString(); }
             wake.release();
             if (stopping) bad = null;
             error = bad; running = false;
@@ -77,18 +76,45 @@ public class InstallService extends Service {
     private void halt() { stopping = true; Process p = process; if (p != null) p.destroyForcibly(); }
 
     /* Returns what went wrong, or null. */
-    private String convert(String source, boolean delete) throws Exception {
+    private String convert(boolean delete) throws Exception {
+        GameFolder from = GameFolder.saved(this, new Ini(new File(new File(getExternalFilesDir(null), "config"), "install.ini")));
+        if (from == null) return "the game folder can't be read any more: choose it again";
         File kit = new File(getFilesDir(), "kit"), out = gameDir(this), icons = new File(getExternalFilesDir(null), "icons");
         KitActivity.deleteTree(kit);
         unpack(getAssets(), "kit", kit);
         out.mkdirs(); icons.mkdirs();
+
+        /* The game's small files now; the big ones (and the levels) when the converter asks for them. */
+        File source = new File(out, "work/source"), list = new File(getFilesDir(), "files.txt");
+        source.mkdirs();
+        java.util.Map<String, GameFolder.Entry> files = from.list(from.id);
+        StringBuilder lines = new StringBuilder();
+        for (java.util.Map.Entry<String, GameFolder.Entry> f : files.entrySet()) {
+            if (stopping) return null;
+            String n = f.getKey();
+            GameFolder.Entry e = f.getValue();
+            if (e.dir) {
+                boolean videos = n.equals("StreamingAssets");
+                if (!videos && !n.equals("Managed") && !n.equals("Resources")) continue;
+                File d = new File(source, n);
+                d.mkdirs();
+                for (java.util.Map.Entry<String, GameFolder.Entry> k : from.list(e.id).entrySet()) {
+                    if (k.getValue().dir) continue;
+                    if (videos) new File(d, k.getKey()).createNewFile();       /* only their names matter */
+                    else from.copy(k.getValue(), new File(d, k.getKey()));
+                }
+            } else if (n.endsWith(".assets") || n.startsWith("globalgamemanagers")) from.copy(e, new File(source, n));
+            else lines.append(e.size).append(' ').append(n).append('\n');
+        }
+        try (OutputStream o = new FileOutputStream(list)) { o.write(lines.toString().getBytes("UTF-8")); }
+
         ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
         ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
         long gb = m.totalMem >> 30;
         int jobs = gb < 4 ? 1 : gb < 6 ? 2 : gb < 8 ? 3 : 4;
         java.util.ArrayList<String> cmd = new java.util.ArrayList<>(java.util.Arrays.asList(
                 new File(getApplicationInfo().nativeLibraryDir, "liboriportconverter.so").getPath(),
-                "install", source, kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs)));
+                "install", source.getPath(), kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs), "--files", list.getPath()));
         if (delete) cmd.add("--delete");
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().put("TMPDIR", getCacheDir().getPath());
@@ -97,6 +123,8 @@ public class InstallService extends Service {
         Process p = process = pb.start();
         String bad = null, last = "";
         long shown = 0;
+        java.io.PrintStream to = new java.io.PrintStream(p.getOutputStream(), true, "UTF-8");
+        java.util.concurrent.ExecutorService copiers = java.util.concurrent.Executors.newFixedThreadPool(2);
         try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
             for (String line; (line = r.readLine()) != null; ) {
                 last = line;
@@ -105,9 +133,21 @@ public class InstallService extends Service {
                     done = Integer.parseInt(w[1]); total = Integer.parseInt(w[2]);
                     long now = System.currentTimeMillis();
                     if (now - shown > 1000) { shown = now; ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, notification()); }
+                } else if (line.startsWith("need ")) {
+                    String n = line.substring(5);
+                    copiers.execute(() -> {
+                        String answer;
+                        try { from.copy(files.get(n), new File(source, n)); answer = "ok " + n; }
+                        catch (Exception e) { answer = "fail " + n + " " + String.valueOf(e.getMessage()).replace('\n', ' '); }
+                        synchronized (to) { to.println(answer); }
+                    });
+                } else if (line.startsWith("gone ")) {
+                    GameFolder.Entry e = files.get(line.substring(5));
+                    try { if (e != null) from.delete(e.id); } catch (Exception ignored) { }      /* it only costs space */
                 } else if (line.startsWith("error ")) bad = line.substring(6);
             }
         } catch (java.io.IOException e) { if (!stopping) throw e; }
+        finally { copiers.shutdownNow(); }
         int code = p.waitFor();
         if (code == 0) return null;
         return bad != null ? bad : "the converter stopped (" + code + "): " + last;

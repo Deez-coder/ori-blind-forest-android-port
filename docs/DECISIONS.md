@@ -228,8 +228,16 @@ Android already names every maker's buttons alike. OriGameActivity gives control
 Unity, which would also take the d-pad for arrow keys and show keyboard prompts. No package to add, and rumble works
 through Android. The virtual pad at XboxControllerInput (D11) is unchanged.
 
-## D23: The setup reads the game where the player put it: "all files" access (2026-12-10)
+## D23: The setup needs no file permission: files come through the folder picker, one at a time (2026-12-10)
 
-Copying 11 GB through Android's folder picker would be slow and need the space twice. The picker only names the folder; the
-converter, a separate program, opens the files by path. A folder `import` in the app's own folder needs no permission.
-Google Play restricts this permission; OriPort is shared as an APK.
+The picker gives access to the chosen folder without any permission, but not by path, and the converter needs paths.
+So the app copies the small files first and each big one when the converter asks (`--files`: "need x" / "ok x"), and the
+copy goes right after use: 127 MB of extra storage instead of 11 GB. The first version used "All files access"; the user
+pointed out that their other ports don't need it, and it is a frightening thing to ask of a tester. Unity's INTERNET
+permission is removed too.
+
+## D24: App ID `com.oriport.ori`, own signing key (2026-12-10)
+
+Chosen before the first testers, because changing either means reinstalling. The key is private, in `<private workspace>/keys`
+(never in the repo); **losing it means nobody can update.** The icon is drawn by `unity/Assets/OriPort/Android/icon/make_icon.py`:
+the user chose the soul flame; the game's own picture can't be published.

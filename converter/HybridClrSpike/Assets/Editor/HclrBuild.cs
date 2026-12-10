@@ -93,6 +93,26 @@ public static class HclrBuild
 
     static readonly string[] AotMetadata = { "mscorlib", "System", "System.Core", "UnityEngine.CoreModule" };
 
+    // The app's icon (unity/Assets/OriPort/Android/icon, copied to Assets/AppIcon by sync-game-test.sh).
+    static void SetIcon()
+    {
+        Texture2D Load(string n)
+        {
+            string p = "Assets/AppIcon/" + n + ".png";
+            var imp = (TextureImporter)AssetImporter.GetAtPath(p);
+            imp.textureType = TextureImporterType.GUI; imp.mipmapEnabled = false; imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.isReadable = true; imp.npotScale = TextureImporterNPOTScale.None; imp.SaveAndReimport();
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+        Texture2D back = Load("background"), front = Load("foreground"), whole = Load("icon");
+        foreach (var kind in PlayerSettings.GetSupportedIconKindsForPlatform(BuildTargetGroup.Android))
+        {
+            var icons = PlayerSettings.GetPlatformIcons(BuildTargetGroup.Android, kind);
+            foreach (var i in icons) if (i.maxLayerCount >= 2) i.SetTextures(back, front); else i.SetTexture(whole);
+            PlayerSettings.SetPlatformIcons(BuildTargetGroup.Android, kind, icons);
+        }
+    }
+
     public static void BuildGameTest()
     {
         var args = System.Environment.GetCommandLineArgs();
@@ -110,16 +130,31 @@ public static class HclrBuild
 
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.gamedlltest");
+        PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.ori");
+        PlayerSettings.bundleVersion = "0.1.0";
+        PlayerSettings.Android.bundleVersionCode = 1;                   // goes up with every APK given out
+        // Every APK given out must be signed with the same key, or it can't be installed over the one before: a private
+        // folder (ORIPORT_KEYS) with oriport.keystore and password.txt. Without it: Unity's debug key.
+        string keys = System.Environment.GetEnvironmentVariable("ORIPORT_KEYS");
+        bool signed = !string.IsNullOrEmpty(keys);
+        PlayerSettings.Android.useCustomKeystore = signed;
+        if (signed)
+        {
+            PlayerSettings.Android.keystoreName = keys.TrimEnd('/') + "/oriport.keystore";
+            PlayerSettings.Android.keyaliasName = "oriport";
+            PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = File.ReadAllText(Path.Combine(keys, "password.txt")).Trim();
+        }
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Minimal);
         // Full generic sharing: generic code over AOT types (List<bool>, Dictionary<string, T>...) instantiated only
         // by the interpreted game code runs without supplementary AOT metadata.
         PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
         PlayerSettings.productName = "OriPort";
+        SetIcon();
         // Keep every engine class: converted game data uses native component types this app's own scene doesn't
         // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).
         PlayerSettings.stripEngineCode = false;
+        PlayerSettings.enableFrameTimingStats = true;      // the performance overlay's CPU and GPU times
         // Converted shaders are GLSL ES 3.00 text.
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
@@ -144,7 +179,7 @@ public static class HclrBuild
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/GameTest.unity" },
-            locationPathName = "Builds/game-dll-test.apk",
+            locationPathName = "Builds/OriPort.apk",
             target = target,
             options = BuildOptions.None,
         });
