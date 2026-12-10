@@ -120,6 +120,9 @@ public static class HclrBuild
         // Keep every engine class: converted game data uses native component types this app's own scene doesn't
         // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).
         PlayerSettings.stripEngineCode = false;
+        // Converted shaders are GLSL ES 3.00 text.
+        PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+        PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
 
         Directory.CreateDirectory("Assets/Scenes");
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);

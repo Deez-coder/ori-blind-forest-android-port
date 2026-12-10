@@ -311,17 +311,29 @@ static partial class Program
             var src = e.baseField;
             var mat = Field(CidMaterial);
             mat["m_Name"].AsString = src["m_Name"].AsString;
-            Ptr(mat["m_Shader"], shader, assets);                // the template's shader, for now
-            Ref tex = Ref.Null;
-            foreach (var p in src["m_SavedProperties"]["m_TexEnvs"]["Array"].Children)
+            Ptr(mat["m_Shader"], ShaderAsset(s, s.Get(e.file, src["m_Shader"])), assets);
+            mat["m_LightmapFlags"].AsUInt = src["m_LightmapFlags"].AsUInt;
+            mat["m_CustomRenderQueue"].AsInt = src["m_CustomRenderQueue"].AsInt;
+            Fill(mat["m_ValidKeywords"], src["m_ShaderKeywords"].AsString.Split(' ', StringSplitOptions.RemoveEmptyEntries).Distinct(), (x, k) => x.AsString = k);
+            Fill(mat["stringTagMap"], src["stringTagMap"]["Array"].Children, (x, t) => { x["first"].AsString = PropName(t["first"]); x["second"].AsString = t["second"].AsString; });
+            var sp = src["m_SavedProperties"]; var dp = mat["m_SavedProperties"];
+            Fill(dp["m_TexEnvs"], sp["m_TexEnvs"]["Array"].Children, (x, t) =>
             {
-                string name = p["first"]["name"].IsDummy ? p["first"].AsString : p["first"]["name"].AsString;   // 5.3: FastPropertyName
-                if (name == "_MainTex") tex = ConvertTexture(s, e.file, p["second"]["m_Texture"]);
-            }
-            Ptr(mat["m_SavedProperties"]["m_TexEnvs"]["Array"].Children[0]["second"]["m_Texture"], tex, assets);
+                x["first"].AsString = PropName(t["first"]);
+                Ptr(x["second"]["m_Texture"], ConvertTexture(s, e.file, t["second"]["m_Texture"]), assets);
+                foreach (var v in new[] { "m_Scale", "m_Offset" }) foreach (var c in new[] { "x", "y" }) x["second"][v][c].AsFloat = t["second"][v][c].AsFloat;
+            });
+            Fill(dp["m_Floats"], sp["m_Floats"]["Array"].Children, (x, t) => { x["first"].AsString = PropName(t["first"]); x["second"].AsFloat = t["second"].AsFloat; });
+            Fill(dp["m_Colors"], sp["m_Colors"]["Array"].Children, (x, t) =>
+            {
+                x["first"].AsString = PropName(t["first"]);
+                foreach (var c in new[] { "r", "g", "b", "a" }) x["second"][c].AsFloat = t["second"][c].AsFloat;
+            });
             var matRef = Reserve(assets, e.file, e.info.PathId); Write(matRef, CidMaterial, mat);
             return map[key] = matRef;
         }
+
+        static string PropName(AssetTypeValueField f) => f["name"].IsDummy ? f.AsString : f["name"].AsString;   // 5.3: FastPropertyName
 
         Ref ConvertTexture(Source s, AssetsFileInstance file, AssetTypeValueField pptr) => TextureAsset(s, s.Get(file, pptr));
 
@@ -337,6 +349,9 @@ static partial class Program
             tex["m_Name"].AsString = tf.m_Name;
             tex["m_Width"].AsInt = tf.m_Width;
             tex["m_Height"].AsInt = tf.m_Height;
+            var ss = e.baseField["m_TextureSettings"]; var ds = tex["m_TextureSettings"];
+            ds["m_FilterMode"].AsInt = ss["m_FilterMode"].AsInt; ds["m_Aniso"].AsInt = ss["m_Aniso"].AsInt; ds["m_MipBias"].AsFloat = ss["m_MipBias"].AsFloat;
+            foreach (var wrap in new[] { "m_WrapU", "m_WrapV", "m_WrapW" }) ds[wrap].AsInt = ss["m_WrapMode"].AsInt;
             var fmt = (TextureFormat)tf.m_TextureFormat;
             if (KeepFormat.Contains(fmt))
             {
@@ -410,6 +425,14 @@ static partial class Program
                 Ptr(entry["second"]["asset"], r, assets);
                 list.Add(entry);
             }
+            foreach (var (name, r) in namedShaders)
+            {
+                var entry = ValueBuilder.DefaultValueFieldFromArrayTemplate(cont);
+                entry["first"].AsString = name;
+                Ptr(entry["second"]["asset"], r, assets);
+                list.Add(entry);
+            }
+            list.Sort((a, b) => string.CompareOrdinal(a["first"].AsString, b["first"].AsString));
             cont.Children = list;
             abInfo.SetNewData(ab);
             return list.Count;

@@ -22,5 +22,14 @@ public static class OriPortResources
 
     public static UnityEngine.Object Load(string path) { return Load(path, typeof(UnityEngine.Object)); }
 
+    /// <summary>Shader.Find, plus the shaders the game finds by name that the converter put in the resources bundle.</summary>
+    public static Shader FindShader(string name)
+    {
+        var s = Shader.Find(name);
+        if (s == null && Bundle != null) s = Bundle.LoadAsset<Shader>("shader/" + name.ToLowerInvariant());
+        if (s == null) Debug.LogWarning("[OriPort] Shader.Find: no shader \"" + name + "\"");
+        return s;
+    }
+
     public static T Load<T>(string path) where T : UnityEngine.Object { return Load(path, typeof(T)) as T; }
 }

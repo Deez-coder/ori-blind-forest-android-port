@@ -33,7 +33,7 @@ static partial class Program
         // Classes a shared bundle holds (so a reference into one is valid).
         bool Convertible(int cid) =>
             cid is CidGameObject or CidTransform or CidMeshFilter or CidMeshRenderer or CidMesh or CidMaterial or CidTexture2D
-                or CidMonoBehaviour or CidAudioClip or 134 or 241 or 243 or 245 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
+                or CidMonoBehaviour or CidShader or CidAudioClip or 134 or 241 or 243 or 245 || cid < 0 || ByName.Contains(cid) || CompatParticleTypes.ContainsKey(cid);
 
         /// A reference into another shared file: points into that file's bundle (same path ID).
         bool TryExternal(AssetExternal e, out Ref r)
@@ -87,11 +87,11 @@ static partial class Program
                         if (tr["m_Father"]["m_PathID"].AsLong == 0 && !map.ContainsKey((file.path, info.PathId)))
                             CopyTree(s, file, tr, Ref.Null, assets);
                         break;
-                    case CidMesh: case CidMaterial: case CidTexture2D: case CidAudioClip: case 134: case 241: case 243: case 245:
+                    case CidMesh: case CidMaterial: case CidTexture2D: case CidShader: case CidAudioClip: case 134: case 241: case 243: case 245:
                         if (map.ContainsKey((file.path, info.PathId))) break;
                         e.baseField = am.GetBaseField(file, info);
                         if (cid == CidMesh) MeshAsset(s, e); else if (cid == CidMaterial) MaterialAsset(s, e);
-                        else if (cid == CidTexture2D) TextureAsset(s, e); else if (cid == CidAudioClip) AudioAsset(s, e); else ConvertBuiltinAsset(s, e);
+                        else if (cid == CidTexture2D) TextureAsset(s, e); else if (cid == CidShader) ShaderAsset(s, e); else if (cid == CidAudioClip) AudioAsset(s, e); else ConvertBuiltinAsset(s, e);
                         break;
                     case CidMonoBehaviour:
                     case < 0:
@@ -118,6 +118,15 @@ static partial class Program
         string name = Path.GetFileNameWithoutExtension(src);
         w.SetCab(CabName(name));
         w.ConvertWholeFile(s, s.Inst);
+        if (name.Equals("resources", StringComparison.OrdinalIgnoreCase))
+        {
+            // Shaders the game finds by name: some are only in the file of its shader prewarming scene (the last level).
+            var names = new[] { "Hidden/SeparableBlur", "Hidden/SeinWaterBlur", "Hidden/SeinWaterUpdate", "Hidden/DOFBlur" };
+            w.AddNamedShaders(s.Inst, names);
+            string dir = Path.GetDirectoryName(src)!;
+            string last = Directory.GetFiles(dir, "sharedassets*.assets").OrderByDescending(f => int.Parse(Regex.Match(Path.GetFileName(f), @"\d+").Value)).First();
+            w.AddNamedShaders(s.Am.LoadAssetsFile(last, false), names);
+        }
         w.FinishShared(name, CabName(name));
         if (name.Equals("resources", StringComparison.OrdinalIgnoreCase))
         {

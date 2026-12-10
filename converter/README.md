@@ -335,6 +335,30 @@ loadBootstrap -> shaderPrewarm + introLogos -> titleScreenSwallowsNest, game sta
 Errors left (16 kinds): 15 come from missing shaders. The other, once per boot: `SceneRootRecruiter.Awake`, with
 `introLogos` loaded twice; not understood yet (port bug or original behaviour).
 
+## Step 7 (2026-12-10): the game's shaders; the title screen on the phone
+
+The converter translates Ori's compiled Direct3D 11 programs to GLSL ES 3.00 in plain C#: no Unity, no Windows
+library, so the same code can run on the phone. **The title screen draws on the S24 Ultra at 60 fps** (OpenGL ES 3).
+
+- `Dxbc.cs` decodes the programs, `Glsl.cs` writes GLSL, `ShaderLab.cs` reads the render states, `ShaderAsset.cs`
+  writes the Unity 2022 Shader object. **3,839 of 3,846 shaders** translate; all 6,256 generated programs pass the
+  NDK's `glslc`. Left: 4x `sample_c_lz` (Standard and co.), an immediate constant buffer (`Water Shader`), and two
+  engine built-ins (`VertexLit`, `UI Default Font`).
+- Materials now keep every property, keyword and render queue; textures keep their wrap and filter modes.
+- `Shader.Find` does not see shaders in bundles: `ilpatch` points it at `OriPortResources.FindShader`, and the
+  resources bundle carries the ones found by name (`Hidden/SeparableBlur` is only in the prewarm scene's file;
+  without it the last image step threw every frame and the screen was black).
+- Shader prewarming is skipped (`UberShaderPrewarmer.Load`), so level 302 and its 3,800 shaders are not loaded.
+- Development commands: `shadersurvey`, `glsltest` (translate everything), `shaderblob` (read 2022 program blobs).
+
+Unity 2022.3 GLES program blob: u32 count, count x (offset, length, segment). Program entry: u32 202012090, u32 type
+(4 = GLES3), 4 x 0, keywords (count, strings padded to 4), source (length, text with `#ifdef VERTEX` / `FRAGMENT`),
+u32 vertex channel mask (position 1, normal 2, tangent 4, colour 8, texcoord0 16...), u32 0. An empty parameter entry
+is enough: the engine asks the driver for uniforms. Matrices are `vec4 hlslcc_mtx4x4<name>[4]` (columns).
+
+Open: 7 errors per boot (6 audio clips FMOD refuses, `SceneRootRecruiter` once); faint silhouettes in the title
+screen's top corners, not yet compared with the PC; not played past the title screen; programs are all highp.
+
 ## Next
 
 1. ~~Many objects per bundle, references between objects~~ (done, step 2 above).

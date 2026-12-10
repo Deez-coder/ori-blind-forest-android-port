@@ -136,6 +136,7 @@ static partial class Program
                 case CidGameObject:
                 case CidTransform:
                     return PrefabObject(s, e, where);
+                case CidShader: return ShaderAsset(s, e);
                 case CidAudioClip: return AudioAsset(s, e);
                 case 134: case 241: case 243: case 245:     // PhysicMaterial, AudioMixer (controller, group, snapshot)
                     return ConvertBuiltinAsset(s, e);

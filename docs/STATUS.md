@@ -81,9 +81,9 @@ scripts, and spawns the game's real game controller. Build: `spike/step5c/build.
 Step 5d: audio works on the phone (FSB5 copied as is); the
 game has no AnimationClips. Memory is 862 MB with level 3: too much for low-end phones.
 Step 6: **the game boots itself on the phone from converted data** (bootstrap -> logos -> title screen state, 60 fps),
-with a blank white picture: no game shaders yet. Build/run: private `spike/step6/build.sh "<levels>"`, `boot.sh [push]`.
-Next: game shaders (the PC path already lifts 3,806 of 3,811 to source; the phone needs them compiled without Unity),
-memory, all levels.
+with a blank white picture (fixed in step 7). Build/run: private `spike/step6/build.sh "<levels>"`, `boot.sh [push]`.
+Step 7: **shaders converted without Unity (3,839 of 3,846); the title screen draws on the phone at 60 fps.**
+Next: input past the title screen, memory, all levels.
 
 ## Next checks, in order
 

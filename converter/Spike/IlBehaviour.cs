@@ -96,6 +96,27 @@ static partial class Program
             else count($"behaviour: Resources.Load -> OriPortResources ({n} calls)");
         }
 
+        // Shader.Find -> OriPortResources.FindShader: shaders in bundles are not found by name.
+        {
+            var res = Rt("OriPortResources"); int n = 0;
+            foreach (var m in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+                foreach (var ins in m.Body.Instructions)
+                    if (ins.Operand is MethodReference mr && mr.Name == "Find" && mr.DeclaringType.FullName == "UnityEngine.Shader")
+                    { ins.Operand = Static(res, "FindShader", mr.ReturnType, ts.String); n++; }
+            if (n > 0) count($"behaviour: Shader.Find -> OriPortResources ({n} calls)");
+        }
+
+        // Shader prewarming (a scene listing all 3,800 shaders, drawn one by one at startup): skipped. Loading every
+        // shader would cost memory and minutes of driver compiling on a phone.
+        if (Method("UberShaderPrewarmer", "Load") is { } warm && Method("UberShaderPrewarmer", "get_IsLoaded") is { } warmLoaded)
+        {
+            var il = warm.Body.GetILProcessor();
+            Prepend(warm, il.Create(OpCodes.Ldc_I4_1), il.Create(OpCodes.Stsfld, warm.DeclaringType.Fields.First(x => x.Name == "IsComplete")), il.Create(OpCodes.Ret));
+            il = warmLoaded.Body.GetILProcessor();
+            Prepend(warmLoaded, il.Create(OpCodes.Ldc_I4_1), il.Create(OpCodes.Ret));
+            count("behaviour: shader prewarming skipped");
+        }
+
         // EnvironmentLight.ClearBind: the two SetColor calls on texture slots become no-ops (pop their 3 arguments).
         if (Method("EnvironmentLight", "ClearBind") is { } clearBind)
         {
