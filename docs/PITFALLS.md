@@ -195,3 +195,10 @@ tester couldn't pass the first lake). Give every object its ID first, fill them 
 ## "No valid Unity Editor license found" in a command-line build
 
 Unity Hub was closed: it provides the licence. Start the Hub (signed in) and build again (2026-12-10).
+
+## A push block falls through the ground when grabbed (2026-12-11, cause unknown)
+
+S24 Ultra, 0.1.3, sunkenGladesSpiritCavernsPushBlockIntroduction. The log has no record of the fall; on the next load, "Infinity or NaN ... pushBlockLight" (the save may
+hold it). Checked and the same as the original: the block's mesh, rigidbody and materials, layer names and collision matrix, script execution order, Sein's body. No old
+baked collision data in the meshes. The game's own push and pull, simulated in Unity on the PC, don't fall. Not checked: the game's code under HybridCLR on the phone.
+Worked around in 0.1.4, which logs "block held" and "block let go".

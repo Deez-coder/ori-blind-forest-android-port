@@ -31,7 +31,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 public class OriLauncherActivity extends KitActivity {
-    static final int REQ_FOLDER = 1, REQ_LOGS = 2;
+    static final int REQ_FOLDER = 1, REQ_LOGS = 2, REQ_EXPORT_SAVES = 3, REQ_IMPORT_SAVES = 4;
 
     File root, config, data;
 
@@ -78,6 +78,7 @@ public class OriLauncherActivity extends KitActivity {
         }
         content.addView(card);
         if (busy) progressCard(); else if (!have || old) setupCard(); else leftoversCard();
+        savesCard();
     }
 
     void progressCard() {
@@ -183,6 +184,148 @@ public class OriLauncherActivity extends KitActivity {
         content.addView(c);
     }
 
+    /* ------------------------------------------------------------ Saves (the game's saveFile<slot>.sav and saveFile<slot>_bkup<n>.sav) */
+    static final java.util.regex.Pattern SAVE = java.util.regex.Pattern.compile("saveFile(\\d)(_bkup\\d{1,2})?( ?\\(\\d+\\))?\\.sav", java.util.regex.Pattern.CASE_INSENSITIVE);
+    static final int MAX_SAVE = 8 << 20;
+
+    File[] saves() {
+        File[] f = new File(root, "saves").listFiles((d, n) -> SAVE.matcher(n).matches());
+        if (f == null) return new File[0];
+        java.util.Arrays.sort(f);
+        return f;
+    }
+    File undoFile() { return new File(root, "saves-before-import.zip"); }
+
+    void savesCard() {
+        LinearLayout c = card();
+        c.addView(header("Saves"));
+        c.addView(text("Export puts all your saves in one .zip, to keep or to move to another phone. Import takes that .zip, or .sav files.", 13, DIM, false));
+        c.addView(space(8));
+        Button ex = button("Export saves…", CARD2);
+        ex.setEnabled(saves().length > 0);
+        ex.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
+                .putExtra(Intent.EXTRA_TITLE, "oriport-saves-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ROOT).format(new java.util.Date()) + ".zip"), REQ_EXPORT_SAVES));
+        c.addView(ex, fullWidth(48));
+        c.addView(space(6));
+        Button im = button("Import saves…", CARD2);
+        im.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), REQ_IMPORT_SAVES));
+        c.addView(im, fullWidth(48));
+        if (undoFile().isFile()) {
+            c.addView(space(6));
+            Button un = button("Undo the last import", CARD2);
+            un.setOnClickListener(v -> confirm("Put back all the saves from before the last import? Progress made since then is lost. If the game is open, it is closed.", "Undo", () -> {
+                boolean[] ok = {false};
+                background("Putting the saves back…", () -> {
+                    java.util.TreeMap<String, byte[]> m = new java.util.TreeMap<>();
+                    try (InputStream in = new FileInputStream(undoFile())) { saveZip(in, m); }
+                    closeGame();
+                    for (File f : saves()) f.delete();
+                    writeSaves(m);
+                    undoFile().delete();
+                    ok[0] = true;
+                }, () -> { if (ok[0]) toast("Saves put back"); show(tab); });
+            }));
+            c.addView(un, fullWidth(48));
+        }
+        content.addView(c);
+    }
+
+    void zipSaves(OutputStream to) throws Exception {
+        try (ZipOutputStream z = new ZipOutputStream(to)) {
+            for (File f : saves()) {
+                z.putNextEntry(new ZipEntry(f.getName()));
+                try (InputStream in = new FileInputStream(f)) { pipe(in, z); }
+                z.closeEntry();
+            }
+        }
+    }
+
+    /* The picked files, read and checked before anything is changed. */
+    void readSaves(Intent result) {
+        java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+        if (result.getClipData() != null) for (int i = 0; i < result.getClipData().getItemCount(); i++) uris.add(result.getClipData().getItemAt(i).getUri());
+        else if (result.getData() != null) uris.add(result.getData());
+        java.util.TreeMap<String, byte[]> found = new java.util.TreeMap<>();
+        boolean[] ok = {false};
+        background("Reading the saves…", () -> {
+            for (Uri u : uris) {
+                byte[] head = new byte[2];
+                try (InputStream in = getContentResolver().openInputStream(u)) { if (in.read(head) < 2) continue; }
+                try (InputStream in = getContentResolver().openInputStream(u)) {
+                    if (head[0] == 'P' && head[1] == 'K') saveZip(in, found);
+                    else addSave(nameOf(u), in, found);
+                }
+            }
+            ok[0] = true;
+        }, () -> {
+            if (!ok[0]) return;
+            java.util.TreeSet<Integer> slots = slots(found);
+            if (slots.isEmpty()) { toast("No Ori saves in there"); return; }
+            StringBuilder s = new StringBuilder();
+            for (int n : slots) s.append(s.length() == 0 ? "" : ", ").append(n + 1);
+            confirm("Import save slot " + s + "? It replaces what is in " + (slots.size() == 1 ? "that slot" : "those slots") + " now. If the game is open, it is closed. "
+                    + "You can undo this afterwards.", "Import", () -> {
+                boolean[] done = {false};
+                background("Importing the saves…", () -> { importSaves(found, slots); done[0] = true; }, () -> { if (done[0]) toast("Saves imported"); show(tab); });
+            });
+        });
+    }
+    String nameOf(Uri u) {
+        try (android.database.Cursor q = getContentResolver().query(u, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            return q != null && q.moveToFirst() ? q.getString(0) : "";
+        }
+    }
+    static void saveZip(InputStream in, java.util.Map<String, byte[]> into) throws Exception {
+        java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(in);
+        for (ZipEntry e; (e = z.getNextEntry()) != null; ) if (!e.isDirectory()) addSave(e.getName().substring(e.getName().lastIndexOf('/') + 1), z, into);
+    }
+    /* Only real saves: the game's file name, and its mark at the start ("OriSave", after its length). */
+    static void addSave(String name, InputStream in, java.util.Map<String, byte[]> into) throws Exception {
+        java.util.regex.Matcher m = SAVE.matcher(name == null ? "" : name);
+        if (!m.matches()) return;
+        java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[1 << 16];
+        for (int n; (n = in.read(buf)) > 0; ) { o.write(buf, 0, n); if (o.size() > MAX_SAVE) return; }
+        byte[] b = o.toByteArray();
+        if (b.length < 16 || !"\u0007OriSave".equals(new String(b, 0, 8, StandardCharsets.US_ASCII))) return;
+        into.put("saveFile" + m.group(1) + (m.group(2) == null ? "" : m.group(2).toLowerCase(java.util.Locale.ROOT)) + ".sav", b);
+    }
+    /* Slots with a main save; backups alone don't count. */
+    static java.util.TreeSet<Integer> slots(java.util.Map<String, byte[]> m) {
+        java.util.TreeSet<Integer> s = new java.util.TreeSet<>();
+        for (String n : m.keySet()) if (!n.contains("_")) s.add(n.charAt(8) - '0');
+        return s;
+    }
+    void importSaves(java.util.Map<String, byte[]> found, java.util.Set<Integer> slots) throws Exception {
+        closeGame();
+        File tmp = new File(root, "saves-before-import.tmp");
+        zipSaves(new FileOutputStream(tmp));
+        if (!tmp.renameTo(undoFile())) throw new java.io.IOException("couldn't keep a copy of the saves");
+        java.util.TreeMap<String, byte[]> use = new java.util.TreeMap<>();
+        for (java.util.Map.Entry<String, byte[]> e : found.entrySet()) if (slots.contains(e.getKey().charAt(8) - '0')) use.put(e.getKey(), e.getValue());
+        writeSaves(use);
+        /* The slot's old backups belong to the game that was there. */
+        for (File f : saves()) if (f.getName().contains("_") && slots.contains(f.getName().charAt(8) - '0') && !use.containsKey(f.getName())) f.delete();
+    }
+    void writeSaves(java.util.Map<String, byte[]> m) throws Exception {
+        File dir = new File(root, "saves");
+        dir.mkdirs();
+        for (java.util.Map.Entry<String, byte[]> e : m.entrySet()) {
+            File t = new File(dir, e.getKey() + ".tmp");
+            try (OutputStream o = new FileOutputStream(t)) { o.write(e.getValue()); }
+            if (!t.renameTo(new File(dir, e.getKey()))) throw new java.io.IOException("couldn't write " + e.getKey());
+        }
+    }
+    /* A running game would write its own saves over the new ones. It is this app's other process. */
+    void closeGame() throws Exception {
+        android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        java.util.List<android.app.ActivityManager.RunningAppProcessInfo> all = am.getRunningAppProcesses();
+        if (all == null) return;
+        for (android.app.ActivityManager.RunningAppProcessInfo p : all)
+            if (p.processName.equals(getPackageName() + ":game")) { android.os.Process.killProcess(p.pid); Thread.sleep(500); }
+    }
+
     /* ------------------------------------------------------------ Graphics */
     void graphicsPage() {
         Ini g = graphics();
@@ -263,7 +406,9 @@ public class OriLauncherActivity extends KitActivity {
 
     @Override protected void onActivityResult(int req, int res, Intent result) {
         super.onActivityResult(req, res, result);
-        if (res != RESULT_OK || result == null || result.getData() == null) return;
+        if (res != RESULT_OK || result == null) return;
+        if (req == REQ_IMPORT_SAVES) { readSaves(result); return; }
+        if (result.getData() == null) return;
         Uri u = result.getData();
         if (req == REQ_FOLDER) {
             GameFolder[] found = {null};
@@ -271,6 +416,10 @@ public class OriLauncherActivity extends KitActivity {
                 if (found[0] == null) toast("The game isn't in that folder");
                 show(0);
             });
+        }
+        else if (req == REQ_EXPORT_SAVES) {
+            boolean[] ok = {false};
+            background("Exporting the saves…", () -> { zipSaves(getContentResolver().openOutputStream(u)); ok[0] = true; }, () -> { if (ok[0]) toast("Saves exported"); });
         }
         else if (req == REQ_LOGS) background("Exporting the logs…", () -> exportLogs(u), () -> toast("Logs exported"));
     }
@@ -287,6 +436,7 @@ public class OriLauncherActivity extends KitActivity {
             z.write(info.getBytes(StandardCharsets.UTF_8));
             z.closeEntry();
             String[][] files = {{"Player.log", "Player.log"}, {"Player-prev.log", "Player-prev.log"},
+                                {"Player-prev2.log", "Player-prev2.log"}, {"Player-prev3.log", "Player-prev3.log"}, {"Player-prev4.log", "Player-prev4.log"},
                                 {"config/graphics.ini", "graphics.ini"}, {"config/controls.ini", "controls.ini"},
                                 {"game/install.log", "install.log"}};
             for (String[] f : files) {

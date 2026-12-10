@@ -2,6 +2,14 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.4 (2026-12-11)
+
+- Push blocks: Ori now moves them in a different way, to stop them falling through the ground when grabbed.
+- New: export and import saves, on the app's Game page.
+- The exported logs now cover the last five times the game was started.
+
+From 0.1.2 or 0.1.3: just install it. From 0.1.0: the game also has to be set up again (see 0.1.2).
+
 ## 0.1.3 (2026-12-10)
 
 - Fixed: with touch controls, the button to pick up Sein was missing, so the game couldn't go on.

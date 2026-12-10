@@ -1,6 +1,6 @@
 # Status (resume here)
 
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 
 ## Goal
 
@@ -22,7 +22,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/OriPort-0.1.3.apk (0.1.2 confirmed by a tester; 0.1.3 not tested yet)` and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
+2. The user's testers: `release/OriPort-0.1.4.apk (not tested on a phone yet; the push block fix is a workaround)` and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
 
@@ -37,7 +37,8 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 - Two game shaders and a few engine ones don't translate (7 of 3,846; list in converter/README step 7).
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
-- Crash after the prologue on a Huawei ANG-LX1 (Mali): unknown. Running out of memory is one guess (no DXT support: textures unpacked).
+- Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). **Next: ASTC or ETC2 at setup on such phones.**
+- Push blocks fell through the ground when grabbed: cause unknown, worked around in 0.1.4 (PITFALLS).
 -  Soft sprites with hard edges (pale blob over Naru, title corners): not rechecked since the fix.
 - Six audio clips are refused by FMOD; one harmless `SceneRootRecruiter` error at start.
 - Settings: an open dropdown overlaps "ON"; Full Screen and VSync do nothing on a phone.

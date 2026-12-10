@@ -41,7 +41,14 @@ public static class OriPortLog
             string prev = Path.Combine(dir, "Player-prev.log");
             if (File.Exists(FilePath))
             {
-                if (File.Exists(prev)) File.Delete(prev);
+                // The three runs before are kept too: a tester often starts the game again before exporting.
+                for (int i = 4; i >= 2; i--)
+                {
+                    string newer = Path.Combine(dir, i == 2 ? "Player-prev.log" : "Player-prev" + (i - 1) + ".log"), older = Path.Combine(dir, "Player-prev" + i + ".log");
+                    if (!File.Exists(newer)) continue;
+                    if (File.Exists(older)) File.Delete(older);
+                    File.Move(newer, older);
+                }
                 File.Move(FilePath, prev);
             }
             s_writer = new StreamWriter(new FileStream(FilePath, FileMode.Create, FileAccess.Write, FileShare.Read),

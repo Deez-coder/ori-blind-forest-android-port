@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-11
+
+- **0.1.4, not yet tested on a phone.** Push blocks: a held block is now kinematic and moved by OriPort (glue: `OriPortBlocks`, `OriPortBlockMove`), because
+  a tester's block fell through the ground the moment it was grabbed. The cause is NOT known (PITFALLS). The new movement was simulated in Unity on the PC with
+  that area's block and ground. Launcher: export, import and undo-import of saves (Game page; not run yet). `OriPortLog` keeps four earlier runs. No new setup.
+- **Crash after the prologue (Huawei ANG-LX1): very likely out of memory.** Its 0.1.3 log: 4.9 GB used and 0.2 GB free before the crash, two low-memory warnings
+  (the S24 Ultra uses 0.55-0.66 GB). The Mali GPU has no DXT, so Unity unpacks every texture. Planned fix: another compressed format at setup on such phones.
+
 ## 2026-12-10
 
 - **0.1.2's fixes confirmed by a tester** (S24 Ultra): props and lake logs are right.
