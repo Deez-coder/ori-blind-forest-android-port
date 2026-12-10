@@ -32,7 +32,10 @@ static partial class Program
         if (args.Length >= 5 && args[0] == "preloadall") return PreloadAll(args[1], args[2], args[3], args[4]);
         if (args.Length >= 5 && args[0] == "preloadres") return PreloadResources(args[1], args[2], args[3], args[4]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
-        if (args.Length >= 4 && args[0] == "slim") return Slim(args[1], args[2], args[3] == "tree");
+        if (args.Length >= 4 && args[0] == "slimcheck") return SlimCheck(args[1], args[2], args[3]);
+        if (args.Length >= 4 && args[0] == "whouses") return WhoUses(args[1], args[2], args[3].Split(','));
+        if (args.Length >= 5 && args[0] == "scenecost") return SceneCost(args[1], args[2], args[3], args[4].Split(','));
+        if (args.Length >= 4 && args[0] == "slim") return Slim(args[1], args[2], args[3] == "tree", args.Length > 6 ? args[5] : null, args.Length > 6 ? args[6] : null);
         if (args.Length >= 3 && args[0] == "scenedeps") return SceneDeps(args[1], args[2]);
         if (args.Length >= 2 && args[0] == "metasize") return MetaSize(args[1], args.Length > 2 ? int.Parse(args[2]) : 1);
         if (args.Length >= 3 && args[0] == "verify") return Verify(args[1], args[2]);

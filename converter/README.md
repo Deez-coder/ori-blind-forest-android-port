@@ -383,6 +383,19 @@ screen's top corners, not yet compared with the PC; not played past the title sc
 - What is left (`MemoryReport` in the test app; measured before the change): 560 MB textures, 45 MB render textures,
   750 audio clips held compressed, 8,500 materials, 470 shaders.
 
+### Memory, second cut (2026-12-10): built, NOT yet tested on a phone
+
+Rule from the user: nothing that lowers quality. `slim ... tree --stream <tpk> <StreamingAssets>`:
+- 4,593 textures move to each bundle's `.resS`. Hypothesis `?`: pixels inside the objects pass through Unity's heap,
+  which explains 505 MB reserved vs 331 MB used in the Sunken Glades.
+- The ten extras-video soundtracks (about 80 MB, loaded at the title screen) are no longer preloaded. No game code
+  plays `AudioTrack`.
+- `slimcheck` compared all 303 bundles: every texture and sound byte identical.
+- The test app also reports scene roots and memory after `UnloadUnusedAssets`: does the title screen's art
+  (about 90 MB) stay loaded in gameplay, and what holds it?
+
+Next: private `spike/step6/memtest.sh` on the phone (compare with 1.38 GB); if good, use `--stream` in `buildall.sh`.
+
 Known: 1.4 GB of memory, still a lot for cheaper phones; some soft sprites show
 hard mesh outlines (pale blob over Naru, blocky foreground bushes, title corners; cause unknown); a touch shorter than
 a display frame is lost; the touch right stick covers the menu; no gamepad in the test app (it lacks the Input System

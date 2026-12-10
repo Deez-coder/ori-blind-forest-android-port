@@ -86,7 +86,8 @@ Step 7: **shaders converted without Unity (3,839 of 3,846); the title screen dra
 Step 8: **the whole game converts (302 levels, 7 min on the PC) and is playable on the phone** into the Sunken Glades,
 with the touch controls. Build/push/play: private `spike/step6/buildall.sh`, `push.sh`, `app.sh`, `play.sh`.
 The user's touch test passed (2026-12-10). Memory 1.69 -> 1.38 GB in the Sunken Glades: bundles open on demand
-(`OriPortScenes`, `scenedeps`, `slim`; see converter/README step 8). Next: more memory, playing further.
+(`OriPortScenes`, `scenedeps`, `slim`; see converter/README step 8). Second memory cut (textures streamed from
+`.resS`, extras soundtracks not preloaded) is built but untested: run private `spike/step6/memtest.sh` when the phone is back.
 
 ## Next checks, in order
 
