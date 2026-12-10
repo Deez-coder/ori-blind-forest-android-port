@@ -21,7 +21,7 @@ public class GameDllTest : MonoBehaviour
     static readonly string[] Order =
     {
         "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged",
-        "Assembly-CSharp-firstpass", "Assembly-CSharp",
+        "Assembly-CSharp-firstpass", "Assembly-CSharp", "OriPort.Glue",
     };
 
     // Must match HclrBuild.AotMetadata.
@@ -34,9 +34,28 @@ public class GameDllTest : MonoBehaviour
 // Step 6: start the game itself (with a file named "boot" in persistentDataPath): load every converted bundle, then
     // the game's first scene, and report what it does.
     bool m_Boot;
+    // Test only: a file named "all-abilities" gives Ori everything, to try every touch button (back up the saves first).
+    IEnumerator AllAbilities(Assembly game)
+    {
+        var sein = game.GetType("Game.Characters").GetField("Sein");
+        while (true)
+        {
+            yield return new WaitForSecondsRealtime(2f);
+            var s = sein.GetValue(null) as Component;
+            if (s == null) continue;
+            var abilities = s.GetType().GetField("PlayerAbilities").GetValue(s);
+            if (abilities == null) continue;
+            abilities.GetType().GetMethod("SetAllAbilitys").Invoke(abilities, new object[] { true });
+            var energy = s.GetType().GetField("Energy").GetValue(s);
+            energy.GetType().GetField("Max").SetValue(energy, 9f);
+            energy.GetType().GetField("Current").SetValue(energy, 9f);
+        }
+    }
+
     IEnumerator BootGame(Assembly game)
     {
         m_Boot = true;
+        if (File.Exists(Path.Combine(Application.persistentDataPath, "all-abilities"))) StartCoroutine(AllAbilities(game));
         DontDestroyOnLoad(gameObject);
         Screen.orientation = ScreenOrientation.LandscapeLeft;
         var errors = new Dictionary<string, int>();
@@ -153,6 +172,7 @@ public class GameDllTest : MonoBehaviour
             catch (Exception e) { Log($"FAIL load {name}: {e.GetType().Name}: {e.Message}"); yield break; }
         }
         var game = loaded["Assembly-CSharp"];
+        loaded["OriPort.Glue"].GetType("OriPortTouchState").GetMethod("Install").Invoke(null, null);
         if (File.Exists(Path.Combine(Application.persistentDataPath, "boot"))) { StartCoroutine(BootGame(game)); yield break; }
 
         Type[] types = null;

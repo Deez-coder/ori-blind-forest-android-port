@@ -8,9 +8,9 @@
  * GPL-3.0-or-later. Touch controls and look from the user's touch controls kit (SMO Android Port). */
 package com.oriport.android;
 
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -25,40 +25,18 @@ import java.io.File;
 public class OriGameActivity extends UnityPlayerActivity implements Choreographer.FrameCallback, TouchControlsView.Listener {
     public static final String EXTRA_DATA_ROOT = "com.oriport.android.DATA_ROOT";
 
-    /* Read by OriPortAndroid.cs. Button bits are the game's XboxControllerInput.Button numbers; d-pad bits 16..19. */
+    /* Read by OriPortAndroid.cs. Button bits are the game's XboxControllerInput.Button numbers; d-pad bits 16..19, the
+     * mouse button 24. sCursorX/Y: the pointer, parts of the window from the bottom left. sWheel adds up. */
     public static volatile int sButtons;
-    public static volatile float sLX, sLY, sRX, sRY;
-    public static volatile boolean sGamepadHidesTouch;
+    public static volatile float sLX, sLY, sCursorX = 0.5f, sCursorY = 0.5f, sWheel;
+    /* Written by OriPortAndroid.cs: what the game is doing (TouchControlsView.setUi). */
+    public static volatile int sUi;
     public static volatile String sDataRoot;
     public static volatile String sConfigDir;
-
-    /* Kit bit (TouchLayout.B_*) -> game button bit. */
-    static final int[] MAP = new int[16];
-    static {
-        MAP[TouchLayout.B_A] = 0;          /* A: jump */
-        MAP[TouchLayout.B_B] = 3;          /* B: Charge Flame */
-        MAP[TouchLayout.B_X] = 1;          /* X: Spirit Flame */
-        MAP[TouchLayout.B_Y] = 2;          /* Y: Bash */
-        MAP[TouchLayout.B_LS] = 8;
-        MAP[TouchLayout.B_RS] = 9;
-        MAP[TouchLayout.B_L] = 6;          /* LB */
-        MAP[TouchLayout.B_R] = 7;          /* RB */
-        MAP[TouchLayout.B_ZL] = 4;         /* LT: Charge Jump */
-        MAP[TouchLayout.B_ZR] = 5;         /* RT: glide / grab */
-        MAP[TouchLayout.B_PLUS] = 11;      /* Start */
-        MAP[TouchLayout.B_MINUS] = 10;     /* Select */
-        MAP[TouchLayout.B_UP] = 16;
-        MAP[TouchLayout.B_DOWN] = 17;
-        MAP[TouchLayout.B_LEFT] = 18;
-        MAP[TouchLayout.B_RIGHT] = 19;
-    }
-    static final int START_BIT = 1 << 11;
-    static final long MENU_PULSE_MS = 150;     /* EXIT holds Start this long: one press for the game */
 
     TouchControlsView touch;
     final TouchControlsView.State state = new TouchControlsView.State();
     boolean running;
-    long menuPulseUntil;
 
     @Override protected void onCreate(Bundle b) {
         String root = getIntent() != null ? getIntent().getStringExtra(EXTRA_DATA_ROOT) : null;
@@ -74,7 +52,9 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
          * rate meanwhile (seen on Samsung). Kit lesson. */
         if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRateBoostOnTouchEnabled(false);
 
-        touch = new TouchControlsView(this, new File(config, "controls.ini"));
+        touch = new TouchControlsView(this, new File(config, "controls.ini"), new File(ext, "icons"));
+        File icons = new File(ext, "icons");
+        new Thread(() -> new TouchRenderer(icons).writePrompts(new File(icons, "prompts"))).start();
         touch.setListener(this);
         addContentView(touch, new FrameLayout.LayoutParams(-1, -1));
     }
@@ -88,23 +68,20 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     @Override protected void onPause() {
         super.onPause();
         running = false;
-        sButtons = 0; sLX = sLY = sRX = sRY = 0f;     /* nothing stays held while away */
+        sButtons = 0; sLX = sLY = 0f;     /* nothing stays held while away */
     }
 
     @Override public void doFrame(long frameTimeNanos) {
         if (!running) return;
+        touch.setUi(sUi);
         touch.read(state);
-        int bits = 0;
-        long kit = state.buttons;
-        for (int i = 0; i < 16; i++) if ((kit >> i & 1L) != 0) bits |= 1 << MAP[i];
-        if (SystemClock.uptimeMillis() < menuPulseUntil) bits |= START_BIT;
-        sLX = state.lx; sLY = state.ly; sRX = state.rx; sRY = state.ry;
-        sButtons = bits;
+        sLX = state.lx; sLY = state.ly; sCursorX = state.cursorX; sCursorY = state.cursorY; sWheel = state.wheel;
+        sButtons = state.buttons;
         Choreographer.getInstance().postFrameCallback(this);
     }
 
-    /* The house button: one press of Start, which opens the game's pause menu. */
-    @Override public void onExit() { menuPulseUntil = SystemClock.uptimeMillis() + MENU_PULSE_MS; }
+    /* Pause held for a second: the layout editor, over the paused game. */
+    @Override public void onEditLayout() { startActivity(new Intent(this, TouchLayoutEditorActivity.class)); }
 
     /* A controller in use: the controls step aside (touch = auto) until the next touch; the events still go to Unity. */
     @Override public boolean dispatchKeyEvent(KeyEvent e) {

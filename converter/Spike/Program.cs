@@ -31,6 +31,7 @@ static partial class Program
         if (args.Length >= 4 && args[0] == "shadersurvey") return ShaderSurvey(args[1], args[2], args[3]);
         if (args.Length >= 5 && args[0] == "preloadall") return PreloadAll(args[1], args[2], args[3], args[4]);
         if (args.Length >= 5 && args[0] == "preloadres") return PreloadResources(args[1], args[2], args[3], args[4]);
+        if (args.Length >= 4 && args[0] == "icons") return Icons(args[1], args[2], args[3]);
         if (args.Length >= 3 && args[0] == "pack") return Pack(args[1], args[2]);
         if (args.Length >= 5 && args[0] == "sceneres") return SceneRes(args[1], args[2], args[3], args[4].Split(','));
         if (args.Length >= 2 && args[0] == "fixblocks") return FixBlocks(args[1]);

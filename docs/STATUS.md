@@ -87,7 +87,10 @@ Step 8: **the whole game converts (302 levels, 7 min on the PC) and is playable 
 with the touch controls. Build/push/play: private `spike/step6/buildall.sh`, `push.sh`, `app.sh`, `play.sh`.
 The user's touch test passed (2026-12-10). Memory 1.69 -> 1.38 GB in the Sunken Glades: bundles open on demand
 (`OriPortScenes`, `scenedeps`, `slim`; see converter/README step 8). Second memory cut tested: **1.20 GB**. Fixed: revisited
-scenes turning pink, sounds lost to a packing quirk. Next: play further areas, button layout, more memory.
+scenes turning pink, sounds lost to a packing quirk. New touch controls, touch icons in prompts, resolution option and the
+leave/return freeze fix are done (CHANGELOG 2026-12-10). Next: the user's test of the controls (Bash aim, tutorial signs,
+skill tree, saving a layout), play further areas, more memory, the on-phone converter app (D15).
+Phone checks: private `spike/step6/focus.sh` (freeze), `hold.sh` (buttons); they stop for phone calls.
 
 ## Next checks, in order
 

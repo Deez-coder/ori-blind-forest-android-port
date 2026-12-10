@@ -1,138 +1,179 @@
-/* TouchRenderer - draws one control the way SMO Android Port draws its touch controls, on an Android Canvas.
+/* TouchRenderer - draws Ori's touch controls on an Android Canvas: a dark glassy disc, a white outline with a soft glow,
+ * and the ability's picture.
  *
- * The look (a port of the present pass's fragment shader, nvn_vk_draw.c PP_SHAPES, to Canvas paths):
- *   - a button: a dark fill (grey 7%) at the player's opacity, a white outline, a white icon; while pressed the fill turns
- *     white and the outline and icon dark (grey 10%). Outline and icon strokes are 0.15 of the radius wide, round ends;
- *     the outline and icon stay twice as opaque as the fill, so the controls read well at low opacity.
- *   - shapes: a circle (radius 0.86) for most buttons, rounded tabs for L R ZL ZR (ZL / ZR with one rounder outer corner),
- *     a cross for +, a bar for -;
- *   - icons: letters drawn from straight strokes (the tables below), filled triangles for the d-pad, a ring with an R and
- *     a small arrow for the right stick's click, a wave for SHAKE, a house for EXIT, a ring with L / R for the sticks' knobs;
- *   - rings (the sticks' bases and the on/off ring): a thin circle (0.88 to 1.0 of the radius), no fill.
- * Units: a control's own radius is 1, y points down. Taken from SMO Android Port, 2026-11. */
+ * The pictures are the game's own ability icons, taken from the player's copy by the converter (its "icons" step writes
+ * <files>/icons/<KEY>.png); without them a button shows its name. Map, pause, Soul Link and the menu buttons are drawn
+ * here. Each button is drawn once into a bitmap (per size, plain and held) and then only copied, so a touch costs little.
+ * GPL-3.0-or-later. */
 package com.oriport.android;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
+import android.graphics.Typeface;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 public final class TouchRenderer {
-    /* The letters' strokes: x0 y0 x1 y1 in a button of radius 1 (y down), then each letter's first stroke and count. */
-    static final float[][] STROKES = {
-        {-0.32f, 0.42f, 0.0f, -0.42f}, {0.0f, -0.42f, 0.32f, 0.42f}, {-0.19f, 0.1f, 0.19f, 0.1f},                                            /* A */
-        {-0.24f, -0.42f, -0.24f, 0.42f}, {-0.24f, -0.42f, 0.1f, -0.42f}, {0.1f, -0.42f, 0.24f, -0.3f}, {0.24f, -0.3f, 0.24f, -0.12f},
-        {0.24f, -0.12f, 0.1f, 0.0f}, {-0.24f, 0.0f, 0.12f, 0.0f}, {0.12f, 0.0f, 0.28f, 0.13f}, {0.28f, 0.13f, 0.28f, 0.29f},
-        {0.28f, 0.29f, 0.12f, 0.42f}, {0.12f, 0.42f, -0.24f, 0.42f},                                                                           /* B */
-        {-0.3f, -0.42f, 0.3f, 0.42f}, {0.3f, -0.42f, -0.3f, 0.42f},                                                                            /* X */
-        {-0.3f, -0.42f, 0.0f, 0.0f}, {0.3f, -0.42f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.42f},                                                    /* Y */
-        {-0.48f, 0.02f, 0.0f, -0.44f}, {0.0f, -0.44f, 0.48f, 0.02f}, {-0.3f, -0.14f, -0.3f, 0.4f}, {0.3f, -0.14f, 0.3f, 0.4f}, {-0.3f, 0.4f, 0.3f, 0.4f},   /* a house */
-        {-0.2f, -0.42f, -0.2f, 0.42f}, {-0.2f, 0.42f, 0.26f, 0.42f},                                                                           /* L */
-        {-0.24f, -0.42f, -0.24f, 0.42f}, {-0.24f, -0.42f, 0.1f, -0.42f}, {0.1f, -0.42f, 0.26f, -0.28f}, {0.26f, -0.28f, 0.26f, -0.12f},
-        {0.26f, -0.12f, 0.1f, 0.0f}, {0.1f, 0.0f, -0.24f, 0.0f}, {0.02f, 0.0f, 0.28f, 0.42f},                                                 /* R */
-        {-0.24f, -0.42f, 0.24f, -0.42f}, {0.24f, -0.42f, -0.24f, 0.42f}, {-0.24f, 0.42f, 0.26f, 0.42f},                                        /* Z */
-        {-0.46f, 0.0f, -0.345f, -0.092f}, {-0.345f, -0.092f, -0.23f, -0.13f}, {-0.23f, -0.13f, -0.115f, -0.092f}, {-0.115f, -0.092f, 0.0f, 0.0f},
-        {0.0f, 0.0f, 0.115f, 0.092f}, {0.115f, 0.092f, 0.23f, 0.13f}, {0.23f, 0.13f, 0.345f, 0.092f}, {0.345f, 0.092f, 0.46f, 0.0f},           /* ~ */
-    };
-    static final int[][] LETTER = {{0, 3}, {3, 10}, {13, 2}, {15, 3}, {18, 5}, {23, 2}, {25, 7}, {32, 3}, {35, 8}};      /* A B X Y house L R Z ~ */
-    static final int L_A = 0, L_HOUSE = 4, L_L = 5, L_R = 6, L_Z = 7, L_WAVE = 8;
+    static final float PAD = 1.22f;                  /* a button's bitmap, in its radius: room for the glow */
+    static final int CLIMB = TouchLayout.TOTAL, KNOB = CLIMB + 1, COUNT = KNOB + 1;
 
-    static final int FILL = 0x12, INK_PRESSED = 0x1A, BASE_GREY = 0xBF;      /* 7%, 10% and 75% grey */
-    static final float STROKE = 0.15f;                                       /* outline and icon strokes, in radii */
-
-    final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), ink = new Paint(Paint.ANTI_ALIAS_FLAG), inkFill = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final Path path = new Path(), tmp = new Path();
+    final File icons;
+    final Bitmap[] picture = new Bitmap[COUNT];
+    final boolean[] looked = new boolean[COUNT];
+    final Bitmap[][] cache = new Bitmap[COUNT][2];
+    final int[][] cacheR = new int[COUNT][2];
+    final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), copy = new Paint(Paint.FILTER_BITMAP_FLAG);
+    final Path path = new Path();
     final RectF rect = new RectF();
 
-    public TouchRenderer() {
-        fill.setStyle(Paint.Style.FILL);
-        ink.setStyle(Paint.Style.STROKE);
-        ink.setStrokeCap(Paint.Cap.ROUND);
-        ink.setStrokeJoin(Paint.Join.ROUND);
-        inkFill.setStyle(Paint.Style.FILL);
-    }
+    public TouchRenderer(File iconDir) { icons = iconDir; }
 
     static int alpha(float a) { return Math.max(0, Math.min(255, Math.round(a * 255))); }
-    static int grey(int a, int g) { return (a << 24) | (g << 16) | (g << 8) | g; }
 
-    /* A button or knob with icon `icon` (TouchLayout.ICON) at (cx, cy), radius R pixels, at opacity op (0..1). */
-    public void button(Canvas c, int icon, float cx, float cy, float R, float op, boolean pressed) {
-        float io = Math.min(1f, op * 2f);
-        int inkCol = pressed ? grey(alpha(io), INK_PRESSED) : grey(alpha(io), 0xFF);
-        body(icon, cx, cy, R);
-        fill.setColor(pressed ? grey(alpha(Math.min(1f, op * 1.6f)), 0xFF) : grey(alpha(op), FILL));
-        c.drawPath(path, fill);
-        ink.setStrokeWidth(STROKE * R);
-        ink.setColor(inkCol);
-        c.drawPath(path, ink);
-        inkFill.setColor(inkCol);
-        icon(c, icon, cx, cy, R);
+    /* Control `id` (TouchLayout number, CLIMB for the grab picture, KNOB for the stick) at (cx, cy), radius R pixels. */
+    public void button(Canvas c, int id, float cx, float cy, float R, float op, boolean held) {
+        int h = held ? 1 : 0, r = Math.max(4, Math.round(R));
+        if (cache[id][h] == null || cacheR[id][h] != r) { cache[id][h] = make(id, r, held); cacheR[id][h] = r; }
+        copy.setAlpha(alpha(op));
+        c.drawBitmap(cache[id][h], Math.round(cx - cache[id][h].getWidth() / 2f), Math.round(cy - cache[id][h].getHeight() / 2f), copy);
     }
 
-    /* A ring: a stick's base (bright = false: 75% grey) or the on/off ring (on: 90%, off: 45%). */
-    public void ring(Canvas c, float cx, float cy, float R, float op, int greyLevel) {
-        ink.setStrokeWidth(0.12f * R);
-        ink.setColor(grey(alpha(op), greyLevel));
-        c.drawCircle(cx, cy, 0.94f * R, ink);
+    /* The stick's base: a thin ring with four small arrows. */
+    public void stickBase(Canvas c, float cx, float cy, float R, float op) {
+        p.reset(); p.setAntiAlias(true);
+        p.setColor(0x081426); p.setAlpha(alpha(op * 0.25f)); c.drawCircle(cx, cy, R, p);
+        stroke(R * 0.03f); p.setColor(0xFFFFFF); p.setAlpha(alpha(op * 0.65f)); c.drawCircle(cx, cy, R, p);
+        float a = R * 0.08f, d = R * 0.89f;
+        for (int k = 0; k < 4; k++) {
+            float ux = k == 1 ? 1 : k == 3 ? -1 : 0, uy = k == 0 ? -1 : k == 2 ? 1 : 0;
+            float tx = cx + ux * d, ty = cy + uy * d, bx = cx + ux * (d - a), by = cy + uy * (d - a);
+            c.drawLine(bx - uy * a, by + ux * a, tx, ty, p); c.drawLine(bx + uy * a, by - ux * a, tx, ty, p);
+        }
     }
 
-    /* the outline shape into `path` */
-    void body(int g, float cx, float cy, float R) {
+    void stroke(float w) { p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1.5f, w)); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); }
+
+    Bitmap make(int id, int R, boolean held) {
+        int s = Math.round(2 * R * PAD);
+        Bitmap b = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        float m = s / 2f;
+        p.reset(); p.setAntiAlias(true);                                       /* the glow */
+        stroke(R * (held ? 0.16f : 0.08f)); p.setColor(0xFFFFFFFF); p.setAlpha(held ? 230 : 120);
+        p.setMaskFilter(new BlurMaskFilter(R * 0.10f, BlurMaskFilter.Blur.NORMAL));
+        c.drawCircle(m, m, R, p);
+        p.reset(); p.setAntiAlias(true);                                       /* the disc */
+        p.setShader(new RadialGradient(m, m, R, new int[]{0x99081426, 0x99081426, 0x66081426}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(m, m, R, p);
+        p.reset(); p.setAntiAlias(true);
+        if (held) { p.setColor(0x50FFFFFF); c.drawCircle(m, m, R, p); p.reset(); p.setAntiAlias(true); }
+        Bitmap pic = picture(id);
+        if (pic != null) {
+            p.setFilterBitmap(true);
+            rect.set(m - R * 1.02f, m - R * 1.02f, m + R * 1.02f, m + R * 1.02f);
+            c.drawBitmap(pic, null, rect, p);
+        } else drawn(c, id, m, R);
+        p.reset(); p.setAntiAlias(true);                                       /* the outline */
+        stroke(R * (held ? 0.06f : 0.042f)); p.setColor(0xFFFFFFFF); c.drawCircle(m, m, R, p);
+        return b;
+    }
+
+    /* The buttons as small pictures for the game's own prompts ("press [jump]"): <dir>/<KEY>.png. Read by OriPortPrompts.cs. */
+    public void writePrompts(File dir) {
+        dir.mkdirs();
+        String[] menu = {"BACK", "OK", "COPY", "DELETE", "LEGEND", "FOCUS", "CLIMB"};
+        for (int id = 0; id <= CLIMB; id++) {
+            Bitmap b = make(id, 52, false);
+            if (id == TouchLayout.STICK) b = stickPushed(0, 0);
+            save(b, new File(dir, (id < TouchLayout.N ? TouchLayout.KEYS[id] : menu[id - TouchLayout.N]) + ".png"));
+        }
+        save(stickPushed(0, -1), new File(dir, "UP.png")); save(stickPushed(0, 1), new File(dir, "DOWN.png"));
+        save(stickPushed(-1, 0), new File(dir, "LEFT.png")); save(stickPushed(1, 0), new File(dir, "RIGHT.png"));
+    }
+    static void save(Bitmap b, File f) {
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); } catch (Exception ignored) { }
+    }
+
+    Bitmap stickPushed(float dx, float dy) {
+        Bitmap b = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        stickBase(c, 64, 64, 52, 1f);
+        button(c, KNOB, 64 + dx * 26, 64 + dy * 26, 52 * TouchLayout.KNOB, 1f, dx != 0 || dy != 0);
+        return b;
+    }
+
+    Bitmap picture(int id) {
+        if (id >= TouchLayout.N && id != CLIMB) return null;
+        if (!looked[id]) {
+            looked[id] = true;
+            File f = new File(icons, (id == CLIMB ? "CLIMB" : TouchLayout.KEYS[id]) + ".png");
+            if (f.exists()) picture[id] = BitmapFactory.decodeFile(f.getAbsolutePath());
+        }
+        return picture[id];
+    }
+
+    /* Pictures drawn here, around (m, m), a button of radius u. */
+    void drawn(Canvas c, int id, float m, float u) {
+        p.reset(); p.setAntiAlias(true); p.setColor(0xFFFFFFFF);
         path.reset();
-        switch (g) {
-            case 6: case 7: rbox(path, cx, cy, R, 0.9f, 0.62f, 0.22f, 0.22f, 0.22f, 0.22f); break;      /* L R tabs */
-            case 8: rbox(path, cx, cy, R, 0.9f, 0.62f, 0.55f, 0.18f, 0.18f, 0.18f); break;               /* ZL: round top left */
-            case 9: rbox(path, cx, cy, R, 0.9f, 0.62f, 0.18f, 0.55f, 0.18f, 0.18f); break;               /* ZR: round top right */
-            case 10:                                                                                     /* + */
-                rbox(path, cx, cy, R, 0.82f, 0.27f, 0.06f, 0.06f, 0.06f, 0.06f);
-                tmp.reset(); rbox(tmp, cx, cy, R, 0.27f, 0.82f, 0.06f, 0.06f, 0.06f, 0.06f);
-                path.op(tmp, Path.Op.UNION); break;
-            case 11: rbox(path, cx, cy, R, 0.82f, 0.25f, 0.06f, 0.06f, 0.06f, 0.06f); break;             /* - */
-            default: path.addCircle(cx, cy, 0.86f * R, Path.Direction.CW);
+        switch (id) {
+            case KNOB: return;
+            case TouchLayout.SOUL:                                             /* a flame */
+                path.moveTo(m, m - .62f * u); path.cubicTo(m + .34f * u, m - .22f * u, m + .50f * u, m, m + .40f * u, m + .28f * u);
+                path.cubicTo(m + .30f * u, m + .62f * u, m - .30f * u, m + .62f * u, m - .40f * u, m + .28f * u);
+                path.cubicTo(m - .46f * u, m + .04f * u, m - .24f * u, m - .04f * u, m - .20f * u, m - .30f * u);
+                path.cubicTo(m - .06f * u, m - .20f * u, m, m - .36f * u, m, m - .62f * u); path.close();
+                c.drawPath(path, p);
+                path.reset(); p.setColor(0xFF12324A);
+                path.moveTo(m + .02f * u, m - .06f * u); path.cubicTo(m + .30f * u, m + .30f * u, m + .16f * u, m + .50f * u, m, m + .50f * u);
+                path.cubicTo(m - .18f * u, m + .50f * u, m - .26f * u, m + .24f * u, m + .02f * u, m - .06f * u); path.close();
+                c.drawPath(path, p); return;
+            case TouchLayout.MAP:                                              /* a folded map */
+                stroke(.10f * u);
+                line(m, u, true, -.46f, -.30f, -.15f, -.44f, .15f, -.30f, .46f, -.44f, .46f, .30f, .15f, .44f, -.15f, .30f, -.46f, .44f);
+                line(m, u, false, -.15f, -.44f, -.15f, .30f); line(m, u, false, .15f, -.30f, .15f, .44f);
+                c.drawPath(path, p); return;
+            case TouchLayout.PAUSE:
+                stroke(.18f * u); line(m, u, false, -.18f, -.34f, -.18f, .34f); line(m, u, false, .18f, -.34f, .18f, .34f); c.drawPath(path, p); return;
+            case TouchLayout.BACK:                                             /* an arrow left */
+                stroke(.13f * u); line(m, u, false, -.02f, -.38f, -.40f, 0, -.02f, .38f); line(m, u, false, -.38f, 0, .42f, 0); c.drawPath(path, p); return;
+            case TouchLayout.OK:                                               /* a tick */
+                stroke(.14f * u); line(m, u, false, -.42f, .02f, -.12f, .34f, .44f, -.32f); c.drawPath(path, p); return;
+            case TouchLayout.COPY:                                             /* two sheets */
+                stroke(.10f * u); line(m, u, true, -.40f, -.44f, .14f, -.44f, .14f, .20f, -.40f, .20f); line(m, u, true, -.14f, -.20f, .40f, -.20f, .40f, .44f, -.14f, .44f);
+                c.drawPath(path, p); return;
+            case TouchLayout.DELETE:                                           /* a bin */
+                stroke(.10f * u);
+                line(m, u, false, -.40f, -.28f, .40f, -.28f); line(m, u, false, -.14f, -.30f, -.10f, -.44f, .10f, -.44f, .14f, -.30f);
+                line(m, u, false, -.30f, -.26f, -.24f, .46f, .24f, .46f, .30f, -.26f);
+                c.drawPath(path, p); return;
+            case TouchLayout.FOCUS:                                            /* a target: centre the map on Ori */
+                stroke(.10f * u); path.addCircle(m, m, .30f * u, Path.Direction.CW);
+                line(m, u, false, 0, -.52f, 0, -.22f); line(m, u, false, 0, .52f, 0, .22f); line(m, u, false, -.52f, 0, -.22f, 0); line(m, u, false, .52f, 0, .22f, 0);
+                c.drawPath(path, p); return;
+            case TouchLayout.LEGEND: label(c, "?", m, u, 1.1f); return;
+            case CLIMB: label(c, "Grab", m, u, 0.42f); return;
+            default: label(c, TouchLayout.NAMES[id], m, u, 0.42f);
         }
     }
-
-    /* a box of half size (hx, hy) with corner radii top left, top right, bottom left, bottom right, all in radii */
-    void rbox(Path p, float cx, float cy, float R, float hx, float hy, float tl, float tr, float bl, float br) {
-        rect.set(cx - hx * R, cy - hy * R, cx + hx * R, cy + hy * R);
-        p.addRoundRect(rect, new float[]{tl * R, tl * R, tr * R, tr * R, br * R, br * R, bl * R, bl * R}, Path.Direction.CW);
+    void line(float m, float u, boolean close, float... xy) {
+        path.moveTo(m + xy[0] * u, m + xy[1] * u);
+        for (int i = 2; i < xy.length; i += 2) path.lineTo(m + xy[i] * u, m + xy[i + 1] * u);
+        if (close) path.close();
     }
-
-    void icon(Canvas c, int g, float cx, float cy, float R) {
-        if (g >= 1 && g <= 4) letter(c, g - 1, cx, cy, R, 1f);
-        else if (g == 5) letter(c, L_HOUSE, cx, cy, R, 1f);
-        else if (g == 6 || g == 7) letter(c, g == 6 ? L_L : L_R, cx, cy, R, 1f);
-        else if (g == 8 || g == 9) { letter(c, L_Z, cx - 0.27f * R, cy, R, 0.8f); letter(c, g == 8 ? L_L : L_R, cx + 0.29f * R, cy, R, 0.8f); }
-        else if (g >= 12 && g <= 15) arrow(c, g - 12, cx, cy, R);
-        else if (g == 16) {                                                              /* R3: a ring with R, a small arrow above it */
-            c.drawCircle(cx, cy + 0.18f * R, 0.44f * R, ink);
-            letter(c, L_R, cx, cy + 0.18f * R, R, 0.55f);
-            tri(c, cx, cy, R, 0.0f, -0.33f, 0.2f, -0.58f, -0.2f, -0.58f);
-        } else if (g == 17) letter(c, L_WAVE, cx, cy, R, 1f);
-        else if (g == 18 || g == 19) {                                                   /* a stick's knob */
-            c.drawCircle(cx, cy, 0.56f * R, ink);
-            letter(c, g == 18 ? L_L : L_R, cx, cy, R, 0.62f);
-        }
-    }
-
-    /* letter k centred at (ox, oy), scaled by sc (its strokes keep the same width) */
-    void letter(Canvas c, int k, float ox, float oy, float R, float sc) {
-        for (int j = 0; j < LETTER[k][1]; j++) {
-            float[] s = STROKES[LETTER[k][0] + j];
-            c.drawLine(ox + s[0] * sc * R, oy + s[1] * sc * R, ox + s[2] * sc * R, oy + s[3] * sc * R, ink);
-        }
-    }
-
-    /* the d-pad's filled triangle, pointing up, turned a quarter clockwise `turns` times (0 up, 1 right, 2 down, 3 left) */
-    void arrow(Canvas c, int turns, float cx, float cy, float R) {
-        float[] p = {0.0f, -0.42f, 0.4f, 0.28f, -0.4f, 0.28f};
-        for (int t = 0; t < turns; t++) for (int i = 0; i < 6; i += 2) { float x = p[i]; p[i] = -p[i + 1]; p[i + 1] = x; }
-        tri(c, cx, cy, R, p[0], p[1], p[2], p[3], p[4], p[5]);
-    }
-
-    void tri(Canvas c, float cx, float cy, float R, float x0, float y0, float x1, float y1, float x2, float y2) {
-        tmp.reset();
-        tmp.moveTo(cx + x0 * R, cy + y0 * R); tmp.lineTo(cx + x1 * R, cy + y1 * R); tmp.lineTo(cx + x2 * R, cy + y2 * R); tmp.close();
-        c.drawPath(tmp, inkFill);
+    void label(Canvas c, String s, float m, float R, float part) {
+        p.reset(); p.setAntiAlias(true); p.setColor(0xFFFFFFFF); p.setTextAlign(Paint.Align.CENTER); p.setTypeface(Typeface.DEFAULT_BOLD);
+        p.setTextSize(R * part);
+        float w = p.measureText(s), max = R * 1.7f;
+        if (w > max) p.setTextSize(R * part * max / w);
+        c.drawText(s, m, m - (p.ascent() + p.descent()) / 2f, p);
     }
 }

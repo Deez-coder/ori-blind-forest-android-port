@@ -1,66 +1,68 @@
-/* TouchControlsView - SMO Android Port's touch controls as one Android View: put it over the game's surface, read its
- * state once a frame and hand that to the game as a controller.
+/* TouchControlsView - Ori's touch controls, as one Android View over the game.
  *
- * What a finger does (as in the original, runtime/android/nnpad_android.c):
- *   - on a button: holds that button (a little generous: 1.25 radii). Sliding over A B X Y presses the one under the finger.
- *   - elsewhere on the left side: a floating left stick where the finger lands (its full throw is one ring radius);
- *   - elsewhere on the right side: the camera. camera_touch = stick (default): a floating right stick, held off its
- *     centre the camera keeps turning; camera_touch = drag: the right stick follows the finger's movement.
- *     The line between the two sides is between the two sticks' resting places, moved 0.10 of the width to the right.
- *   - the small ring at the top centre: switches the controls off and on (touch = off / auto, saved in controls.ini);
- *     while off, touches reach the game no more and only the ring stays, faint.
- *   - SHAKE: State.shake is true while held (the original turned that into a short swing of the motion sensors).
- *   - EXIT: Listener.onExit (the original opens its in-game menu).
- * touch = auto: the controls hide while a controller is in use (call controllerUsed()) and come back at the next touch.
+ * The game says what is going on (setUi: OriPortTouchState.cs, every frame), and the controls follow it:
+ *   - in play: a floating stick on the left, and a button for each ability Ori has (a button appears when the ability
+ *     does, or when there is something to use it on). Bash and Light Burst aim by dragging on the button itself. Charge
+ *     Jump: hold, let go to jump. Stomp pushes the stick straight down. Pause held for a second opens the layout editor;
+ *   - in menus and on the map the buttons step aside: a tap is a click where the finger is, a swipe moves the selection,
+ *     on the map a drag scrolls and two fingers zoom; Back (and a tick, and the save slots' copy and delete) stay.
+ * touch = auto: the buttons hide while a controller is in use (controllerUsed()) and come back at the next touch.
  *
  * Settings, from <files>/config/controls.ini (read at start and again when the file changes, about once a second):
- *   touch = auto | on | off   touch_opacity = 0.1..1 (0.45)   touch_scale = 0.6..1.6 (1.0)
- *   camera_touch = stick | drag   camera_speed = 0.2..4 (1.0)   pos_<KEY> = x y size (TouchLayout)
+ *   touch = auto | on | off   touch_opacity = 0.1..1 (0.8)   touch_scale = 0.6..1.6 (1.0)   pos_<KEY> = x y size (TouchLayout)
  *
- * Threads: touches arrive on the UI thread; read() may be called from any thread (the game's input poll). Draws only when
- * something changed (a touch, a setting), so it costs nothing while nobody touches the screen.
- * Taken from SMO Android Port, 2026-11. */
+ * Threads: touches arrive on the UI thread; read() may be called from any thread. A press is held at least 70 ms, so the
+ * game (60 steps a second) never misses a quick tap. Draws only when something changed. GPL-3.0-or-later. */
 package com.oriport.android;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
 import java.io.File;
 
 public class TouchControlsView extends View {
-    /* What the controls hold, as a controller would report it. Sticks -1..1 with y UP positive (as Switch sticks). */
-    public static final class State {
-        public long buttons;                       /* 1L << TouchLayout.B_* */
-        public float lx, ly, rx, ry;
-        public boolean shake;
-    }
-    public interface Listener {
-        void onExit();                             /* the EXIT button: open the game's menu, or ask to leave */
-        default void onToggle(boolean on) { }      /* the on/off ring */
-    }
+    /* What the controls hold. Buttons: the game's numbers, d-pad 16..19, 24 = the mouse button. Sticks -1..1, up positive.
+     * cursorX/Y: the pointer, parts of the window from the bottom left. wheel: adds up (pinches on the map). */
+    public static final class State { public int buttons; public float lx, ly, cursorX = 0.5f, cursorY = 0.5f, wheel; }
+    public interface Listener { void onEditLayout(); }
+
+    /* setUi's bits (OriPortTouchState.cs writes them) */
+    static final int MODE = 7, MENU = 0, GAME = 1, MAPS = 2, STORY = 3;
+    static final int AIM_BASH = 1 << 3, AIM_BURST = 1 << 4, CHARGED = 1 << 5, CLIMBING = 1 << 6, CAREFUL = 1 << 7;
+    static final int SHOW_SHIFT = 8, SLOTS = 1 << 20, NAV = 1 << 21, RESUME = 1 << 22;
+    static final int DPAD_UP = 16, DPAD_DOWN = 17, DPAD_LEFT = 18, DPAD_RIGHT = 19, MOUSE = 24;
+
+    static final long MIN_PRESS = 70, CLICK = 90, JUMP_HOLD = 130, EDIT_HOLD = 1000;
+    static final float SLOP = 0.03f, SWIPE = 0.11f;          /* window heights: what makes a touch a swipe; one step of one */
 
     final TouchLayout layout = new TouchLayout();
-    final TouchRenderer draw = new TouchRenderer();
+    final TouchRenderer draw;
     final Ini ini;
     Listener listener;
 
-    /* settings */
-    int touchMode;                                 /* 0 auto, 1 always, 2 off */
-    boolean cameraStick = true;
-    float opacity = 0.45f, scale = 1f, camera = 1f;
+    int touchMode;                                           /* 0 auto, 1 always, 2 off */
+    float opacity = 0.8f, scale = 1f;
     long iniTime = -1, iniCheckedAt;
+    int ui;
 
-    /* fingers: kind 1 left stick, 2 camera, 3 button, 4 the on/off ring, 5 ignored (controls off) */
-    static final class Finger { int id, kind, button; float x0, y0, x, y, px, py; }
+    /* fingers: kind 1 the stick, 2 a button, 3 a menu touch, 4 ignored */
+    static final class Finger { int id, kind, button; float x0, y0, x, y; long down; boolean swiped, cancelled; }
     final Finger[] fingers = new Finger[10];
-    float aspect = 16f / 9f, camX, camY;
+    final long[] until = new long[TouchLayout.TOTAL];        /* a let-go button still counts as held until then */
+    long clickFrom, clickUntil, chargeJumpUntil;
+    final int[] swipes = new int[8];
+    int swipeBit, swipeCount;
+    long swipeUntil, swipeNext;
+    float curX = 0.5f, curY = 0.5f, wheel, pinch = -1, aspect = 19.5f / 9f;
     long lastTouch, lastPad;
 
-    public TouchControlsView(Context c, File controlsIni) {
+    public TouchControlsView(Context c, File controlsIni, File iconDir) {
         super(c);
         for (int i = 0; i < fingers.length; i++) fingers[i] = new Finger();
+        draw = new TouchRenderer(iconDir);
         ini = new Ini(controlsIni);
         reload();
     }
@@ -70,159 +72,212 @@ public class TouchControlsView extends View {
     public synchronized void reload() {
         String t = ini.get("touch", "auto");
         touchMode = "off".equalsIgnoreCase(t) ? 2 : "on".equalsIgnoreCase(t) ? 1 : 0;
-        opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.45"), 0.45f), 0.1f, 1f);
+        opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.8"), 0.8f), 0.1f, 1f);
         scale = TouchLayout.clamp(TouchLayout.num(ini.get("touch_scale", "1.0"), 1f), 0.6f, 1.6f);
-        camera = TouchLayout.clamp(TouchLayout.num(ini.get("camera_speed", "1.0"), 1f), 0.2f, 4f);
-        cameraStick = !"drag".equalsIgnoreCase(ini.get("camera_touch", "stick"));
         layout.load(ini);
+        layout.setAspect(aspect);
         iniTime = ini.file.lastModified();
         postInvalidate();
     }
-    void reloadIfChanged() {                       /* the launcher or the editor may change the file while the game runs */
+    void reloadIfChanged() {
         long now = System.currentTimeMillis();
         if (now - iniCheckedAt < 1000) return;
         iniCheckedAt = now;
         if (ini.file.lastModified() != iniTime) reload();
     }
 
-    /* A controller sent input: with touch = auto the controls hide until the next touch. */
     public synchronized void controllerUsed() {
         boolean was = visible();
-        lastPad = System.currentTimeMillis();
+        lastPad = SystemClock.uptimeMillis();
         if (was && !visible()) postInvalidate();
     }
     synchronized boolean visible() { return touchMode == 1 || (touchMode == 0 && lastTouch >= lastPad); }
 
-    /* ------------------------------------------------------------ geometry (window parts; radii in parts of the height) */
-    float distH(float ax, float ay, float bx, float by) { float dx = (ax - bx) * aspect, dy = ay - by; return (float) Math.sqrt(dx * dx + dy * dy); }
-    float stickR(int s) { return layout.radius(s == 0 ? TouchLayout.LSTICK : TouchLayout.RSTICK, scale); }
-    int stickSide(float x) {                       /* 1 the left stick, 2 the camera */
-        float a = layout.x[TouchLayout.LSTICK], b = layout.x[TouchLayout.RSTICK], mid = (a + b) * 0.5f;
-        return a <= b ? (x < mid + 0.10f ? 1 : 2) : (x > mid - 0.10f ? 1 : 2);
+    static boolean menu(int u) { int m = u & MODE; return m == MENU || m == MAPS; }
+
+    /* What the game is doing. Going in or out of a menu lets go of everything: those fingers meant something else. */
+    public synchronized void setUi(int u) {
+        if (u == ui) return;
+        if (menu(u) != menu(ui)) {
+            for (Finger f : fingers) if (f.kind != 0 && !(f.kind == 2 && f.button == TouchLayout.PAUSE)) f.kind = 4;
+            clickUntil = chargeJumpUntil = swipeUntil = 0; swipeCount = 0; pinch = -1;
+        }
+        ui = u;
+        postInvalidate();
     }
+    boolean shown(int i) {
+        if (menu(ui)) {
+            if ((ui & RESUME) != 0) return i == TouchLayout.JUMP;   /* "Game paused: press [jump] to resume" (any touch does) */
+            if ((ui & NAV) == 0) return false;
+            switch (i) {
+                case TouchLayout.BACK: case TouchLayout.OK: return true;
+                case TouchLayout.COPY: case TouchLayout.DELETE: return (ui & SLOTS) != 0;
+                case TouchLayout.LEGEND: case TouchLayout.FOCUS: return (ui & MODE) == MAPS;
+                default: return false;
+            }
+        }
+        if (touchMode == 2) return false;
+        if ((ui & MODE) == STORY) return i == TouchLayout.JUMP || i == TouchLayout.PAUSE || i == TouchLayout.STICK;
+        return i < TouchLayout.N && (i == TouchLayout.STICK || (ui >> (SHOW_SHIFT + i) & 1) != 0);
+    }
+
+    /* ------------------------------------------------------------ geometry */
+    float distH(float ax, float ay, float bx, float by) { float dx = (ax - bx) * aspect, dy = ay - by; return (float) Math.sqrt(dx * dx + dy * dy); }
     int hitButton(float x, float y) {
         int best = -1; float bd = 1e9f;
-        for (int i = 0; i < TouchLayout.NBUTTONS; i++) {
-            if (TouchLayout.HIDDEN[i]) continue;       /* OriPort: controls the game doesn't use */
-            float d = distH(x, y, layout.x[i], layout.y[i]), r = layout.radius(i, scale) * 1.25f;
-            if (d < r && d < bd) { bd = d; best = i; }
+        for (int i = 0; i < TouchLayout.TOTAL; i++) {
+            if (i == TouchLayout.STICK || !shown(i)) continue;
+            float r = layout.radius(i, scale), d = distH(x, y, layout.x[i], layout.y[i]);
+            if (d < r * 1.22f && d / r < bd) { bd = d / r; best = i; }
         }
         return best;
     }
-    boolean isFace(int i) { return i >= 0 && TouchLayout.BIT[i] <= TouchLayout.B_Y; }
+    /* Buttons a finger may slide between without lifting. */
+    static boolean slides(int i) { return i == TouchLayout.JUMP || i == TouchLayout.FLAME || i == TouchLayout.DASH || i == TouchLayout.STOMP; }
 
-    @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (h > 0) aspect = (float) w / h; }
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        if (h <= 0) return;
+        aspect = (float) w / h;
+        synchronized (this) { layout.setAspect(aspect); }
+    }
 
     /* ------------------------------------------------------------ touches */
     @Override public boolean onTouchEvent(MotionEvent e) {
         int kind = e.getActionMasked(), idx = e.getActionIndex();
         float W = getWidth(), H = getHeight();
-        boolean exit = false, toggled = false;
         synchronized (this) {
-            lastTouch = System.currentTimeMillis();
+            long now = lastTouch = SystemClock.uptimeMillis();
             for (int i = 0; i < e.getPointerCount(); i++) {
                 int id = e.getPointerId(i);
                 float x = e.getX(i) / W, y = e.getY(i) / H;
-                boolean down = !(kind == MotionEvent.ACTION_CANCEL || ((kind == MotionEvent.ACTION_UP || kind == MotionEvent.ACTION_POINTER_UP) && i == idx));
+                boolean cancel = kind == MotionEvent.ACTION_CANCEL;
+                boolean down = !(cancel || ((kind == MotionEvent.ACTION_UP || kind == MotionEvent.ACTION_POINTER_UP) && i == idx));
                 Finger f = null;
                 for (Finger g : fingers) if (g.kind != 0 && g.id == id) f = g;
-                if (!down) { if (f != null) f.kind = 0; continue; }
-                if (f == null) {                   /* a new finger */
-                    for (Finger g : fingers) if (g.kind == 0) { f = g; break; }
-                    if (f == null) continue;
-                    f.id = id; f.x0 = f.x = f.px = x; f.y0 = f.y = f.py = y;
-                    int b = hitButton(x, y);
-                    if (distH(x, y, TouchLayout.TOGGLE_X, TouchLayout.TOGGLE_Y) < TouchLayout.TOGGLE_R * scale * 1.6f) {
-                        f.kind = 4;
-                        touchMode = touchMode == 2 ? 0 : 2;
-                        toggled = true;
-                    } else if (touchMode == 2) f.kind = 5;
-                    else if (b >= 0) { f.kind = 3; f.button = b; exit |= TouchLayout.BIT[b] == TouchLayout.B_EXIT; }
-                    else f.kind = stickSide(x);
-                } else {
-                    f.x = x; f.y = y;
-                    if (f.kind == 3 && isFace(f.button)) { int b = hitButton(x, y); if (isFace(b)) f.button = b; }
-                }
+                if (!down) { if (f != null) { if (!cancel) lift(f, now); f.kind = 0; } continue; }
+                if (f != null) { f.x = x; f.y = y; moved(f); continue; }
+                for (Finger g : fingers) if (g.kind == 0) { f = g; break; }
+                if (f == null) continue;
+                f.id = id; f.x0 = f.x = x; f.y0 = f.y = y; f.down = now; f.swiped = f.cancelled = false;
+                int b = hitButton(x, y);
+                if (b >= 0) { f.kind = 2; f.button = b; if (b == TouchLayout.DASH) keepCharge(); }
+                else if (menu(ui)) { f.kind = 3; point(f); }
+                else if (touchMode != 2 && x < 0.45f) f.kind = 1;
+                else f.kind = 4;
             }
+            pinch();
         }
-        if (toggled) {
-            ini.set("touch", touchMode == 2 ? "off" : "auto");
-            iniTime = ini.file.lastModified();
-            if (listener != null) listener.onToggle(touchMode != 2);
-        }
-        if (exit && listener != null) listener.onExit();
         invalidate();
         return true;
     }
+    void point(Finger f) { curX = f.x; curY = 1f - f.y; }
+    int menuFingers() { int n = 0; for (Finger f : fingers) if (f.kind == 3) n++; return n; }
 
-    /* ------------------------------------------------------------ the state, once a game frame */
-    public synchronized State read(State o) {
-        if (o == null) o = new State();
-        reloadIfChanged();
-        o.buttons = 0; o.lx = o.ly = o.rx = o.ry = 0; o.shake = false;
-        float cx = 0, cy = 0;
-        for (Finger f : fingers) {
-            if (f.kind == 3) {
-                int bit = TouchLayout.BIT[f.button];
-                if (bit == TouchLayout.B_SHAKE) o.shake = true;
-                else if (bit <= TouchLayout.B_DOWN) o.buttons |= 1L << bit;
-            } else if (f.kind == 1) {
-                float[] d = deflect(f, stickR(0));
-                o.lx = d[0]; o.ly = -d[1];
-            } else if (f.kind == 2 && cameraStick) {           /* the camera stick: its deflection */
-                float[] d = deflect(f, stickR(1));
-                float k = Math.min(camera, 1f);
-                if (d[2] > 0.08f) { cx = d[0] * k; cy = d[1] * k; }
-            } else if (f.kind == 2) {                          /* the camera: the finger's movement since the last read */
-                cx += (f.x - f.px) * aspect * 40f * camera;
-                cy += (f.y - f.py) * 40f * camera;
-                f.px = f.x; f.py = f.y;
+    void moved(Finger f) {
+        if (f.kind == 1) {                                   /* the stick's base trails a finger that goes past its rim */
+            float r = layout.radius(TouchLayout.STICK, scale), m = distH(f.x, f.y, f.x0, f.y0);
+            if (m > r) { float k = (m - r) / m; f.x0 += (f.x - f.x0) * k; f.y0 += (f.y - f.y0) * k; }
+        } else if (f.kind == 2) {
+            if (slides(f.button)) {
+                int b = hitButton(f.x, f.y);
+                if (b >= 0 && b != f.button && slides(b)) { f.button = b; if (b == TouchLayout.DASH) keepCharge(); }
             }
+            if (f.button == TouchLayout.CHARGE && distH(f.x, f.y, layout.x[f.button], layout.y[f.button]) > layout.radius(f.button, scale) * 2.2f) f.cancelled = true;
+        } else if (f.kind == 3) {
+            if (!f.swiped && distH(f.x, f.y, f.x0, f.y0) > SLOP) f.swiped = true;
+            if (!f.swiped) return;
+            if ((ui & MODE) == MAPS) { point(f); return; }   /* the map follows the finger */
+            float dx = (f.x - f.x0) * aspect, dy = f.y - f.y0;
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE || menuFingers() > 1) return;
+            if (swipeCount < swipes.length)                  /* a menu list: the selection follows the finger */
+                swipes[swipeCount++] = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? DPAD_RIGHT : DPAD_LEFT) : (dy > 0 ? DPAD_DOWN : DPAD_UP);
+            f.x0 = f.x; f.y0 = f.y;
         }
-        if (cameraStick) { camX = cx; camY = cy; }
-        else { camX = camX * 0.5f + cx * 0.5f; camY = camY * 0.5f + cy * 0.5f; }
-        float c0 = Math.max(-1f, Math.min(1f, camX)), c1 = Math.max(-1f, Math.min(1f, camY));
-        if (Math.abs(c0) > 0.02f || Math.abs(c1) > 0.02f) { o.rx = c0; o.ry = -c1; }
+    }
+    void lift(Finger f, long now) {
+        if (f.kind == 2) {
+            until[f.button] = f.down + MIN_PRESS;
+            if (f.button == TouchLayout.CHARGE && !f.cancelled && (ui & CHARGED) != 0) chargeJumpUntil = now + JUMP_HOLD;
+        } else if (f.kind == 3 && !f.swiped && menuFingers() == 1) {
+            point(f);
+            if ((ui & CAREFUL) == 0) { clickFrom = now + 35; clickUntil = clickFrom + CLICK; }       /* careful (the skill tree): a tap only looks, the tick buys */
+        }
+    }
+    /* Dash while Charge Jump is held is a Charge Dash: letting go must not jump as well. */
+    void keepCharge() { for (Finger f : fingers) if (f.kind == 2 && f.button == TouchLayout.CHARGE) f.cancelled = true; }
+    void pinch() {
+        Finger a = null, b = null;
+        if ((ui & MODE) == MAPS) for (Finger f : fingers) if (f.kind == 3) { if (a == null) a = f; else if (b == null) b = f; }
+        if (b == null) { pinch = -1; return; }
+        a.swiped = b.swiped = true;
+        float d = distH(a.x, a.y, b.x, b.y);
+        if (pinch >= 0) wheel += (d - pinch) * 4f;
+        pinch = d;
+    }
+
+    /* ------------------------------------------------------------ the state, once a frame */
+    public synchronized State read(State o) {
+        reloadIfChanged();
+        long now = SystemClock.uptimeMillis();
+        int bits = 0;
+        o.lx = o.ly = 0;
+        boolean stomp = until[TouchLayout.STOMP] > now, mapDrag = false;
+        for (int i = 0; i < TouchLayout.TOTAL; i++) if (until[i] > now && TouchLayout.BIT[i] >= 0) bits |= 1 << TouchLayout.BIT[i];
+        for (Finger f : fingers) {
+            if (f.kind == 1) {
+                float r = layout.radius(TouchLayout.STICK, scale) * 0.8f, dx = (f.x - f.x0) * aspect / r, dy = (f.y - f.y0) / r;
+                float m = Math.max(1f, (float) Math.sqrt(dx * dx + dy * dy));
+                o.lx = dx / m; o.ly = -dy / m;
+            } else if (f.kind == 2) {
+                if (f.button == TouchLayout.STOMP) stomp = true;
+                else bits |= 1 << TouchLayout.BIT[f.button];
+                if (f.button == TouchLayout.PAUSE && now - f.down > EDIT_HOLD) { f.kind = 4; if (listener != null) post(() -> listener.onEditLayout()); }
+            } else if (f.kind == 3 && f.swiped && (ui & MODE) == MAPS && menuFingers() == 1) mapDrag = true;
+        }
+        if (stomp) { o.lx = 0; o.ly = -1; }
+        if (now < chargeJumpUntil) bits |= 1 << TouchLayout.BIT[TouchLayout.CHARGE] | 1 << TouchLayout.BIT[TouchLayout.JUMP];
+        int aim = aim();                                     /* aiming: the drag on the button is the stick */
+        if (aim >= 0) for (Finger f : fingers) if (f.kind == 2 && f.button == aim) {
+            float dx = (f.x - f.x0) * aspect, dy = f.y - f.y0, m = (float) Math.sqrt(dx * dx + dy * dy);
+            if (m > 0.02f) { float k = (aim == TouchLayout.BASH ? 1f : Math.min(1f, m / 0.09f)) / m; o.lx = dx * k; o.ly = -dy * k; }
+        }
+        if (now >= swipeNext && swipeCount > 0) {            /* menus: one swipe step at a time, with a gap, so each is a press */
+            swipeBit = swipes[0]; System.arraycopy(swipes, 1, swipes, 0, --swipeCount);
+            swipeUntil = now + MIN_PRESS; swipeNext = swipeUntil + 50;
+        }
+        if (now < swipeUntil) bits |= 1 << swipeBit;
+        if (now >= clickFrom && now < clickUntil || mapDrag) bits |= 1 << MOUSE;
+        o.buttons = bits;
+        o.cursorX = curX; o.cursorY = curY; o.wheel = wheel;
         return o;
     }
-    /* a stick finger's deflection: x, y (y down) clamped to the unit circle, and its length */
-    float[] deflect(Finger f, float r) {
-        float dx = (f.x - f.x0) * aspect / r, dy = (f.y - f.y0) / r, m = (float) Math.sqrt(dx * dx + dy * dy);
-        if (m > 1) { dx /= m; dy /= m; }
-        return new float[]{dx, dy, m};
-    }
+    int aim() { return (ui & AIM_BASH) != 0 ? TouchLayout.BASH : (ui & AIM_BURST) != 0 ? TouchLayout.BURST : -1; }
 
     /* ------------------------------------------------------------ drawing */
-    @Override protected void onDraw(Canvas c) {
+    @Override protected synchronized void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
-        int mode; boolean show; float op;
-        long held = 0;
-        float[][] stick = new float[2][4];                     /* base x, y, knob x, y (window parts) */
-        boolean[] stickHeld = new boolean[2];
-        synchronized (this) {
-            mode = touchMode; show = visible(); op = opacity;
-            for (Finger f : fingers) if (f.kind == 3) held |= 1L << f.button;
-            for (int s = 0; s < 2; s++) {
-                int k = s == 0 ? TouchLayout.LSTICK : TouchLayout.RSTICK;
-                float bx = layout.x[k], by = layout.y[k], kx = bx, ky = by, r = stickR(s);
-                for (Finger f : fingers) if (f.kind == s + 1) {
-                    bx = f.x0; by = f.y0;
-                    float dx = (f.x - bx) * aspect, dy = f.y - by, m = (float) Math.sqrt(dx * dx + dy * dy);
-                    if (m > r) { dx *= r / m; dy *= r / m; }
-                    kx = bx + dx / aspect; ky = by + dy; stickHeld[s] = kx != bx || ky != by;
-                }
-                stick[s][0] = bx; stick[s][1] = by; stick[s][2] = kx; stick[s][3] = ky;
+        if (!visible() && !(touchMode == 2 && menu(ui))) return;
+        int aim = aim();
+        for (int i = 0; i < TouchLayout.TOTAL; i++) {
+            if (!shown(i)) continue;
+            float cx = layout.x[i] * W, cy = layout.y[i] * H, r = layout.radius(i, scale) * H;
+            Finger on = null;
+            for (Finger f : fingers) if (f.kind == 2 && f.button == i || f.kind == 1 && i == TouchLayout.STICK) on = f;
+            boolean aiming = aim == i && on != null;
+            float op = aim < 0 ? opacity : aiming ? 1f : opacity * 0.3f;
+            if (i == TouchLayout.STICK) {
+                float kx = cx, ky = cy;
+                if (on != null) { cx = on.x0 * W; cy = on.y0 * H; kx = on.x * W; ky = on.y * H; }
+                draw.stickBase(c, cx, cy, r, op);
+                draw.button(c, TouchRenderer.KNOB, kx, ky, r * TouchLayout.KNOB, op, on != null);
+                continue;
             }
-        }
-        draw.ring(c, TouchLayout.TOGGLE_X * W, TouchLayout.TOGGLE_Y * H, TouchLayout.TOGGLE_R * scale * H, op, mode != 2 ? 0xE6 : 0x73);
-        if (!show) return;
-        for (int i = 0; i < TouchLayout.NBUTTONS; i++)
-            if (!TouchLayout.HIDDEN[i]) draw.button(c, TouchLayout.ICON[i], layout.x[i] * W, layout.y[i] * H, layout.radius(i, scale) * H, op, (held >> i & 1) != 0);
-        for (int s = 0; s < 2; s++) {
-            if (s == 1 && !cameraStick) continue;
-            float r = stickR(s) * H;
-            draw.ring(c, stick[s][0] * W, stick[s][1] * H, r, op, TouchRenderer.BASE_GREY);
-            draw.button(c, s == 0 ? 18 : 19, stick[s][2] * W, stick[s][3] * H, r * TouchLayout.KNOB, op, stickHeld[s]);
+            draw.button(c, i == TouchLayout.GLIDE && (ui & CLIMBING) != 0 ? TouchRenderer.CLIMB : i, cx, cy, r, op, on != null);
+            if (aiming) {                                    /* where it points */
+                float dx = (on.x - on.x0) * W, dy = (on.y - on.y0) * H, m = (float) Math.sqrt(dx * dx + dy * dy);
+                if (m > r) { dx *= r / m; dy *= r / m; }
+                draw.button(c, TouchRenderer.KNOB, cx + dx, cy + dy, r * 0.5f, 1f, true);
+            }
         }
     }
 }

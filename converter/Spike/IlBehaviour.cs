@@ -275,6 +275,63 @@ static partial class Program
                 count($"behaviour: XboxControllerInput.{name} reads OriPortVirtualPad first");
             }
 
+        // The finger as the mouse (menus, map): the game's mouse reads -> OriPortPointer.
+        {
+            var pointer = Rt("OriPortPointer"); var v3 = Unity("Vector3", valueType: true);
+            void Mouse(string type, string method, string from, string to, TypeReference ret, int expected, params TypeReference[] ps)
+            {
+                if (Method(type, method, ps.Length > 0 && type == "MoonInput" ? 1 : -1) is not { } m) return;
+                var calls = Calls(m, "UnityEngine.Input", from);
+                if (calls.Count != expected) { Fail($"{type}.{method}: {calls.Count} Input.{from} calls, expected {expected}"); return; }
+                foreach (var c in calls) c.Operand = Static(pointer, to, ret, ps);
+                count($"behaviour: {type}.{method} {from} -> OriPortPointer");
+            }
+            Mouse("PlayerInput", "FixedUpdate", "get_mousePosition", "get_MousePosition", v3, 1);
+            Mouse("MoonInput", "get_anyKey", "get_anyKey", "get_AnyKey", ts.Boolean, 1);
+            Mouse("MoonInput", "GetKey", "GetKey", "GetKey", ts.Boolean, 1, Unity("KeyCode", valueType: true));
+            Mouse("ResumeGameController", "PCFixedUpdate", "get_anyKey", "get_AnyKey", ts.Boolean, 1);
+            Mouse("GameMapTransitionManager", "Update", "GetAxis", "GetAxis", ts.Single, 1, ts.String);
+        }
+        // The Resolution option -> OriPortScreen: the phone's own sizes.
+        {
+            var screen = Rt("OriPortScreen");
+            void To(string type, string method, string from, string to, TypeReference ret, params TypeReference[] ps)
+            {
+                if (Method(type, method) is not { } m) return;
+                var calls = Calls(m, "UnityEngine.Screen", from);
+                if (calls.Count != 1) { Fail($"{type}.{method}: {calls.Count} Screen.{from} calls, expected 1"); return; }
+                calls[0].Operand = Static(screen, to, ret, ps);
+                count($"behaviour: {type}.{method} {from} -> OriPortScreen");
+            }
+            To("ResolutionOptions", "Awake", "get_resolutions", "get_Resolutions", new ArrayType(Unity("Resolution", valueType: true)));
+            To("GameSettings", "set_Resolution", "SetResolution", "Set", ts.Void, ts.Int32, ts.Int32, ts.Boolean);
+            To("GameSettings", "set_Fullscreen", "set_fullScreen", "SetFullScreen", ts.Void, ts.Boolean);
+            if (Method("ResolutionOptions", "GetAspectRatio") is { } label)
+            {
+                var il = label.Body.GetILProcessor();
+                Prepend(label, il.Create(OpCodes.Call, Static(screen, "get_Phone", ts.Boolean)), Instruction.Create(OpCodes.Brfalse, label.Body.Instructions[0]),
+                    il.Create(OpCodes.Ldarg, label.Parameters[0]), il.Create(OpCodes.Call, Static(screen, "Label", ts.String, Unity("Vector2", valueType: true))), il.Create(OpCodes.Ret));
+                count("behaviour: ResolutionOptions.GetAspectRatio -> OriPortScreen on a phone");
+            }
+        }
+        // Application.runInBackground = ... : not on a phone (losing focus froze the game).
+        {
+            int n = 0;
+            foreach (var m in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+                foreach (var ins in m.Body.Instructions)
+                    if (ins.Operand is MethodReference mr && mr.Name == "set_runInBackground" && mr.DeclaringType.FullName == "UnityEngine.Application")
+                    { ins.Operand = Static(Rt("OriPortScreen"), "SetRunInBackground", ts.Void, ts.Boolean); n++; }
+            if (n != 3 && module.GetType("GameController") != null) Fail($"runInBackground: {n} writes, expected 3"); else count($"behaviour: runInBackground left alone on a phone ({n} writes)");
+        }
+        // Prompts show the touch controls: ProcessString(s) starts with s = OriPortTouchUi.Prompt(s).
+        if (Method("MessageParserUtility", "ProcessString") is { } prompt)
+        {
+            var il = prompt.Body.GetILProcessor();
+            Prepend(prompt, il.Create(OpCodes.Ldarg, prompt.Parameters[0]), il.Create(OpCodes.Call, Static(Rt("OriPortTouchUi"), "Prompt", ts.String, ts.String)),
+                il.Create(OpCodes.Starg, prompt.Parameters[0]));
+            count("behaviour: prompts name the touch controls");
+        }
+
         // XboxControllerManager: no XInput polling where the virtual pad is the only source; rumble goes to it.
         foreach (var (method, call) in new[] { ("Awake", "StartPolling"), ("OnDestroy", "StopPolling") })
             if (Method("Core.Devices.XboxControllerManager", method) is { } m)

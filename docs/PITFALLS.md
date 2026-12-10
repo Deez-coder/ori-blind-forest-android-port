@@ -147,3 +147,15 @@ scripts in the scene itself does not see this: count the log's "referenced scrip
 
 The editor crashed before writing its report, the script printed the previous run's file, and a wrong cause was
 documented. Check scripts must remove old output first and treat a missing report as a failure.
+
+## Frozen after leaving the app: the game's own runInBackground switching (2026-12-10)
+
+`GameController.OnApplicationFocus` turns `Application.runInBackground` off/on with focus. On Android that could leave Unity's
+loop stopped: "Timeout (2000 ms) while trying to pause the Unity Engine", then no frames ever. The first test (home screen at
+the title) did not reproduce it; a settings popup plus recents during play did. Two traps: the test app's `[GAME]`
+log lines end after 60 s (not a freeze), and whole-process CPU is a poor measure; count `UnityMain` thread ticks.
+
+## The phone in tests is someone's phone (2026-12-10)
+
+Scripts that tap or take screenshots check for a call and that the game is in front first; a screenshot that caught
+something personal is deleted.

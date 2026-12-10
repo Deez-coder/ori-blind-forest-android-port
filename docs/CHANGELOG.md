@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-10
+
+- **Fixed: the game froze after leaving and reopening it.** It switched `Application.runInBackground` on focus changes; on
+  Android that could stop the engine for good. The IL patch leaves the setting alone on a phone. Verified in gameplay
+  on the S24 Ultra: one build, old behaviour freezes after opening recents (2000 ms pause timeouts in logcat), fixed
+  behaviour passes shade/popup/recents/home/20 s away, two rounds.
+- **Touch controls rebuilt** as one button per ability (appear as Ori learns them), floating stick, drag to aim for Bash and Light
+  Burst, charge jump on release, taps and swipes in menus and the map. Tested on the phone: all but Bash aim, the skill
+  tree and gamepad switching. Layout editor: hold Pause 1 s (fixed: crash on opening, title bar over two buttons; saving a layout not tested).
+- Prompts show the touch icons (checked in menus and "Game paused"; in-game tutorial signs not yet seen).
+- The Resolution option lists 100-50% of the phone's screen and really applies. Full Screen does nothing on a phone.
+
 ## 2026-12-07
 
 - Controller support checked against the game code; added pause-on-disconnect and the launcher Vibration switch

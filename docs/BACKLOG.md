@@ -4,6 +4,8 @@ Ideas and requests to do once the game runs well on phones. Not started; the fir
 
 ## Custom touch buttons (user request, 2026-12-07)
 
+**Mostly done 2026-12-10** (ability buttons, context buttons, layout editor). Left: choosing actions, presets.
+
 Touch buttons defined by **game action** instead of mirroring an Xbox pad. Ideas to explore:
 
 - Buttons labelled and drawn for Ori's actions (Jump, Bash, Spirit Flame, Charge Flame, Glide/Grab, Charge Jump,

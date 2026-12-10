@@ -102,7 +102,7 @@ public static class OriPortVirtualPad
     }
 
     // Combined once per rendered frame (the game reads from FixedUpdate too, several times a frame).
-    static void Refresh()
+    internal static void Refresh()
     {
         if (s_frame == Time.frameCount) return;
         s_frame = Time.frameCount;

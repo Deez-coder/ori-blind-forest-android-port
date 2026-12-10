@@ -25,9 +25,8 @@ public static class OriPortBoot
             ResolutionScale = Mathf.Clamp(Graphics.GetFloat("resolution_scale", 1f), 0.5f, 1f);
             if (ResolutionScale < 0.999f)
             {
-                var native = Screen.currentResolution;
-                int w = Mathf.RoundToInt(native.width * ResolutionScale), h = Mathf.RoundToInt(native.height * ResolutionScale);
-                Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+                var size = OriPortScreen.Size(ResolutionScale);
+                Screen.SetResolution(size.x, size.y, FullScreenMode.FullScreenWindow);
             }
         }
 

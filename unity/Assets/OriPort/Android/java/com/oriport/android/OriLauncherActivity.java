@@ -121,7 +121,7 @@ public class OriLauncherActivity extends KitActivity {
         t.addView(header("Touch controls"));
         t.addView(choice(c, "touch", "Show touch controls", new String[]{"auto", "on", "off"}, new String[]{"Auto", "Always", "Off"}, "auto",
                 "Auto hides them while a controller is in use and brings them back at the next touch."));
-        t.addView(slider(c, "touch_opacity", "Opacity", 10, 100, 5, 45, "%", 0.01f, null));
+        t.addView(slider(c, "touch_opacity", "Opacity", 10, 100, 5, 80, "%", 0.01f, null));
         t.addView(slider(c, "touch_scale", "Size", 60, 160, 5, 100, "%", 0.01f, null));
         Button edit = button("Edit touch layout", ACCENT2);
         edit.setOnClickListener(v -> startActivity(new Intent(this, TouchLayoutEditorActivity.class)));
@@ -130,7 +130,7 @@ public class OriLauncherActivity extends KitActivity {
 
         LinearLayout p = card();
         p.addView(header("Controller"));
-        p.addView(text("Any Bluetooth or USB gamepad works; Xbox-style buttons: A jump, X Spirit Flame, B Charge Flame, Y Bash, "
+        p.addView(text("Any Bluetooth or USB gamepad works; Xbox-style buttons: A jump, X Spirit Flame, B Soul Link, Y Bash, "
                 + "RT glide and grab, LT Charge Jump.", 13, DIM, false));
         p.addView(toggle(c, "vibration", "Vibration", "on", "off", "on", "Rumble on controllers that have it."));
         content.addView(p);

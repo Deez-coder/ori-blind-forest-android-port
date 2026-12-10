@@ -29,23 +29,22 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
-import java.util.Locale;
 
 public class TouchLayoutEditorActivity extends Activity {
     public static final String EXTRA_FILE = "controls_ini";
     static final int BG = 0xFF2B3340, PANEL = 0xE0101318, TOOL = 0xFF242A35, ACCENT = 0xFFE5393B, TEXT = 0xFFECEFF4, PICK = 0xFFFFD54F;
 
     final TouchLayout layout = new TouchLayout();
-    final TouchRenderer draw = new TouchRenderer();
+    TouchRenderer draw;
     Ini ini;
-    float scale = 1f, opacity = 0.45f;
-    boolean cameraStick = true;
+    float scale = 1f, opacity = 0.8f;
     int sel = -1;
     Board board;
     TextView info;
 
     /* Full screen with the bars hidden until a swipe (the game's window does the same, so the places match). */
     public static void fullScreen(Activity a) {
+        a.getWindow().getDecorView();      /* made here: without it getInsetsController() throws before setContentView */
         if (Build.VERSION.SDK_INT >= 28)
             a.getWindow().getAttributes().layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -69,10 +68,10 @@ public class TouchLayoutEditorActivity extends Activity {
         super.onCreate(b);
         fullScreen(this);
         String path = getIntent().getStringExtra(EXTRA_FILE);
+        draw = new TouchRenderer(new File(getExternalFilesDir(null), "icons"));
         ini = new Ini(path != null ? new File(path) : new File(new File(getExternalFilesDir(null), "config"), "controls.ini"));
         scale = TouchLayout.clamp(TouchLayout.num(ini.get("touch_scale", "1.0"), 1f), 0.6f, 1.6f);
-        opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.45"), 0.45f), 0.25f, 1f);
-        cameraStick = !"drag".equalsIgnoreCase(ini.get("camera_touch", "stick"));
+        opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.8"), 0.8f), 0.25f, 1f);
         layout.load(ini);
 
         FrameLayout page = new FrameLayout(this);
@@ -120,8 +119,7 @@ public class TouchLayoutEditorActivity extends Activity {
         board.invalidate();
     }
     static String name(int i) {
-        String k = TouchLayout.KEYS[i];
-        return i == TouchLayout.LSTICK ? "Left stick" : i == TouchLayout.RSTICK ? "Camera stick" : k.length() <= 2 ? k : k.charAt(0) + k.substring(1).toLowerCase(Locale.ROOT);
+        return TouchLayout.NAMES[i];
     }
 
     Button tool(String s, View.OnClickListener l) {
@@ -158,23 +156,18 @@ public class TouchLayoutEditorActivity extends Activity {
             label.setColor(Color.WHITE);
         }
         float r(int i) { return layout.radius(i, scale) * getHeight(); }
-        boolean shown(int i) { return i != TouchLayout.RSTICK || cameraStick; }
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) { if (h > 0) layout.setAspect((float) w / h); }
 
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             for (int i = 1; i < 10; i++) { c.drawLine(w * i / 10, 0, w * i / 10, h, grid); c.drawLine(0, h * i / 10, w, h * i / 10, grid); }
-            draw.ring(c, TouchLayout.TOGGLE_X * w, TouchLayout.TOGGLE_Y * h, TouchLayout.TOGGLE_R * scale * h, 0.5f, 0xE6);      /* the on/off ring: fixed */
             float op = Math.max(opacity, 0.5f);
             for (int i = 0; i < TouchLayout.N; i++) {
-                if (TouchLayout.HIDDEN[i]) continue;  /* OriPort */
-                if (!shown(i)) continue;
                 float cx = layout.x[i] * w, cy = layout.y[i] * h, rr = r(i);
-                if (i >= TouchLayout.LSTICK) {
-                    draw.ring(c, cx, cy, rr, op, TouchRenderer.BASE_GREY);
-                    draw.button(c, TouchLayout.ICON[i], cx, cy, rr * TouchLayout.KNOB, op, false);
-                    label.setTextSize(dp(11));
-                    c.drawText(i == TouchLayout.LSTICK ? "MOVE" : "CAMERA", cx, cy + rr + dp(14), label);
-                } else draw.button(c, TouchLayout.ICON[i], cx, cy, rr, op, false);
+                if (i == TouchLayout.STICK) { draw.stickBase(c, cx, cy, rr, op); draw.button(c, TouchRenderer.KNOB, cx, cy, rr * TouchLayout.KNOB, op, false); }
+                else draw.button(c, i, cx, cy, rr, op, false);
+                label.setTextSize(dp(10));
+                c.drawText(TouchLayout.NAMES[i], cx, Math.min(h - dp(3), cy + rr + dp(12)), label);
                 if (i == sel) { pick.setStrokeWidth(dp(3)); c.drawCircle(cx, cy, rr + dp(4), pick); }
             }
         }
@@ -186,8 +179,6 @@ public class TouchLayoutEditorActivity extends Activity {
                     drag = -1;
                     float best = 1e9f;
                     for (int i = 0; i < TouchLayout.N; i++) {
-                if (TouchLayout.HIDDEN[i]) continue;  /* OriPort */         /* the nearest control under the finger, a little generous */
-                        if (!shown(i)) continue;
                         float dx = e.getX() - layout.x[i] * w, dy = e.getY() - layout.y[i] * h, d = (float) Math.sqrt(dx * dx + dy * dy);
                         if (d < Math.max(r(i), dp(22)) * 1.15f && d < best) { best = d; drag = i; }
                     }
@@ -198,8 +189,7 @@ public class TouchLayoutEditorActivity extends Activity {
                 }
                 case MotionEvent.ACTION_MOVE:
                     if (drag >= 0) {
-                        layout.x[drag] = TouchLayout.clamp((e.getX() + grabDx) / w, 0, 1);
-                        layout.y[drag] = TouchLayout.clamp((e.getY() + grabDy) / h, 0, 1);
+                        layout.move(drag, (e.getX() + grabDx) / w, (e.getY() + grabDy) / h);
                         invalidate();
                     }
                     return true;

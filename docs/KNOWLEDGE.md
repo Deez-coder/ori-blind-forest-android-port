@@ -334,3 +334,12 @@ half-speed play. To confirm in the editor (force a slow frame, measure Time.time
 - `UberShaderPrewarmer` logs "Something went wrong with shader warming!" for shaders the build doesn't contain
   (6 in the 11-scene test build): harmless, the warm-up skips them.
 - Test APK install over USB (adb, streamed): 1.83 GB in 72 s.
+
+## Touch controls and prompts on the phone (2026-12-10)
+
+- The touch view takes every touch, so Unity's own input sees none; the game's mouse reads go to `OriPortPointer`.
+- `OriPort.Glue.dll` is our code compiled against the game's types (`unity/Assets/OriPort/GameGlue`), loaded after
+  Assembly-CSharp; it reports the UI state (menu/play/map, known abilities, aiming) that decides which buttons show.
+- Prompt icons: `MoonIconRenderer` draws `<icon>e</>` as an object per letter from `TextBoxIconsFontGenerator.Icons`. We add
+  icons under unused letters and swap `[Jump]`-style tokens when touch is in use. A gamepad keeps the originals.
+- Losing focus in play shows the game's "Game paused" screen; any touch resumes.

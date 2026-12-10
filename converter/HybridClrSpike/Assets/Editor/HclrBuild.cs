@@ -88,7 +88,7 @@ public static class HclrBuild
     static readonly string[] GameAssemblies =
     {
         "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged",
-        "Assembly-CSharp-firstpass", "Assembly-CSharp",
+        "Assembly-CSharp-firstpass", "Assembly-CSharp", "OriPort.Glue",
     };
 
     static readonly string[] AotMetadata = { "mscorlib", "System", "System.Core", "UnityEngine.CoreModule" };
