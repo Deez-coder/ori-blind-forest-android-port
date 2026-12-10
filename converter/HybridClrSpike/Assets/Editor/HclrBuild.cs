@@ -131,8 +131,10 @@ public static class HclrBuild
         PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, "com.oriport.ori");
-        PlayerSettings.bundleVersion = "0.1.0";
-        PlayerSettings.Android.bundleVersionCode = 1;                   // goes up with every APK given out
+        // The numbers come from release/release.sh; a development build says so and can't be mistaken for one given out.
+        string version = System.Environment.GetEnvironmentVariable("ORIPORT_VERSION"), code = System.Environment.GetEnvironmentVariable("ORIPORT_CODE");
+        PlayerSettings.bundleVersion = string.IsNullOrEmpty(version) ? "development" : version;
+        PlayerSettings.Android.bundleVersionCode = string.IsNullOrEmpty(code) ? 1 : int.Parse(code);
         // Every APK given out must be signed with the same key, or it can't be installed over the one before: a private
         // folder (ORIPORT_KEYS) with oriport.keystore and password.txt. Without it: Unity's debug key.
         string keys = System.Environment.GetEnvironmentVariable("ORIPORT_KEYS");

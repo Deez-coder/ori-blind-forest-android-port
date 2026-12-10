@@ -2,6 +2,7 @@
 
 ## 2026-12-10
 
+- Every update is numbered from now on (D25): `release/release.sh`, `release/CHANGES.md`. The first testers have 0.1.0.
 - **OriPort 0.1.0, the first build for testers** (`release/`, guide `release/TESTERS.md`): app ID `com.oriport.ori`, its own signing key,
   our own icon (a soul flame), no permissions for files or the network. The setup needs no "all files" access any more (D23).
   Tested on the S24 Ultra: picking `Download/Ori`, then the whole setup with delete-as-you-go: about 8 minutes, 740 MB of

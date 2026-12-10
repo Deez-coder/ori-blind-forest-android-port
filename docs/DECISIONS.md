@@ -241,3 +241,9 @@ permission is removed too.
 Chosen before the first testers, because changing either means reinstalling. The key is private, in `<private workspace>/keys`
 (never in the repo); **losing it means nobody can update.** The icon is drawn by `unity/Assets/OriPort/Android/icon/make_icon.py`:
 the user chose the soul flame; the game's own picture can't be published.
+
+## D25: Every update given out is numbered (2026-12-10)
+
+The user's rule, so a tester's report says which build it is about. `release/release.sh <version>` refuses a number that is not new or not
+described in `release/CHANGES.md`, and raises Android's version code; the commit is tagged `v<version>`. 0.1.x: fixes; 0.x.0: bigger
+additions. A build made without it calls itself "development".

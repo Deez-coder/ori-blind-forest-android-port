@@ -22,7 +22,8 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/OriPort-0.1.0.apk` and `release/TESTERS.md`. Raise `bundleVersionCode` (HclrBuild.cs) for each build given out.
+2. The user's testers: `release/OriPort-0.1.0.apk` and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
+   update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
 
 ## Left before a release
