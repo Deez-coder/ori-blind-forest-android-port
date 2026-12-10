@@ -21,7 +21,6 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-   **Prompt icons:** the rings show whole (checked on the phone); the user is checking the joystick one in the "jump down" sign.
 2. Then: more areas, more memory, and the converter as an app on the phone (D15).
 
 ## Left before a release

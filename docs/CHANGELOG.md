@@ -9,7 +9,7 @@
 - Prompt icons: every one had its white ring trimmed off (the joystick looked off centre), because ours are drawn on the game's
   own button shape. They now get a whole square (`OriPortTouchState.Square`). Redrawing the joystick alone did not
   fix it (user, 2026-12-10). On the phone the rings show whole
-  and centred (Jump, tick, copy, delete, back); **the joystick icon itself is for the user to check**.
+  and centred (Jump, tick, copy, delete, back); the user confirmed the joystick.
 - The touch icons were seen in an in-game sign during the user's play.
 - Docs and knowledge base brought up to date: STATUS rewritten, stale "needs a PC" statements removed, changelog dates corrected.
 - **Fixed: the game froze after leaving and reopening it.** It switched `Application.runInBackground` on focus changes; on
