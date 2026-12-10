@@ -2,6 +2,12 @@
 
 ## 2026-12-10
 
+- **The converter runs on the phone** (D20): `converter/Phone` compiles the same sources to a native Android program
+  (.NET 8 NativeAOT, 11 MB). On the S24 Ultra, byte-identical to the PC: a level (0.9 s, 62 MB), art files of 153 MB (0.9 s) and
+  759 MB (2.1 s, 1.3 GB of memory), both patched game DLLs (0.7 s). Run from adb, not yet from an app.
+- **The whole game converted on the phone: 12 min 55 s**, all 302 levels and 303 shared files identical to the PC's, no failures. Peak
+  4.4 GB of memory (too much for cheaper phones) and 22 GB of storage. Numbers in converter/README "On the phone".
+- Converter: a shared file that is missing is now an error (its objects used to be dropped silently).
 - **Fixed: flipped terrain outlines.** 54 shaders read the game's copy of the screen
   (`_AlphaGrabTex`) with Direct3D's top-down rule. `Glsl.cs` turns it the right way up and refuses a program it doesn't
   recognise. Checked over every shader: 3,839 of 3,846 still translate. Verified

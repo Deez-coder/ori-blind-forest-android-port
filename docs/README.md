@@ -5,8 +5,8 @@ contains only original code: launcher, touch controls, Android platform layer, m
 patches and the builder. It contains no game code or assets, and never will.
 
 - **Target build:** Steam, Unity 5.3.2, `Assembly-CSharp.dll` SHA-256 `18e70a4c…1d88` (full list in `KNOWLEDGE.md`).
-- **State:** playable on a phone as a private test app, from data converted on a PC (see `STATUS.md`). Not released: the
-  conversion must run on the phone first (D15).
+- **State:** playable on a phone as a private test app, (see `STATUS.md`). The conversion also runs on the phone, but
+  not yet from an app, so nothing is released (D15).
 - **How it will work:** install the APK, give it your own game files, and it converts them on the phone. No PC needed.
 
 ## Docs

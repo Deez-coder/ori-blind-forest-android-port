@@ -12,7 +12,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 | Part | State |
 | --- | --- |
-| Converter (`converter/`) | Works **on the PC**: all 302 levels and 303 shared files in about 7 min, shaders included. **It does not run on the phone yet** (D15, the release blocker). |
+| Converter (`converter/`) | Converts the whole game **on the phone** (775 s on the S24 Ultra, identical to the PC's result), started from adb. Not yet started from an app, and it needs too much memory and storage (D15, the release blocker). |
 | Test app (`converter/HybridClrSpike/`, package `com.oriport.gamedlltest`) | Plays on the Galaxy S24 Ultra from converted data: title, menus, prologue, Sunken Glades, about 60 fps, 1.20 GB of memory there. Most other areas have never been played. |
 | Touch controls | One button per ability, floating stick, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Launcher (`unity/Assets/OriPort/Android`) | Written and used in the older PC-built app. Not in the test app, and it can't start a conversion yet. |
@@ -21,12 +21,13 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. Then: more areas, more memory, and the converter as an app on the phone (D15).
+2. Then: more areas, more memory, and the converter started from the app (D15, D20).
 
 ## Left before a release
 
-- **Converter on the phone:** `Spike/` is a .NET 8 console program; how it will run inside the app is undecided. Also
-  needed there: textures to ASTC for phones whose driver has no DXT, the videos, a progress screen, data import.
+- **Converter in the app** (D20, next): start the native program from the app; import of the player's files; progress screen.
+  Lower memory (4.4 GB peak) and storage (22 GB peak; target about 15, then 4-5 installed `?`): shrink each file right after
+  converting it. Replace Unity's DLLs among the inputs. Textures to ASTC for phones without DXT; the videos.
 - Launcher in the same app, gamepads (the test app lacks the Input System package), slower phones.
 - A clean-install test from scratch.
 

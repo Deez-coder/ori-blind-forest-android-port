@@ -35,13 +35,13 @@ static partial class Program
         foreach (var r in module.AssemblyReferences) refs[r.Name] = r;
         AssemblyNameReference RefTo(ModuleDefinition def)
         {
-            var n = def.Assembly.Name;
+            var n = def.Assembly.Name; var token = Sha1.Token(n.PublicKey);
             if (!refs.TryGetValue(n.Name, out var r))
             {
-                r = new AssemblyNameReference(n.Name, n.Version) { PublicKeyToken = n.PublicKeyToken, Culture = n.Culture };
+                r = new AssemblyNameReference(n.Name, n.Version) { PublicKeyToken = token, Culture = n.Culture };
                 module.AssemblyReferences.Add(r); refs[n.Name] = r;
             }
-            else if (r.Version != n.Version) { r.Version = n.Version; r.PublicKeyToken = n.PublicKeyToken; }   // mscorlib 2.0 -> 4.0
+            else if (r.Version != n.Version) { r.Version = n.Version; r.PublicKeyToken = token; }   // mscorlib 2.0 -> 4.0
             return r;
         }
 

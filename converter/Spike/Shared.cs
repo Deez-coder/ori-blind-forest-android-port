@@ -5,7 +5,6 @@
 // reference assets in earlier sharedassets files. Each of those files becomes one bundle, converted once, in which
 // every object keeps its source path ID; levels (and other shared bundles) point into it through an external file
 // entry (`archive:/CAB-<hash>/CAB-<hash>`) with the same path ID. The app loads the shared bundles before the levels.
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using AssetsTools.NET;
@@ -17,7 +16,7 @@ static partial class Program
 
     /// The internal file name of the bundle made from a shared file ("CAB-" + 32 hex digits, like Unity's).
     static string CabName(string sharedName) =>
-        "CAB-" + Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes("oriport/" + sharedName.ToLowerInvariant()))).ToLowerInvariant();
+        "CAB-" + Md5.Hex(Encoding.UTF8.GetBytes("oriport/" + sharedName.ToLowerInvariant()));
 
     // A shared bundle's path ID for a source object: the same, except 1, which is the bundle's own AssetBundle object
     // (resources.assets has a Material there; the clash made Unity refuse the bundle as "not compatible").

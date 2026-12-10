@@ -99,6 +99,14 @@ static partial class Program
         var am = new AssetsManager();
         am.LoadClassPackage(tpk);
         var inst = am.LoadAssetsFile(src, true);
+        // Objects in a missing file would be left out without a word.
+        string dir = Path.GetDirectoryName(Path.GetFullPath(src))!;
+        foreach (var x in inst.file.Metadata.Externals)
+        {
+            string n = x.PathName.Replace("library/", "Resources/", StringComparison.OrdinalIgnoreCase).Replace("\\", "/");
+            if (n != "" && !File.Exists(Path.Combine(dir, n)) && !File.Exists(Path.Combine(dir, Path.GetFileName(n))))
+                throw new FileNotFoundException($"{Path.GetFileName(src)} needs {x.PathName}, which is not there");
+        }
         am.LoadClassDatabaseFromPackage(inst.file.Metadata.UnityVersion);
         return new Source { Am = am, Inst = inst };
     }

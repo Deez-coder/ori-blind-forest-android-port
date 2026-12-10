@@ -420,8 +420,32 @@ are hard or blocky (not the screen copy); no gamepad in the test app (it lacks t
 Done: objects and references (2), game DLLs under HybridCLR (3), game components (4), scenes, shared files, audio (5),
 boot (6), shaders (7), the whole game (8). AnimationClips: the game has none.
 
-1. **Run the converter on the phone (D15).** It is a .NET 8 console program today. Open: how it runs inside the app, how long
-   it takes and how much memory and storage it needs there.
+1. **Start the converter from the app (D15, D20)** with less memory and storage; see "On the phone".
 2. Textures to ASTC on the device, for phones whose driver can't read DXT.
 3. The videos on the device.
 4. The last 7 shaders, highp to mediump where a slower phone needs it, more memory.
+
+## On the phone (2026-12-10)
+
+`Phone/build.sh` builds `oriport-converter` for Android arm64 from the `Spike/` sources (D20). Needs the NDK (Unity's) and the
+internet once, for Microsoft's NuGet packages. Push it with the game's data folder, the template bundles, `compat-layouts` (plus
+`netstandard.dll`) and `classdata.tpk`, `chmod 755`, and run the same commands. Output is byte-identical to the PC's.
+
+Whole game, S24 Ultra, 2026-12-10 (levels 4 at a time, shared files 2 at a time):
+
+| Step | Seconds |
+|---|---|
+| 302 levels | 118 |
+| 303 shared files | 133 |
+| preloadres, preloadall | 104 |
+| slim (4 at a time) | 417 |
+| fixblocks, scenedeps | 3 |
+| **Total** | **775** |
+
+Memory: 4.4 GB peak (all converter processes together), least free on the phone 956 MB. Storage: 10 GB of game files + 8.1 GB
+in between + 3.6 GB result. Battery about 38 degrees C. All 605 bundles identical to the PC's (`scene-deps.txt` differs
+only in line order and endings). `slim` is the slowest and the biggest saving: do it per file, right after converting, so
+the 8 GB in between never exist.
+
+Still PC-only inputs to replace before a release: `compat-layouts` and the `--ref` folders are Unity's own DLLs (only their type
+layouts and names are used: precompute them into a small file of ours).

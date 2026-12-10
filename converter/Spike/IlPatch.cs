@@ -42,7 +42,10 @@ static partial class Program
                 case "--runtime": runtimeName = args[i + 1]; break;
                 default: Console.Error.WriteLine("unknown option " + args[i]); return 2;
             }
-        var module = ModuleDefinition.ReadModule(input, new ReaderParameters { ReadSymbols = false });
+        // On a PC Cecil also looks in the .NET that runs this; a phone has none, so the folders given are all it can use.
+        var resolver = new DefaultAssemblyResolver();
+        foreach (var d in refDirs.Append(Path.GetDirectoryName(Path.GetFullPath(input))!)) resolver.AddSearchDirectory(d);
+        var module = ModuleDefinition.ReadModule(input, new ReaderParameters { ReadSymbols = false, AssemblyResolver = resolver });
         bool isGame = module.Assembly.Name.Name == "Assembly-CSharp";
         var unityRef = module.AssemblyReferences.FirstOrDefault(r => r.Name == "UnityEngine");
         AssemblyNameReference compatRef = null!;
@@ -131,7 +134,7 @@ static partial class Program
         if (refDirs.Count > 0)
         {
             var ms = new MemoryStream(); module.Write(ms); ms.Position = 0;
-            module = ModuleDefinition.ReadModule(ms, new ReaderParameters { ReadSymbols = false });
+            module = ModuleDefinition.ReadModule(ms, new ReaderParameters { ReadSymbols = false, AssemblyResolver = resolver });
             // OriPort's own assemblies stay; so do game-side ones (not in the 2022 dirs: firstpass, plugins).
             var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { compatName, runtimeName };
             if (!RetargetForwarded(module, refDirs, skip, compatName, Count)) return 1;

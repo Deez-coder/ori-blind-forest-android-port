@@ -180,3 +180,9 @@ moment it is clearest and take the picture then.
 
 `docs/README.md` still said "Nothing runs yet" and STATUS opened with a three-day-old plan while the game was playable. When a
 milestone lands, rewrite STATUS instead of adding lines to it.
+
+## .NET on Android: no OpenSSL, no .NET folder (2026-12-10)
+
+A NativeAOT program aborts with "Cannot get required symbol ... from libssl" at the first MD5/SHA call, libraries included, and
+Mono.Cecil can't resolve `netstandard`/`mscorlib` from a .NET install that isn't there. Both work on the PC and hide until the
+phone. Own hashes (`Hashes.cs`); give Cecil's resolver every folder; `netstandard.dll` next to the compat layouts.

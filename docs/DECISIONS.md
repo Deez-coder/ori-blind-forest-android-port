@@ -206,3 +206,11 @@ It lists 100 to 50% of the screen's own size and shares `graphics.ini` with the 
 ## D19: On a phone, the app's lifecycle belongs to Android (2026-12-10)
 
 The game's own switching of `Application.runInBackground` is ignored (it froze the engine, see PITFALLS).
+
+## D20: The converter on the phone is a native program, built with .NET NativeAOT (2026-12-10)
+
+`converter/Phone` compiles the `Spike/` sources for `linux-bionic-arm64` with the NDK that comes with Unity. It runs as its own
+process, so its memory is returned when it ends. Rejected: inside Unity (IL2CPP/HybridCLR: older C#, shares the game's
+memory). Microsoft calls Android support for NativeAOT experimental; it worked at the first build. Before release: check the
+advisory NuGet reports for the compiler package 8.0.31 (GHSA-p3jp-9v83-76w9), and how the app starts the program
+(an APK may only run programs from its native library folder).
