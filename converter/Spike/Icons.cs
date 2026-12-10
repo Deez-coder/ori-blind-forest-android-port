@@ -43,6 +43,7 @@ static partial class Program
             WritePng(Path.Combine(outDir, key + ".png"), w, h, raw);
             Console.WriteLine($"{key}.png {w}x{h} from {bf["m_Name"].AsString}");
         }
+        am.UnloadAll();
         foreach (var n in left) Console.Error.WriteLine($"missing {n}");
         return left.Count == 0 ? 0 : 1;
     }

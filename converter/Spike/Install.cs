@@ -34,21 +34,37 @@ static partial class Program
 
     static string[] BigFiles(string name) => new[] { name + ".assets.resS", name + ".resource", name + ".assets.resource" };
 
-    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n]
+    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir]
+    //   out: shared/ and scenes/ (bundles), dlls/ (patched game code), installed.txt once everything is done; work/ meanwhile
     //   kit: classdata.tpk, template, templatescene, compat-layouts/, levels.txt ("<number> <scene name>"), shared.txt (names)
     static int Install(string[] args)
     {
+        var screen = Console.Out;
+        try { return InstallAll(args); }
+        catch (Exception e)
+        {
+            while (e is AggregateException a && a.InnerException != null) e = a.InnerException;
+            Console.WriteLine(e); screen.WriteLine("error " + e.Message.Replace('\n', ' ')); screen.Flush();
+            return 1;
+        }
+    }
+
+    static readonly string[] GameDlls = { "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged", "Assembly-CSharp-firstpass", "Assembly-CSharp" };
+
+    static int InstallAll(string[] args)
+    {
         string game = args[1], kit = args[2], output = args[3];
         bool delete = args.Contains("--delete");
-        int ji = Array.IndexOf(args, "--jobs");
+        int ii = Array.IndexOf(args, "--icons"), ji = Array.IndexOf(args, "--jobs");
         long ram = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20;
         int jobs = ji > 0 ? int.Parse(args[ji + 1]) : Math.Clamp(Math.Min(Environment.ProcessorCount / 2, (int)(ram / 2000)), 1, 4);
         string K(string f) => Path.Combine(kit, f);
         string G(string f) => Path.Combine(game, f);
         string Dir(string d) { string p = Path.Combine(output, d); Directory.CreateDirectory(p); return p; }
-        string work = Dir("work"), meta = Dir("work/meta"), raw = Dir("work/raw"), listed = Dir("work/listed"), packed = Dir("packed"), scenes = Dir("scenes");
+        string work = Dir("work"), meta = Dir("work/meta"), raw = Dir("work/raw"), listed = Dir("work/listed"), packed = Dir("shared"), scenes = Dir("scenes"), dlls = Dir("dlls"); string mark = Path.Combine(output, "installed.txt");
         var screen = Console.Out;
-        using var log = new StreamWriter(Path.Combine(work, "log.txt"), append: true) { AutoFlush = true };
+        if (File.Exists(mark)) File.Delete(mark);
+        var log = new StreamWriter(Path.Combine(output, "install.log"), append: true) { AutoFlush = true };
         Console.SetOut(TextWriter.Synchronized(log));
         void Say(string t) { lock (screen) { screen.WriteLine(t); screen.Flush(); } }
 
@@ -62,14 +78,18 @@ static partial class Program
         string SceneOf(string n) => Path.Combine(scenes, n + ".bundle");
 
         // Everything must be there before the first file goes.
-        var missing = shared.Append("resources").Select(n => n + ".assets").Where(f => !File.Exists(G(f)))
+        var missing = shared.Append("resources").Select(n => n + ".assets").Concat(GameDlls.Select(d => "Managed/" + d + ".dll")).Append("globalgamemanagers").Where(f => !File.Exists(G(f)))
             .Concat(levels.Where(l => !File.Exists(SceneOf(l.name)) && !File.Exists(G(l.file))).Select(l => l.file)).ToList();
         if (missing.Count > 0) { Say($"error missing game files: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? $" and {missing.Count - 5} more" : "")}"); return 3; }
 
-        int total = shared.Count + 1 + levels.Count, finished = 0;
-        void Progress(string what) => Say($"progress {Interlocked.Increment(ref finished)} {total} {what}");
+        // Progress goes by how long things take: a shared file by its size, a level about as long as 12 MB.
+        var weight = shared.Append("resources").ToDictionary(n => n, n => 5 + (int)(Big(n) >> 20));
+        foreach (var l in levels) weight[l.name] = 12;
+        weight["code"] = 20;
+        int total = weight.Values.Sum(), finished = 0;
+        void Progress(string what) => Say($"progress {Interlocked.Add(ref finished, weight[what])} {total} {what}");
         void Gone(IEnumerable<string> files) { if (delete) foreach (var f in files) File.Delete(G(f)); }
-        Say($"start {total} files, {jobs} at a time{(delete ? ", deleting originals" : "")}");
+        Say($"start {weight.Count} files, {jobs} at a time{(delete ? ", deleting originals" : "")}");
         ParallelOptions Par(int n) => new() { MaxDegreeOfParallelism = n };
 
         void Convert(string n)
@@ -77,6 +97,18 @@ static partial class Program
             string at = Path.Combine(work, n);
             using (var spool = new Spool(at, videos)) Shared(tpk, G(n + ".assets"), template, at + ".part", managed, compat, spool);
         }
+
+        // The game's code, and its ability icons for the touch buttons (from the files deleted later).
+        foreach (var d in GameDlls)
+        {
+            string final = Path.Combine(dlls, d + ".dll");
+            if (File.Exists(final)) continue;
+            int r = IlPatch(new[] { "ilpatch", Path.Combine(managed, d + ".dll"), final + ".part", "--ref", compat });
+            if (r != 0) throw new InvalidDataException($"could not patch {d}.dll");
+            Commit(final + ".part", final);
+        }
+        if (ii > 0 && File.Exists(G("resources.assets.resS"))) try { Icons(tpk, G("resources.assets"), args[ii + 1]); } catch (Exception e) { Console.WriteLine("icons: " + e); }
+        Progress("code");
 
         // 1. Shared files, the smallest first: with --delete, they make room for the big ones.
         Parallel.ForEach(Partitioner.Create(shared, EnumerablePartitionerOptions.NoBuffering), Par(jobs), n =>
@@ -142,8 +174,8 @@ static partial class Program
 
         SceneDeps(scenes, meta);
         File.Move(Path.Combine(meta, "scene-deps.txt"), Path.Combine(packed, "scene-deps.txt"), true);
-        Console.SetOut(screen); log.Dispose();
         Directory.Delete(work, true);
+        File.WriteAllText(mark, "1\n");
         Say("done");
         return 0;
     }

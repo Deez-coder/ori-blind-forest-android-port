@@ -1,0 +1,131 @@
+/* InstallService - turns the player's own copy of the game into data this app can play, on the phone (D15, D20, D21).
+ *
+ * Runs the converter (a native program in this app's library folder) and reads its progress. A foreground service with a
+ * wake lock, so it goes on with the screen off. Stopped or killed halfway, starting it again carries on.
+ *
+ * GPL-3.0-or-later. */
+package com.oriport.android;
+
+import android.app.ActivityManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.content.res.AssetManager;
+import android.os.Build;
+import android.os.IBinder;
+import android.os.PowerManager;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+
+public class InstallService extends Service {
+    static final String SOURCE = "source", DELETE = "delete", STOP = "stop", CHANNEL = "install";
+
+    /* What the launcher shows. */
+    static volatile boolean running;
+    static volatile int done, total;
+    static volatile String error;          /* why the last run ended badly, or null */
+
+    private volatile Process process;
+    private volatile boolean stopping;
+
+    static File gameDir(Context c) { return new File(c.getExternalFilesDir(null), "game"); }
+    static boolean installed(Context c) { return new File(gameDir(c), "installed.txt").isFile(); }
+    static boolean unfinished(Context c) { return !installed(c) && new File(gameDir(c), "work").isDirectory(); }
+
+    @Override public IBinder onBind(Intent i) { return null; }
+
+    @Override public int onStartCommand(Intent i, int flags, int id) {
+        if (i == null || i.getBooleanExtra(STOP, false)) { halt(); if (!running) stopSelf(); return START_NOT_STICKY; }
+        if (running) return START_NOT_STICKY;
+        running = true; stopping = false; done = total = 0; error = null;
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(
+                new NotificationChannel(CHANNEL, "Game setup", NotificationManager.IMPORTANCE_LOW));
+        if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        else startForeground(1, notification());
+        String source = i.getStringExtra(SOURCE);
+        boolean delete = i.getBooleanExtra(DELETE, false);
+        new Thread(() -> {
+            PowerManager.WakeLock wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oriport:install");
+            wake.acquire(3 * 60 * 60 * 1000L);
+            String bad;
+            try { bad = convert(source, delete); } catch (Exception e) { bad = e.toString(); }
+            wake.release();
+            if (stopping) bad = null;
+            error = bad; running = false;
+            stopForeground(STOP_FOREGROUND_REMOVE);
+            if (installed(this) || bad != null)
+                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(2, base(bad == null ? "The game is ready to play" : "The game setup stopped").setAutoCancel(true).build());
+            stopSelf();
+        }, "install").start();
+        return START_NOT_STICKY;
+    }
+
+    /* Android allows this kind of service six hours a day; what is done stays done. */
+    @Override public void onTimeout(int id, int type) { halt(); }
+    @Override public void onDestroy() { halt(); super.onDestroy(); }
+
+    private void halt() { stopping = true; Process p = process; if (p != null) p.destroyForcibly(); }
+
+    /* Returns what went wrong, or null. */
+    private String convert(String source, boolean delete) throws Exception {
+        File kit = new File(getFilesDir(), "kit"), out = gameDir(this), icons = new File(getExternalFilesDir(null), "icons");
+        KitActivity.deleteTree(kit);
+        unpack(getAssets(), "kit", kit);
+        out.mkdirs(); icons.mkdirs();
+        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+        ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+        long gb = m.totalMem >> 30;
+        int jobs = gb < 4 ? 1 : gb < 6 ? 2 : gb < 8 ? 3 : 4;
+        java.util.ArrayList<String> cmd = new java.util.ArrayList<>(java.util.Arrays.asList(
+                new File(getApplicationInfo().nativeLibraryDir, "liboriportconverter.so").getPath(),
+                "install", source, kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs)));
+        if (delete) cmd.add("--delete");
+        ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
+        pb.environment().put("TMPDIR", getCacheDir().getPath());
+        pb.environment().put("HOME", getFilesDir().getPath());
+        if (stopping) return null;
+        Process p = process = pb.start();
+        String bad = null, last = "";
+        long shown = 0;
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                last = line;
+                if (line.startsWith("progress ")) {
+                    String[] w = line.split(" ");
+                    done = Integer.parseInt(w[1]); total = Integer.parseInt(w[2]);
+                    long now = System.currentTimeMillis();
+                    if (now - shown > 1000) { shown = now; ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, notification()); }
+                } else if (line.startsWith("error ")) bad = line.substring(6);
+            }
+        } catch (java.io.IOException e) { if (!stopping) throw e; }
+        int code = p.waitFor();
+        if (code == 0) return null;
+        return bad != null ? bad : "the converter stopped (" + code + "): " + last;
+    }
+
+    /* A folder of the APK's assets, as files: the converter is a separate program and can't read them in place. */
+    private static void unpack(AssetManager am, String path, File to) throws java.io.IOException {
+        String[] kids = am.list(path);
+        if (kids != null && kids.length > 0) { to.mkdirs(); for (String k : kids) unpack(am, path + "/" + k, new File(to, k.endsWith(".dll.bytes") ? k.substring(0, k.length() - 6) : k)); return; }
+        try (InputStream in = am.open(path); OutputStream o = new FileOutputStream(to)) { KitActivity.pipe(in, o); }
+    }
+
+    private Notification.Builder base(String title) {
+        return new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(title)
+                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, OriLauncherActivity.class), PendingIntent.FLAG_IMMUTABLE));
+    }
+    private Notification notification() {
+        int d = done, t = total;
+        return base("Setting up the game").setOngoing(true).setOnlyAlertOnce(true).setProgress(t, d, t == 0).setContentText(t == 0 ? "Starting…" : (int) (d * 100L / t) + "%").build();
+    }
+}

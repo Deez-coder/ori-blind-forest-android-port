@@ -116,7 +116,7 @@ public static class HclrBuild
         // Full generic sharing: generic code over AOT types (List<bool>, Dictionary<string, T>...) instantiated only
         // by the interpreted game code runs without supplementary AOT metadata.
         PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
-        PlayerSettings.productName = "OriPort DLL test";
+        PlayerSettings.productName = "OriPort";
         // Keep every engine class: converted game data uses native component types this app's own scene doesn't
         // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).
         PlayerSettings.stripEngineCode = false;
@@ -126,7 +126,11 @@ public static class HclrBuild
 
         Directory.CreateDirectory("Assets/Scenes");
         var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
-        new GameObject("GameDllTest").AddComponent<GameDllTest>();
+        new GameObject("OriPort").AddComponent<OriPortStart>();
+        Camera.main.clearFlags = CameraClearFlags.SolidColor; Camera.main.backgroundColor = Color.black;
+        // Android: the converter is a program for this one CPU type, not a library to link.
+        var conv = AssetImporter.GetAtPath("Assets/Plugins/Android/libs/arm64-v8a/liboriportconverter.so") as PluginImporter;
+        if (conv != null) { conv.SetCompatibleWithAnyPlatform(false); conv.SetCompatibleWithPlatform(BuildTarget.Android, true); conv.SetPlatformData(BuildTarget.Android, "CPU", "ARM64"); conv.SaveAndReimport(); }
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/GameTest.unity");
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/GameTest.unity", true) };
         AssetDatabase.Refresh();

@@ -41,7 +41,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     @Override protected void onCreate(Bundle b) {
         String root = getIntent() != null ? getIntent().getStringExtra(EXTRA_DATA_ROOT) : null;
         File ext = getExternalFilesDir(null);
-        sDataRoot = root != null ? root : (ext != null ? new File(ext, "data").getAbsolutePath() : null);
+        sDataRoot = root != null ? root : (ext != null ? new File(ext, "game").getAbsolutePath() : null);
         File config = new File(ext, "config");
         config.mkdirs();
         sConfigDir = config.getAbsolutePath();
