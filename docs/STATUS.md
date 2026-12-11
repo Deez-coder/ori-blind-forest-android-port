@@ -37,7 +37,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 - Two game shaders and a few engine ones don't translate (7 of 3,846; list in converter/README step 7).
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
-- Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone.
+- Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
 - Push block that fell through the ground when grabbed: gone with a new save. The workaround is off, only logging (`OriPortBlocks.Move`, PITFALLS).
 - 0.1.5 fixes waiting for a tester: white trails and beams of shooting plants, replaying death explosions (jumping purple enemy).
 -  Soft sprites with hard edges (pale blob over Naru, title corners): not rechecked since the fix.

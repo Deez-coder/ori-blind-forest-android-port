@@ -214,3 +214,8 @@ drawn before checking what it shows.
 ## "Again when empty" races with "destroy when empty" (2026-12-11)
 
 A stand-in that restarts an effect at zero particles must leave the scripts that end it a frame to see the zero first.
+
+## "The fix doesn't work": the fix wasn't in use (2026-12-11)
+
+A tester ran 0.1.5 without setting the game up again; the launcher said so but also "You can still play without it". Look at `info.txt` ("by an older
+version") and at `install.log` before judging a fix in the converter.
