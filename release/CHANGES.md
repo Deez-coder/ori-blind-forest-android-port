@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.8 (2026-12-11)
+
+- Fixed: the Soul Link button did not appear after the first energy cell (since 0.1.6).
+- If a rock or an enemy breaks (stuck, gone or shaking), the game may put it back, and the exported logs now say what happened. Not a sure fix yet.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.7 (2026-12-11)
 
 - Fixed: the game ran in slow motion (about 45 fps) on phones and tablets with a 90 or 144 Hz screen.

@@ -14,7 +14,7 @@ public static class OriPortTouchState
               Stomp = 1 << 15, Soul = 1 << 16, MapButton = 1 << 17, Pause = 1 << 18;
 
     [RuntimeInitializeOnLoadMethod]
-    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); }
+    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); OriPortBadPositions.Install(); }
 
     static bool s_pausedForPad;
 
@@ -44,14 +44,15 @@ public static class OriPortTouchState
         var has = sein.PlayerAbilities;
         var can = sein.Abilities;
         if (has.SpiritFlame.HasAbility || WaitsForFlame(sein)) ui |= Flame;
-        // The prologue's Ori has abilities and energy switched on that it can't use: real ones come after the Spirit Flame.
+        // The prologue's Ori has abilities, and 3 energy, switched on that it can't use: real abilities come after the Spirit Flame. Real energy can come
+        // before it: a new game starts at 0 and has one cell on the way to Sein.
         bool real = has.SpiritFlame.HasAbility;
         if (real && has.Bash.HasAbility || AtWell()) ui |= Bash;
         if (real && has.Dash.HasAbility) ui |= Dash;
         if (real && (has.ChargeJump.HasAbility || has.ChargeDash.HasAbility)) ui |= Charge;
         if (real && has.Grenade.HasAbility) ui |= Burst;
         if (real && has.Stomp.HasAbility) ui |= Stomp;
-        if (real && sein.Energy != null && sein.Energy.Max > 0f) ui |= Soul;
+        if (sein.Energy != null && sein.Energy.Max > 0f && (real || sein.Energy.Max < 3f)) ui |= Soul;
         if (GameMapUI.Instance != null) ui |= MapButton;
 
         bool grab = NearGrab(sein);

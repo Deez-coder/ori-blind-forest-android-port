@@ -84,3 +84,9 @@ S24 Ultra, 0.1.3, sunkenGladesSpiritCavernsPushBlockIntroduction. The log has no
 hold it). Checked and the same as the original: the block's mesh, rigidbody and materials, layer names and collision matrix, script execution order, Sein's body. No old
 baked collision data in the meshes. The game's own push and pull, simulated in Unity on the PC, don't fall. Not checked: the game's code under HybridCLR on the phone.
 Worked around in 0.1.4, which logs "block held" and "block let go".
+
+**Again on 0.1.7 (tester A, 2026-12-11): a rock that would not move and shook.** Not explained. The log has no grab of a rock in sunkenGladesSpiritCavernsPushBlockIntroduction (only
+the one in sunkenGladesIntroSplitA, which moved normally), so the rock code of ours was not involved. Both times, though, that area had something with a position that is not a
+number: first the rock, now `enemies/jumperEnemy` (already at load, so it is in the save; experience orbs appeared at such a place before). Guess: one such body upsets the physics
+around it. Unity refuses NaN positions and speeds set from code and logs "assign attempt", which the log doesn't have, so it comes from the physics step or a rotation or scale `?`.
+Rigidbody data is the same as the original. `OriPortBadPositions` (0.1.8) repairs and logs it; a thing already bad in a save is only logged.

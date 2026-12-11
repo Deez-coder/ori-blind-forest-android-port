@@ -5,10 +5,15 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **Touch buttons checked for soft locks, from the game's code and data: none found.** Every place the game reads a button, the five `ButtonPressedCondition`s, the ability
+- **0.1.8. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Soul Link hidden after the first energy cell (tester; our bug since 0.1.6):** abilities waited for the Spirit Flame, but that cell (sunkenGladesEnemyIntroductionC, x -27)
+    lies before Sein (sunkenGladesOriRoom, x -165). Soul Link now shows with any energy, except the prologue's 3 without the Spirit Flame.
+  - **Bad positions** (`OriPortBadPositions`): rigidbodies whose position is not a number go back to where they were, logged. For the rock that gets stuck.
+  - If `OriPortTouchState.Read` keeps failing, all buttons show instead of the last ones (`OriPortAndroid.Poll`).
+
+- **Touch buttons checked for soft locks, from the game's code and data: none found, wrongly** (it missed Soul Link, see 0.1.8). Every place the game reads a button, the five `ButtonPressedCondition`s, the ability
   pickups and the levers and carried things were compared with `OriPortTouchState`. Nothing takes an ability away (both `GetAbilityAction`s give one: Spirit Flame, Glide), so waiting
   for the Spirit Flame can't hide buttons later. Not played through.
-- **For the next version (not built):** if `OriPortTouchState.Read` keeps failing, all buttons show instead of the last ones (`OriPortAndroid.Poll`).
 
 - **0.1.7. No new setup from 0.1.5.** Tried on the S24 Ultra (its screen goes to 60 Hz); at 90 Hz a tester's tablet shows 90 fps. 144 Hz not tried yet.
   - **90 and 144 Hz screens:** asks for 60 Hz, else targets a rate the screen can show (`OriPortFrameRate`, `OriGameActivity.askForSixty`). Speed lines in the log.
