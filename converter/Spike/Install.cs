@@ -159,6 +159,7 @@ static partial class Program
             if (r != 0) throw new InvalidDataException($"could not patch {d}.dll");
             Commit(final + ".part", final);
         }
+        CodeUpdate(dlls);
         if (ii > 0 && Have("resources.assets.resS") && !File.Exists(Path.Combine(args[ii + 1], "STOMP.png"))) try { Fetch(new[] { "resources.assets.resS" }); Icons(tpk, G("resources.assets"), args[ii + 1]); } catch (Exception e) { Console.WriteLine("icons: " + e); }
         Progress("code");
 

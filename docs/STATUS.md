@@ -14,7 +14,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
 | App (`converter/HybridClrSpike/`, `com.oriport.ori`, 0.1.5) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
-| Touch controls | One button per ability, floating stick, layout editor; touch icons in the game's prompts (2026-12-10). |
+| Touch controls | One button per ability, stick that appears where the thumb lands, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
 | Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, log export. |
 | PC pipeline (`builder/`) | Development reference only: rebuilds the game as a Unity project to compare against. |
@@ -25,7 +25,8 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 2. The user's testers: `release/OriPort-0.1.5.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails, death effects and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
-4. For 0.1.6: "Set up the game again" is in the code (always shown, user rule); look at it on a phone. In `release/CHANGES.md`, "Next" becomes the number.
+4. **0.1.6 to check on the phone:** first Play updates the code ("Updating the game…", then `game/dlls/code.txt` = 1), gibs stop, no Grab or Soul Link button at the end of the
+   prologue, the stick stays put. Then tag v0.1.6. "Set up the game again" is in the code (always shown, user rule); look at it too.
 
 ## Left before a release
 
@@ -40,7 +41,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
 - Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
 - Push block that fell through the ground when grabbed: gone with a new save. The workaround is off, only logging (`OriPortBlocks.Move`, `knowledge/the-game.md`).
-- 0.1.5 fixes waiting for a tester: white trails and beams of shooting plants, replaying death explosions (jumping purple enemy).
+- 0.1.5 fixes waiting for a tester: white trails and beams of shooting plants. Its death explosion fix did not help the gibs; 0.1.6 has another.
 -  Soft sprites with hard edges (pale blob over Naru, title corners): not rechecked since the fix.
 - Six audio clips are refused by FMOD; one harmless `SceneRootRecruiter` error at start.
 - Settings: an open dropdown overlaps "ON"; Full Screen and VSync do nothing on a phone.

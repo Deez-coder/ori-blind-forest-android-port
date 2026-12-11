@@ -53,6 +53,20 @@ public class InstallService extends Service {
         try (BufferedReader r = new BufferedReader(new java.io.FileReader(new File(gameDir(c), "installed.txt")))) { return !FORMAT.equals(r.readLine()); }
         catch (java.io.IOException e) { return true; }
     }
+    /* Fixes to the game's code need no new setup: the converter makes them in the code it patched before (CodeUpdate.cs, CodeVersion). */
+    static final String CODE = "1";
+    static boolean codeOutdated(Context c) {
+        if (!installed(c)) return false;
+        try (BufferedReader r = new BufferedReader(new java.io.FileReader(new File(gameDir(c), "dlls/code.txt")))) { return !CODE.equals(r.readLine()); }
+        catch (java.io.IOException e) { return true; }
+    }
+    static void updateCode(Context c) throws Exception {
+        Process p = new ProcessBuilder(new File(c.getApplicationInfo().nativeLibraryDir, "liboriportconverter.so").getPath(), "codeupdate", new File(gameDir(c), "dlls").getPath())
+                .redirectErrorStream(true).start();
+        String last = "";
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) { for (String l; (l = r.readLine()) != null; ) { last = l; android.util.Log.i("OriPort", "codeupdate: " + l); } }
+        if (p.waitFor() != 0) throw new java.io.IOException(last);
+    }
     static boolean unfinished(Context c) { return !installed(c) && new File(gameDir(c), "work").isDirectory(); }
 
     @Override public IBinder onBind(Intent i) { return null; }

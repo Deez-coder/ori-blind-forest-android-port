@@ -2,9 +2,14 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
-## Next (not given out yet)
+## 0.1.6 (2026-12-11)
 
+- Fixed: some enemies' death explosions and gibs kept going. (0.1.5's fix was for something else.)
+- Fixed: a button that did nothing at the end of the prologue.
+- The joystick stays where you put your thumb down, instead of following it around the screen.
 - New: "Set up the game again" stays on the app's Game page, also when the game is up to date.
+
+From 0.1.5: just install it. The first Play takes a few seconds longer. From before: the game also has to be set up again (see 0.1.5).
 
 ## 0.1.5 (2026-12-11)
 

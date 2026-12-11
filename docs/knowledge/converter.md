@@ -52,3 +52,8 @@ property, compiled IL can (the Compat `Particle` had fields; the game calls `get
 A NativeAOT program aborts with "Cannot get required symbol ... from libssl" at the first MD5/SHA call, libraries included, and
 Mono.Cecil can't resolve `netstandard`/`mscorlib` from a .NET install that isn't there. Both work on the PC and hide until the
 phone. Own hashes (`Hashes.cs`); give Cecil's resolver every folder; `netstandard.dll` next to the compat layouts.
+
+## Code fixes without a new setup (2026-12-11)
+
+`CodeUpdate.cs` (`codeupdate <dlls dir>`) patches the installed `Assembly-CSharp.dll` again; `dlls/code.txt` holds `CodeVersion`, which must equal `InstallService.CODE`.
+The launcher runs it at Play when they differ. Each fix must be idempotent. Data changes still need `Install.Format`. Tested on the PC only.

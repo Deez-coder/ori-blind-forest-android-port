@@ -72,8 +72,10 @@ public class OriLauncherActivity extends KitActivity {
             card.addView(space(16));
             Button play = button("▶  Play", ACCENT);
             play.setTextSize(18);
-            play.setOnClickListener(v -> startActivity(new Intent(this, OriGameActivity.class)
-                    .putExtra(OriGameActivity.EXTRA_DATA_ROOT, data.getAbsolutePath())));
+            play.setOnClickListener(v -> {
+                if (InstallService.codeOutdated(this)) background("Updating the game…", () -> { closeGame(); InstallService.updateCode(this); }, this::play);
+                else play();
+            });
             card.addView(play, fullWidth(56));
         }
         content.addView(card);
@@ -81,6 +83,8 @@ public class OriLauncherActivity extends KitActivity {
         savesCard();
         if (have && !old) setupCard();          /* last: hardly ever needed */
     }
+
+    void play() { startActivity(new Intent(this, OriGameActivity.class).putExtra(OriGameActivity.EXTRA_DATA_ROOT, data.getAbsolutePath())); }
 
     void progressCard() {
         LinearLayout c = card();

@@ -106,6 +106,8 @@ static partial class Program
             if (n > 0) count($"behaviour: TrailRenderer.time -> OriPortTrails ({n} calls)");
         }
 
+        ParticleRates(module, rtRef, count);
+
         // Shader.Find -> OriPortResources.FindShader: shaders in bundles are not found by name.
         {
             var res = Rt("OriPortResources"); int n = 0;

@@ -1,7 +1,7 @@
 /* TouchControlsView - Ori's touch controls, as one Android View over the game.
  *
  * The game says what is going on (setUi: OriPortTouchState.cs, every frame), and the controls follow it:
- *   - in play: a floating stick on the left, and a button for each ability Ori has (a button appears when the ability
+ *   - in play: a stick on the left (it appears where the finger lands and stays there), and a button for each ability Ori has (a button appears when the ability
  *     does, or when there is something to use it on). Bash and Light Burst aim by dragging on the button itself. Charge
  *     Jump: hold, let go to jump. Stomp pushes the stick straight down. Pause held for a second opens the layout editor;
  *   - in menus and on the map the buttons step aside: a tap is a click where the finger is, a swipe moves the selection,
@@ -179,10 +179,7 @@ public class TouchControlsView extends View {
     int menuFingers() { int n = 0; for (Finger f : fingers) if (f.kind == 3) n++; return n; }
 
     void moved(Finger f) {
-        if (f.kind == 1) {                                   /* the stick's base trails a finger that goes past its rim */
-            float r = layout.radius(TouchLayout.STICK, scale), m = distH(f.x, f.y, f.x0, f.y0);
-            if (m > r) { float k = (m - r) / m; f.x0 += (f.x - f.x0) * k; f.y0 += (f.y - f.y0) * k; }
-        } else if (f.kind == 2) {
+        if (f.kind == 2) {
             if (slides(f.button)) {
                 int b = hitButton(f.x, f.y);
                 if (b >= 0 && b != f.button && slides(b)) { f.button = b; if (b == TouchLayout.DASH) keepCharge(); }
@@ -272,7 +269,11 @@ public class TouchControlsView extends View {
             float op = aim < 0 ? opacity : aiming ? 1f : opacity * 0.3f;
             if (i == TouchLayout.STICK) {
                 float kx = cx, ky = cy;
-                if (on != null) { cx = on.x0 * W; cy = on.y0 * H; kx = on.x * W; ky = on.y * H; }
+                if (on != null) {                            /* the base stays where the finger landed; the knob stays inside it */
+                    cx = on.x0 * W; cy = on.y0 * H;
+                    float dx = on.x * W - cx, dy = on.y * H - cy, m = (float) Math.sqrt(dx * dx + dy * dy), k = m > r ? r / m : 1f;
+                    kx = cx + dx * k; ky = cy + dy * k;
+                }
                 draw.stickBase(c, cx, cy, r, op);
                 draw.button(c, TouchRenderer.KNOB, kx, ky, r * TouchLayout.KNOB, op, on != null);
                 continue;

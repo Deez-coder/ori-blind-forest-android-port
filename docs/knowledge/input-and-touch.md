@@ -40,3 +40,8 @@
 
 The game draws each prompt icon on a mesh trimmed to its own picture, so a new texture on it shows only its middle. Replace the
 mesh as well. The first "fix" redrew the joystick picture without looking at why its ring was missing.
+
+### A button in the prologue that does nothing: the stand-in Ori's abilities (2026-12-11)
+
+The Ori prefab of the prologue's last part has Climb on and 3 energy by default, so Grab and Soul Link showed. Ability buttons now wait for the Spirit Flame, which comes
+before every other ability. Worked out from the prefab's data; not yet seen on a phone. The stick's base also no longer trails the finger (user request).

@@ -44,16 +44,18 @@ public static class OriPortTouchState
         var has = sein.PlayerAbilities;
         var can = sein.Abilities;
         if (has.SpiritFlame.HasAbility || WaitsForFlame(sein)) ui |= Flame;
-        if (has.Bash.HasAbility || AtWell()) ui |= Bash;
-        if (has.Dash.HasAbility) ui |= Dash;
-        if (has.ChargeJump.HasAbility || has.ChargeDash.HasAbility) ui |= Charge;
-        if (has.Grenade.HasAbility) ui |= Burst;
-        if (has.Stomp.HasAbility) ui |= Stomp;
-        if (sein.Energy != null && sein.Energy.Max > 0f) ui |= Soul;
+        // The prologue's Ori has abilities and energy switched on that it can't use: real ones come after the Spirit Flame.
+        bool real = has.SpiritFlame.HasAbility;
+        if (real && has.Bash.HasAbility || AtWell()) ui |= Bash;
+        if (real && has.Dash.HasAbility) ui |= Dash;
+        if (real && (has.ChargeJump.HasAbility || has.ChargeDash.HasAbility)) ui |= Charge;
+        if (real && has.Grenade.HasAbility) ui |= Burst;
+        if (real && has.Stomp.HasAbility) ui |= Stomp;
+        if (real && sein.Energy != null && sein.Energy.Max > 0f) ui |= Soul;
         if (GameMapUI.Instance != null) ui |= MapButton;
 
         bool grab = NearGrab(sein);
-        if (grab || has.Glide.HasAbility || has.Climb.HasAbility) ui |= Glide;
+        if (grab || real && (has.Glide.HasAbility || has.Climb.HasAbility)) ui |= Glide;
         if (grab || !has.Glide.HasAbility || sein.Controller.IsGrabbingWall || has.Climb.HasAbility && can.WallSlide != null && can.WallSlide.IsOnWall) ui |= Climbing;
         if (can.Bash != null && can.Bash.IsBashing) ui |= AimBash;
         else if (can.Grenade != null && can.Grenade.IsAiming) ui |= AimBurst;
