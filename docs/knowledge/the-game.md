@@ -98,4 +98,5 @@ tester; a second player's same rock moved fine. Not proven yet:
   positions and speeds of ropes, so a broken one is broken on every load; a new save is clean. Ori stood 2 units from the rock and the grab found nothing (the block itself was fine).
 - How it may spread `?`: shots carry a force from Sein to what they hit (vine, enemy, block); the enemy has a collider and the vine has none, so the enemy is what upsets raycasts.
 - What breaks it first: unknown. Not hits on the bulb: in Unity on the PC the same chain takes 30 times the game's force (`ApplyForceOnDamage` 3500) without NaN.
-- 0.1.10 resets ropes to their start (stored positions checked, valid), puts Sein and parts of enemies back too. Next: read "rope reset" in a tester's log.
+- 0.1.10 resets ropes to their start (stored positions checked, valid), puts Sein and parts of enemies back too. **The rock works again with it** (reported 2026-12-11). What breaks
+  the rope first is still open; a "rope reset" line with a "s ago" part in a log would show the moment.
