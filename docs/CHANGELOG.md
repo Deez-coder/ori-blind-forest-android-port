@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- **For the next version (0.1.6, not built yet):** setting up again is always possible (Game page, below Saves; user request: it must always be there). The
+  service passes `--again`, and the converter throws away what is there, after checking that all the PC files are. Converter part tested on the PC, app builds;
+  the screen not looked at yet.
+
 - **0.1.5. Needs a new setup** (`Install.Format` = 4).
   - **Water surfaces were never drawn** (tester: no reflections). Nine shaders that make their own depth kept Direct3D's, because the translator saw them use
     the projection's z, for fog only. `Glsl.ProjectedDepth` now traces what the position's z is made of. Also lava, FX/Water and six effects. Confirmed on the

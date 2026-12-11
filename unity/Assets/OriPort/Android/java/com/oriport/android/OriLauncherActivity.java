@@ -79,6 +79,7 @@ public class OriLauncherActivity extends KitActivity {
         content.addView(card);
         if (busy) progressCard(); else if (!have || old) setupCard(); else leftoversCard();
         savesCard();
+        if (have && !old) setupCard();          /* last: hardly ever needed */
     }
 
     void progressCard() {
@@ -114,9 +115,10 @@ public class OriLauncherActivity extends KitActivity {
 
     void setupCard() {
         LinearLayout c = card();
-        boolean unfinished = InstallService.unfinished(this), old = InstallService.outdated(this);
-        c.addView(header(unfinished ? "Carry on setting up" : old ? "Set up the game again" : "Set up the game"));
-        c.addView(text("You need your own PC copy of Ori and the Blind Forest: Definitive Edition. Copy its folder to this phone, for example into "
+        boolean unfinished = InstallService.unfinished(this), old = InstallService.outdated(this), again = InstallService.installed(this) && !old;
+        c.addView(header(unfinished ? "Carry on setting up" : old || again ? "Set up the game again" : "Set up the game"));
+        c.addView(text(again ? "Converts the game once more, from your PC copy of it on this phone. Only needed if something is wrong with it. Your saves are kept."
+                : "You need your own PC copy of Ori and the Blind Forest: Definitive Edition. Copy its folder to this phone, for example into "
                 + "Download, and choose it here. Nothing is sent anywhere.", 13, DIM, false));
         if (old) { c.addView(space(6)); c.addView(warning("This version fixes how the game is converted, so it has to be set up once more, from the same PC files. "
                 + "Your saves are kept. You can still play without it.")); }
@@ -124,10 +126,11 @@ public class OriLauncherActivity extends KitActivity {
         c.addView(space(10));
 
         GameFolder src = GameFolder.saved(this, install());
+        if (again && src != null && !src.exists()) src = null;
         c.addView(statusLine("Game folder", src != null ? "found" : "not chosen", src != null ? OK : WARN));
         if (src != null) c.addView(text(src.label(), 11, DIM, false));
         c.addView(space(6));
-        Button pick = button(src == null ? "Choose the game folder…" : "Choose another folder…", src == null ? ACCENT2 : CARD2);
+        Button pick = button(src == null ? "Choose the game folder…" : "Choose another folder…", src == null && !again ? ACCENT2 : CARD2);
         pick.setOnClickListener(v -> confirm("Open the game's own folder (for example Download, then Ori), then tap \"Use this folder\". "
                 + "Android doesn't allow choosing Download itself.", "Choose",
                 () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -144,12 +147,16 @@ public class OriLauncherActivity extends KitActivity {
         c.addView(statusLine("Free space", String.format(java.util.Locale.getDefault(), "%.1f GB", free / 1073741824.0), free >= need ? DIM : WARN));
         if (free < need) c.addView(warning("It needs about " + (need >> 30) + " GB free" + (del ? "." : ", or 1 GB with the switch above on.")));
         c.addView(space(8));
-        Button go = button(unfinished ? "Carry on" : "Set up the game", ACCENT);
+        Button go = button(unfinished ? "Carry on" : again ? "Set up the game again" : "Set up the game", again ? CARD2 : ACCENT);
+        String where = src.label();
         go.setTextSize(18);
         go.setOnClickListener(v -> {
             boolean d = "on".equals(install().get("delete", "off"));
-            if (d) confirm("The game files in " + src.label() + " will be deleted from this phone as they are converted. This can't be undone. "
-                    + "Keep a copy somewhere else.", "Delete as it goes", () -> start(true));
+            String files = !d ? "" : "The game files in " + where + " will be deleted from this phone as they are converted. This can't be undone. "
+                    + "Keep a copy somewhere else.";
+            if (again) confirm("Set up the game again from the start? You can't play until it is done. If the game is open, it is closed. Your saves are kept."
+                    + (d ? "\n\n" + files : ""), d ? "Delete as it goes" : "Set up again", () -> background("Starting…", this::closeGame, () -> start(d, true)));
+            else if (d) confirm(files, "Delete as it goes", () -> start(true));
             else start(false);
         });
         c.addView(go, fullWidth(56));
@@ -159,13 +166,14 @@ public class OriLauncherActivity extends KitActivity {
     /* Space the switch shows depends on it. */
     @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete")) content.post(() -> show(tab)); }
 
-    void start(boolean delete) {
+    void start(boolean delete) { start(delete, false); }
+    void start(boolean delete, boolean again) {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
                 && !"on".equals(install().get("asked_notifications", "off"))) {
             install().set("asked_notifications", "on");
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);      /* progress; works without */
         }
-        startForegroundService(new Intent(this, InstallService.class).putExtra(InstallService.DELETE, delete));
+        startForegroundService(new Intent(this, InstallService.class).putExtra(InstallService.DELETE, delete).putExtra(InstallService.AGAIN, again));
         content.postDelayed(() -> show(0), 300);
     }
 

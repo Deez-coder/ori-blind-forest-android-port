@@ -25,6 +25,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 2. The user's testers: `release/OriPort-0.1.5.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails, death effects and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
+4. For 0.1.6: "Set up the game again" is in the code (always shown, user rule); look at it on a phone. In `release/CHANGES.md`, "Next" becomes the number.
 
 ## Left before a release
 

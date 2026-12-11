@@ -34,7 +34,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 
 public class InstallService extends Service {
-    static final String DELETE = "delete", STOP = "stop", CHANNEL = "install";
+    static final String DELETE = "delete", AGAIN = "again", STOP = "stop", CHANNEL = "install";
 
     /* What the launcher shows. */
     static volatile boolean running;
@@ -65,12 +65,13 @@ public class InstallService extends Service {
                 new NotificationChannel(CHANNEL, "Game setup", NotificationManager.IMPORTANCE_LOW));
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(1, notification());
-        boolean delete = i.getBooleanExtra(DELETE, false);
+        /* From the start, also what is there already. Only until that has begun: carrying on later must not start over. */
+        boolean delete = i.getBooleanExtra(DELETE, false), again = i.getBooleanExtra(AGAIN, false) && installed(this);
         new Thread(() -> {
             PowerManager.WakeLock wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oriport:install");
             wake.acquire(3 * 60 * 60 * 1000L);
             String bad;
-            try { bad = convert(delete); } catch (Exception e) { bad = e.toString(); }
+            try { bad = convert(delete, again); } catch (Exception e) { bad = e.toString(); }
             wake.release();
             if (stopping) bad = null;
             error = bad; running = false;
@@ -89,7 +90,7 @@ public class InstallService extends Service {
     private void halt() { stopping = true; Process p = process; if (p != null) p.destroyForcibly(); }
 
     /* Returns what went wrong, or null. */
-    private String convert(boolean delete) throws Exception {
+    private String convert(boolean delete, boolean again) throws Exception {
         GameFolder from = GameFolder.saved(this, new Ini(new File(new File(getExternalFilesDir(null), "config"), "install.ini")));
         if (from == null) return "the game folder can't be read any more: choose it again";
         File kit = new File(getFilesDir(), "kit"), out = gameDir(this), icons = new File(getExternalFilesDir(null), "icons");
@@ -129,6 +130,7 @@ public class InstallService extends Service {
                 new File(getApplicationInfo().nativeLibraryDir, "liboriportconverter.so").getPath(),
                 "install", source.getPath(), kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs), "--files", list.getPath()));
         if (delete) cmd.add("--delete");
+        if (again) cmd.add("--again");
         if (!readsDxt()) cmd.add("--etc2");
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().put("TMPDIR", getCacheDir().getPath());

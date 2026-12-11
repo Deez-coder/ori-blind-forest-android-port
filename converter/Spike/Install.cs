@@ -34,7 +34,7 @@ static partial class Program
 
     static string[] BigFiles(string name) => new[] { name + ".assets.resS", name + ".resource", name + ".assets.resource" };
 
-    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir] [--etc2]
+    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir] [--etc2] [--again]
     //   [--files list]: the big files are not in the data dir yet. `list` has a line "<bytes> <name>" for each; the program says
     //   "need <name>", whoever started it puts the file there and answers "ok <name>" (or "fail <name> <why>"), and the copy is deleted
     //   after use. With --delete it then says "gone <name>": the original can go.
@@ -73,7 +73,7 @@ static partial class Program
         var screen = Console.Out;
         // What an older version of this program made is thrown away: the game must be set up again.
         string made = Path.Combine(output, "format.txt");
-        bool stale = !(File.Exists(made) && File.ReadAllText(made).Trim() == Format) && (File.Exists(mark) || Directory.EnumerateFileSystemEntries(scenes).Any() || Directory.EnumerateFileSystemEntries(packed).Any());
+        bool stale = args.Contains("--again") || !(File.Exists(made) && File.ReadAllText(made).Trim() == Format) && (File.Exists(mark) || Directory.EnumerateFileSystemEntries(scenes).Any() || Directory.EnumerateFileSystemEntries(packed).Any());
         var log = new StreamWriter(Path.Combine(output, "install.log"), append: true) { AutoFlush = true };
         Console.SetOut(TextWriter.Synchronized(log));
         void Say(string t) { lock (screen) { screen.WriteLine(t); screen.Flush(); } }
@@ -117,6 +117,7 @@ static partial class Program
             .Concat(levels.Where(l => (stale || !File.Exists(SceneOf(l.name))) && !Have(l.file)).Select(l => l.file)).ToList();
         if (missing.Count > 0) { Say($"error missing game files: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? $" and {missing.Count - 5} more" : "")}"); return 3; }
 
+        if (stale) File.Delete(made);       // first: stopped halfway through clearing, it must clear again
         if (File.Exists(mark)) File.Delete(mark);
         if (stale)
         {

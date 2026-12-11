@@ -2,6 +2,10 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## Next (not given out yet)
+
+- New: "Set up the game again" stays on the app's Game page, also when the game is up to date.
+
 ## 0.1.5 (2026-12-11)
 
 - Fixed: water surfaces were missing everywhere, and so were their reflections. Lava and a few effects had the same fault.
