@@ -1,0 +1,86 @@
+# The game and its code
+
+## Build pinned
+
+| File | SHA-256 |
+| --- | --- |
+| `oriDE.exe` | `37b444a1406f9ae8ced538959c62ef5c624148a3c1f8403a392c2971fdf87972` |
+| `oriDE_Data/Managed/Assembly-CSharp.dll` | `18e70a4c96f093b6dc0ece83ad2842fd45a130196f17a13008d202e7b69c1d88` |
+| `oriDE_Data/Managed/Assembly-CSharp-firstpass.dll` | `e817ad34c43b16695d7877c78cd01c54ebab1735b632ba5b886648ef1df06db5` |
+| `oriDE_Data/Managed/UnityEngine.dll` | `f98945f391961d1d86d7e891834137e584db7678270f68365195a9d48aec4b47` |
+| `oriDE_Data/globalgamemanagers` | `2820d447129b0a18b90d50aca6a2186dc42439c41a465db0a2d13605bdf6925a` |
+
+`svnRevision.txt` = 45939, `playerData.txt` "Build Number = 5963". Everything below refers to this build
+unless stated otherwise.
+
+## Engine and runtime (confirmed 2026-12-07, file listing + exe version info)
+
+- Unity **5.3.2** (`oriDE.exe` FileVersion 5.3.2.9582331), **Mono** scripting backend (`Managed/` + `Mono/`, no
+  `GameAssembly.dll`).
+- Built for D3D11 (`PlayerSettings.useDirect3D11= True` in `playerData.txt`). vSync 1, fixedDeltaTime and
+  maximumDeltaTime both 1/60 s, so the game is built around a fixed 60 Hz step.
+- Data: `oriDE_Data/` is about 11 GB: 303 `level*` scene files, `sharedassets*`, `resources.assets` (+ 286 MB
+  `.resS`), `resources.resource` (40 MB, likely audio `?`).
+- Cutscenes and trailers: `StreamingAssets/*.avi`, played through AVPro Windows Media (native, Windows only).
+- Native plugins: `AVProWindowsMedia.dll`, `XInputInterface.dll`. Steam: `steam_api.dll`, `SteamworksNative.dll`,
+  `SteamworksManaged.dll`.
+- Other managed libraries: `J2i.Net.XInputWrapper`, `LibTessDotNet`, `LostPolygon.SpriteSharp.Clipper`,
+  `UnityEngine.UI`, `UnityEngine.Networking`.
+
+## Game code (confirmed by decompiling with ilspycmd 9.1.0.7988)
+
+- `Assembly-CSharp.dll` → 2,047 `.cs` files, about 145k lines. `Assembly-CSharp-firstpass.dll` → 21 files.
+- No `System.Threading` threads or thread pool use (grep for `new Thread(` and `ThreadPool`: 0 files). The game
+  logic is single threaded.
+- No `BinaryFormatter`, no legacy Unity networking.
+
+## What blocks a modern Unity / Android build (counts are files that use it)
+
+| Feature | Files | Why it matters |
+| --- | --- | --- |
+| Legacy particles (`ParticleEmitter`, `ParticleAnimator`) | 20 | Removed from Unity in 2018.3. Used by gameplay effects (`PlayerParticlesController`, `UberWaterSplash`, `OneShotEmitter`, ...). |
+| `GUIText` / `GUITexture` | 18 | Removed in 2019.3. Mostly debug displays (`FPSCounter`, `DebugMenuB`), but also `Fader`, `MessageBoxMessageScreen`, `ResampleCameraDrawing`. |
+| `MovieTexture` | 8 | Removed in 2018.2. |
+| AVPro (`DllImport("AVProWindowsMedia")`) | 12 (52 imports) | Windows-only native video. |
+| `user32.dll` / `Kernel32.dll` imports | 3 | Windows window/console calls. |
+| Steamworks | 11 | Achievements, leaderboards, Steam overlay. |
+| XInput | 2 | Controller input. |
+| `Application.LoadLevel*` | 11 (+5 async) | Deprecated, still exists as `SceneManager` wrappers in 2022 `?`. |
+| `WWW` | 3 | Deprecated, removed in 2023 `?`. |
+
+## Exported asset counts (AssetRipper 2.0.0, 2026-12-07)
+
+Material 191,037 · Shader 3,811 · Texture2D 10,304 · Mesh 13,191 · AudioClip 2,161 · GameObject (prefabs) 2,001 ·
+MonoBehaviour assets 5,578 · RenderTexture 148 · scenes 602 files · Scripts 2,047.
+
+## Scene streaming and unloading
+
+- `DestroyManager` frees an unloaded scene's textures/meshes (`SceneRoot.SceneResources`) with `Object.Destroy`,
+  a few per frame. Allowed in a player build (in-memory copies; this keeps memory down, important on phones). In the
+  editor those are project assets: Unity refuses ("Destroying assets is not permitted"), about 1,500 messages per
+  scene change. Editor-only; the smoke test lists them apart.
+
+## Boot sequence and first play-mode runs (2026-12-07, Unity 2022.3.62f3, converted export)
+
+- Boot order: `loadBootstrap` → `LoadingBootstrap.Start` waits 4 fixed updates → `UberShaderPrewarmer.Load()`
+  loads `shaderPrewarm` additively → the prewarmer draws every listed shader into a 16x16 target, about 4 ms per
+  frame → when `IsComplete`, loads `introLogos` additively (waiting with `WaitForEndOfFrame`) and fades in.
+  Confirmed by reading `LoadingBootstrap`/`UberShaderPrewarmer` and by the smoke test's timeline.
+- Converted project in play mode (smoke test `OriPortSmokeTest`, batch mode): **0 errors or exceptions** through
+  boot and the full shader warm-up. The warm-up takes about 70 s in the editor with the placeholder shaders.
+- **Time-step slowdown confirmed:** at about 22 fps (frames 203→912 in 30 s) game time advanced 3.3→15.2 s
+  in 30 s of real time, i.e. about 0.4x speed; at 60 fps it matched real time (10.0 s per 10 s). Matches
+  `maximumDeltaTime = 1/60` (D-section "Timing"): every frame under 60 fps slows the game down.
+- In `-batchmode`, `WaitForEndOfFrame` never resumes (no Game view renders), so the boot stops after the warm-up.
+  Play-mode tests must run in a windowed editor.
+
+## Pitfalls
+
+### A push block falls through the ground when grabbed (2026-12-11, cause unknown, one-off)
+
+**Gone with a new save**, before the tester had the workaround: probably a bad value in that save. The workaround is off (`OriPortBlocks.Move`), logging stays.
+
+S24 Ultra, 0.1.3, sunkenGladesSpiritCavernsPushBlockIntroduction. The log has no record of the fall; on the next load, "Infinity or NaN ... pushBlockLight" (the save may
+hold it). Checked and the same as the original: the block's mesh, rigidbody and materials, layer names and collision matrix, script execution order, Sein's body. No old
+baked collision data in the meshes. The game's own push and pull, simulated in Unity on the PC, don't fall. Not checked: the game's code under HybridCLR on the phone.
+Worked around in 0.1.4, which logs "block held" and "block let go".

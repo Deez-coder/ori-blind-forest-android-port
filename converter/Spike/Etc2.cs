@@ -1,5 +1,5 @@
 // OriPort converter. GPL-3.0-or-later. DXT1/DXT5 -> ETC2, for phones whose GPU can't read DXT: Unity would unpack every
-// texture to 4-8 times the memory (a tester's phone ran out: docs/PITFALLS.md). ETC2 has the same 4x4 blocks of the same
+// texture to 4-8 times the memory (a tester's phone ran out: docs/STATUS.md). ETC2 has the same 4x4 blocks of the same
 // size, so nothing else about a texture changes. Colour: ETC1's two modes plus ETC2's: planar (smooth gradients), T and H
 // (two colours, e.g. the edge of a character against the flat colour its picture is cut out with).
 using System.Buffers.Binary;

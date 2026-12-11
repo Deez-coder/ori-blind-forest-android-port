@@ -1,6 +1,6 @@
 // OriPort game glue. GPL-3.0-or-later.
 // Push blocks: a tester's block fell through the ground the moment it was grabbed, and its position turned into NaN (cause unknown:
-// docs/PITFALLS.md). So while Ori holds one, the game's forces do nothing to it (it is kinematic) and OriPortBlockMove moves it.
+// docs/knowledge/the-game.md). So while Ori holds one, the game's forces do nothing to it (it is kinematic) and OriPortBlockMove moves it.
 // Runs after SeinLogicCycle (execution order -12), where the game grabs, pushes and releases.
 using Game;
 using UnityEngine;

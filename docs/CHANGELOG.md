@@ -2,6 +2,9 @@
 
 ## 2026-12-11
 
+- **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
+  the old names). The shared knowledge base's Unity and workflow guides were split the same way.
+
 - **For the next version (0.1.6, not built yet):** setting up again is always possible (Game page, below Saves; user request: it must always be there). The
   service passes `--again`, and the converter throws away what is there, after checking that all the PC files are. Converter part tested on the PC, app builds;
   the screen not looked at yet.

@@ -22,7 +22,7 @@ What we publish:
 1. **This repository**: launcher (from the user's launcher UI kit), touch controls (from the touch controls kit),
    the Android platform layer, rewritten shaders, compatibility shims, patches as diffs, and the builder.
 2. **OriPort Builder** (Windows tool): points at the player's Steam install, checks the hashes in
-   `KNOWLEDGE.md`, decompiles and patches the code, exports the assets, and runs Unity in batch mode. It produces
+   `knowledge/the-game.md`, decompiles and patches the code, exports the assets, and runs Unity in batch mode. It produces
    two outputs: a personal **APK** and a **data pack**.
 3. The launcher on the phone **imports the data pack**, and Play stays locked until it is there.
 
@@ -126,7 +126,7 @@ for testing. Input handling is "Both" so the game's keyboard/legacy code still c
 - **minSdk 26 (Android 8.0)** instead of the kits' 30: compiling against android-26 showed only one helper
   (`TouchLayoutEditorActivity.fullScreen`) needs newer APIs; it now has a guard plus the immersive-sticky fallback.
   Reaches more low-end phones. **targetSdk 35** (needed for `setFrameRateBoostOnTouchEnabled`).
-- No FPS-cap option: see the `maximumDeltaTime` note in KNOWLEDGE (the game would slow down, not skip).
+- No FPS-cap option: see the `maximumDeltaTime` note in `knowledge/on-the-phone.md` (the game would slow down, not skip).
 
 ## D13: 60 fps target set at boot; resolution scale from the launcher (2026-12-07)
 
@@ -205,7 +205,7 @@ It lists 100 to 50% of the screen's own size and shares `graphics.ini` with the 
 
 ## D19: On a phone, the app's lifecycle belongs to Android (2026-12-10)
 
-The game's own switching of `Application.runInBackground` is ignored (it froze the engine, see PITFALLS).
+The game's own switching of `Application.runInBackground` is ignored (it froze the engine, see `knowledge/on-the-phone.md`).
 
 ## D20: The converter on the phone is a native program, built with .NET NativeAOT (2026-12-10)
 

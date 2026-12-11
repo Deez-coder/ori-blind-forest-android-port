@@ -6,7 +6,7 @@
 // At runtime the emitter drives a ParticleSystem: this class decides when and where particles are born
 // (legacy rules), and ParticleAnimator / ParticleRenderer configure how they move and look.
 //
-// Behaviour marked "?" in docs/KNOWLEDGE.md is a best reading of the legacy system and must be checked
+// Behaviour marked "?" in docs/knowledge/particles.md is a best reading of the legacy system and must be checked
 // against the PC build (oracle) before it is trusted.
 using UnityEngine;
 
