@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.9 (2026-12-11)
+
+- Broken rocks and enemies are now repaired at once, also ones that were saved broken. This should fix the rock below the spinning maces in Sunken Glades; not proven yet.
+- The exported logs say more about rocks that can't be grabbed.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.8 (2026-12-11)
 
 - Fixed: the Soul Link button did not appear after the first energy cell (since 0.1.6).

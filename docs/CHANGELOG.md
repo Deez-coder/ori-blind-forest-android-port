@@ -5,6 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **0.1.9. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Rock below the maces (tester):** `OriPortBadPositions` now looks at characters, enemies and push blocks every physics step (was: everything once a second), also at their
+    speeds. One that was never good starts over: an enemy through its placeholder, a block at its start. Grabs near a block that don't work are logged.
+  - **Corrected:** a phone build does not refuse NaN positions set by code (only the editor does), so "it comes from the physics step" was wrong.
+
 - **0.1.8. No new setup from 0.1.5.** Not run on a phone yet.
   - **Soul Link hidden after the first energy cell (tester; our bug since 0.1.6):** abilities waited for the Spirit Flame, but that cell (sunkenGladesEnemyIntroductionC, x -27)
     lies before Sein (sunkenGladesOriRoom, x -165). Soul Link now shows with any energy, except the prologue's 3 without the Spirit Flame.

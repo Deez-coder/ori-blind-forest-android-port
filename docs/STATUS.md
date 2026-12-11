@@ -13,7 +13,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | Part | State |
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
-| App (`converter/HybridClrSpike/`, `com.oriport.ori`, 0.1.8) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
+| App (`converter/HybridClrSpike/`, `com.oriport.ori`, 0.1.9) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
 | Touch controls | One button per ability, stick that appears where the thumb lands, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
 | Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, log export. |
@@ -22,7 +22,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/OriPort-0.1.8.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
+2. The user's testers: `release/OriPort-0.1.9.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
 4. 0.1.7 was tried on the S24 Ultra: overlay settings, its editor and live changes, Pause and Map, speed lines and the 60 Hz request all work. Waiting: a 144 Hz device. 0.1.6 is out (gibs, prologue button, joystick and code update confirmed by the user). Not looked at yet: running "Set up the game again" from the new card.
@@ -39,7 +39,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Two game shaders and a few engine ones don't translate (7 of 3,846; list in converter/README step 7).
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
 - Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
-- Rock that sticks and shakes (tester A, 0.1.7): cause unknown; 0.1.8 repairs and logs bad positions (`knowledge/the-game.md`).
+- Rock that sticks and shakes (tester A, 0.1.7): always the one below the maces; cause unproven; 0.1.9 repairs and logs bad positions (`knowledge/the-game.md`).
 - Soul Link after the first energy cell: fixed in 0.1.8, waiting for tester A.
 - Push block that fell through the ground when grabbed: gone with a new save. The workaround is off, only logging (`OriPortBlocks.Move`, `knowledge/the-game.md`).
 - Tester B's 144 Hz tablet (Snapdragon 8s Gen 4): 45 fps, 60 with the screen at 60 Hz. 0.1.7 asks for 60 Hz; Tester B on 0.1.7 with the screen at 90 Hz: the overlay says 90 fps, so the fallback target works there; 144 Hz not tried (`knowledge/on-the-phone.md`).

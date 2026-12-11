@@ -85,8 +85,13 @@ hold it). Checked and the same as the original: the block's mesh, rigidbody and 
 baked collision data in the meshes. The game's own push and pull, simulated in Unity on the PC, don't fall. Not checked: the game's code under HybridCLR on the phone.
 Worked around in 0.1.4, which logs "block held" and "block let go".
 
-**Again on 0.1.7 (tester A, 2026-12-11): a rock that would not move and shook.** Not explained. The log has no grab of a rock in sunkenGladesSpiritCavernsPushBlockIntroduction (only
-the one in sunkenGladesIntroSplitA, which moved normally), so the rock code of ours was not involved. Both times, though, that area had something with a position that is not a
-number: first the rock, now `enemies/jumperEnemy` (already at load, so it is in the save; experience orbs appeared at such a place before). Guess: one such body upsets the physics
-around it. Unity refuses NaN positions and speeds set from code and logs "assign attempt", which the log doesn't have, so it comes from the physics step or a rotation or scale `?`.
-Rigidbody data is the same as the original. `OriPortBadPositions` (0.1.8) repairs and logs it; a thing already bad in a save is only logged.
+**Again on 0.1.7 (tester A, 2026-12-11): a rock that would not move and shook. Always the one below the spinning maces** (sunkenGladesSpiritCavernsPushBlockIntroduction), says the
+tester; a second player's same rock moved fine. Not proven yet:
+
+- The rock's own position was fine this time (it was NaN on 0.1.3). `enemies/jumperEnemy`, in the cave next to it, was NaN from about a second after loading, x and y only (its rigidbody locks z).
+- The log has no grab in that area. The game grabs with a raycast from Ori. Likely `?`: one NaN body upsets raycasts and contacts near it, so the rock can't be grabbed and shakes.
+- Where the NaN comes from: unknown. **A phone build accepts NaN positions and speeds from code** (the "assign attempt" check is only in the editor: the text isn't in Android's
+  libunity.so), so it can be the game's movement code, the physics or the save.
+- Ruled out: the maces touching the rock (layers 16 and 0 don't collide), area bounds (the rock's way is inside), zero-scale ground (2022.3 inverts it safely), the enemy's
+  height-0 capsule against the rock (600 runs in Unity on the PC; the phone's ARM physics not tried), rigidbody data (same as the original).
+- 0.1.9's `OriPortBadPositions` repairs such bodies every physics step and logs their state and the step before. Next: read that line in a tester's log.

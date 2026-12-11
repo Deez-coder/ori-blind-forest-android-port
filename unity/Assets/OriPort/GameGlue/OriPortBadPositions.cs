@@ -1,7 +1,9 @@
 // OriPort game glue. GPL-3.0-or-later.
-// Things with a rigidbody sometimes get a position that is not a number (cause unknown, docs/knowledge/the-game.md), and a save keeps it. Once a
-// second: such a thing goes back to where it was a moment ago, and the log says what it was doing.
+// Things with a rigidbody sometimes get a position that is not a number (cause unknown, docs/knowledge/the-game.md); it may upset the physics of
+// things around it, and a save may keep it. Such a thing goes back to where it last was, or starts over, and the log says what it was doing.
+// Characters, enemies and push blocks are looked at every physics step, everything else once a second. Also logs grabs near a block that don't work.
 using System.Collections.Generic;
+using Game;
 using UnityEngine;
 
 public class OriPortBadPositions : MonoBehaviour
@@ -13,57 +15,151 @@ public class OriPortBadPositions : MonoBehaviour
         go.AddComponent<OriPortBadPositions>();
     }
 
-    sealed class Good { public Vector3 Position, Scale; public Quaternion Rotation; public float Time; }
+    sealed class Body
+    {
+        public Rigidbody Rigid;
+        public Transform Transform;
+        public PlatformMovement Move;
+        public PushPullBlock Block;
+        public bool Known;                  // the rest is from when it was last good
+        public Vector3 Position, Scale, Velocity;
+        public Quaternion Rotation;
+        public Vector2 Speed;
+        public float Time;
+    }
 
-    readonly Dictionary<Rigidbody, Good> m_good = new Dictionary<Rigidbody, Good>();
+    readonly Dictionary<Rigidbody, Body> m_bodies = new Dictionary<Rigidbody, Body>();
+    readonly List<Body> m_often = new List<Body>();
     readonly List<Rigidbody> m_gone = new List<Rigidbody>();
-    float m_next;
-    int m_logged;
+    float m_next, m_nextBlock;
+    int m_logged, m_grabs, m_blockLines;
     bool m_failed;
 
     void FixedUpdate()
     {
-        if (m_failed || Time.unscaledTime < m_next) return;
-        m_next = Time.unscaledTime + 1f;
-        try { Look(); }
+        if (m_failed) return;
+        try
+        {
+            if (Time.unscaledTime >= m_next) { m_next = Time.unscaledTime + 1f; LookAtAll(); }
+            else for (int i = 0; i < m_often.Count; i++) if (m_often[i].Rigid != null) Look(m_often[i]);
+            LookAtBlocks();
+        }
         catch (System.Exception e) { m_failed = true; Debug.LogError("[OriPort] bad positions: " + e); }
     }
 
-    void Look()
+    void LookAtAll()
     {
         m_gone.Clear();
-        foreach (var k in m_good.Keys) if (k == null) m_gone.Add(k);
-        for (int i = 0; i < m_gone.Count; i++) m_good.Remove(m_gone[i]);
+        foreach (var k in m_bodies.Keys) if (k == null) m_gone.Add(k);
+        for (int i = 0; i < m_gone.Count; i++) m_bodies.Remove(m_gone[i]);
 
-        var bodies = Object.FindObjectsOfType(typeof(Rigidbody));
-        for (int i = 0; i < bodies.Length; i++)
+        m_often.Clear();
+        var all = Object.FindObjectsOfType(typeof(Rigidbody));
+        for (int i = 0; i < all.Length; i++)
         {
-            var body = (Rigidbody)bodies[i];
-            var t = body.transform;
-            Vector3 p = t.position, s = t.localScale;
-            var q = t.rotation;
-            if (Fine(p.x + p.y + p.z) && Fine(s.x + s.y + s.z) && Fine(q.x + q.y + q.z + q.w))
-            {
-                Good now;
-                if (!m_good.TryGetValue(body, out now)) m_good[body] = now = new Good();
-                now.Position = p; now.Scale = s; now.Rotation = q; now.Time = Time.unscaledTime;
-                continue;
-            }
-            Good g;
-            bool known = m_good.TryGetValue(body, out g);
-            if (m_logged++ < 20) Debug.LogWarning("[OriPort] bad position: " + Path(t) + " " + body.gameObject.scene.name + ", position " + p + ", rotation " + q + ", scale " + s +
-                ", velocity " + body.velocity + ", kinematic " + body.isKinematic + (known ? ", was at " + g.Position.ToString("F2") + " " + (Time.unscaledTime - g.Time).ToString("0.0") + " s ago, put back" : ", never seen good"));
-            if (!known) continue;
-            t.localScale = g.Scale;
-            t.rotation = g.Rotation;
-            t.position = g.Position;
-            if (!body.isKinematic) { body.velocity = Vector3.zero; body.angularVelocity = Vector3.zero; }
-            var move = body.GetComponent<PlatformMovement>();
-            if (move != null) move.LocalSpeed = Vector2.zero;
+            var rigid = (Rigidbody)all[i];
+            Body b;
+            if (!m_bodies.TryGetValue(rigid, out b))
+                m_bodies[rigid] = b = new Body { Rigid = rigid, Transform = rigid.transform, Move = rigid.GetComponent<PlatformMovement>(), Block = rigid.GetComponent<PushPullBlock>() };
+            if (b.Move != null || b.Block != null) m_often.Add(b);
+        }
+        foreach (var b in m_bodies.Values) if (b.Rigid != null && b.Rigid.gameObject.activeInHierarchy) Look(b);
+
+        // Sein flies after the thing it aims at, and would stay lost with it.
+        var light = Characters.Ori;
+        if (light != null && Characters.Sein != null && !Fine(light.transform.position) && Fine(Characters.Sein.Position))
+        {
+            Log("Sein's position, put back to Ori");
+            light.transform.position = Characters.Sein.Position;
         }
     }
 
+    void Look(Body b)
+    {
+        var t = b.Transform;
+        Vector3 p = t.position, s = t.localScale, v = b.Rigid.velocity;
+        var q = t.rotation;
+        Vector2 speed = b.Move != null ? b.Move.LocalSpeed : Vector2.zero;
+        if (Fine(p) && Fine(s) && Fine(v) && Fine(q.x + q.y + q.z + q.w) && Fine(speed.x + speed.y))
+        {
+            b.Known = true;
+            b.Position = p; b.Scale = s; b.Rotation = q; b.Velocity = v; b.Speed = speed; b.Time = Time.unscaledTime;
+            return;
+        }
+        string what = Path(t) + " " + t.gameObject.scene.name + ": position " + p + ", rotation " + q + ", scale " + s + ", velocity " + v + ", speed " + speed +
+            ", kinematic " + b.Rigid.isKinematic;
+        var m = b.Move;
+        if (m != null) what += ", on ground " + m.Ground.IsOn + " " + m.GroundNormal + ", walls " + m.WallLeft.IsOn + " " + m.WallRight.IsOn + ", gravity angle " + m.GravityAngle;
+        var entity = m as EntityPlatformingMovement;
+        if (entity != null) what += ", kickback " + entity.Kickback.CurrentKickbackSpeed;
+        if (b.Known) what += "; " + (Time.unscaledTime - b.Time).ToString("0.00") + " s ago: position " + b.Position.ToString("F2") + ", velocity " + b.Velocity.ToString("F2") + ", speed " + b.Speed.ToString("F2");
+
+        if (b.Known)
+        {
+            t.localScale = b.Scale;
+            t.rotation = b.Rotation;
+            t.position = b.Position;
+        }
+        else if (Respawn(b.Rigid.gameObject)) { Log(what + "; never good, started over"); return; }
+        else if (b.Block != null)
+        {
+            t.rotation = Quaternion.identity;
+            bool takes = b.Block.TakesDamage;
+            b.Block.TakesDamage = true;     // the game's "back to the start" for blocks
+            b.Block.OnRecieveDamage(new Damage(1000f, Vector2.zero, Vector3.zero, DamageType.Lava, gameObject));
+            b.Block.TakesDamage = takes;
+        }
+        else { Log(what + "; never good, left alone"); return; }
+        if (!b.Rigid.isKinematic) { b.Rigid.velocity = Vector3.zero; b.Rigid.angularVelocity = Vector3.zero; }
+        if (m != null) { m.LocalSpeed = Vector2.zero; m.GroundNormal = Vector3.up; if (!Fine(m.GravityAngle)) m.GravityAngle = 0f; }
+        if (entity != null) entity.Kickback.Stop();
+        Log(what + (b.Known ? "; put back" : "; never good, back to its start"));
+    }
+
+    // An enemy whose placeholder is there: the game makes a new one.
+    static bool Respawn(GameObject go)
+    {
+        for (int i = 0; i < RespawningPlaceholder.All.Count; i++)
+        {
+            var holder = RespawningPlaceholder.All[i];
+            if (holder == null || holder.CurrentEntity == null) continue;
+            var t = go.transform;
+            while (t != null && t != holder.CurrentEntity.transform) t = t.parent;
+            if (t == null) continue;
+            holder.DestroyCurrentInstance();
+            return true;
+        }
+        return false;
+    }
+
+    void LookAtBlocks()
+    {
+        var sein = Characters.Sein;
+        if (sein == null || sein.IsSuspended) return;
+        var grab = sein.Abilities.GrabBlock;
+        if (grab == null || grab.IsGrabbing) return;
+        bool pressed = Core.Input.Glide.OnPressed && m_grabs < 30;
+        bool look = Time.unscaledTime >= m_nextBlock && m_blockLines < 40;
+        if (!pressed && !look) return;
+        for (int i = 0; i < PushPullBlock.All.Count; i++)
+        {
+            var block = PushPullBlock.All[i];
+            if (block == null || Vector3.Distance(block.Position, sein.Position) > 4f) continue;
+            var body = block.GetComponent<Rigidbody>();
+            if (pressed) m_grabs++; else m_blockLines++;
+            m_nextBlock = Time.unscaledTime + 3f;
+            var move = sein.PlatformBehaviour.PlatformMovement;
+            Debug.Log("[OriPort] " + (pressed ? "grab pressed, no block held" : "near a block") + ": " + block.gameObject.scene.name + ", Ori " + sein.Position.ToString("F2") + " on ground " + move.IsOnGround +
+                ", in range " + grab.InRange + ", block " + block.Position.ToString("F2") + " " + block.transform.eulerAngles.z.ToString("0") + " deg, velocity " + body.velocity.ToString("F2") +
+                ", kinematic " + body.isKinematic + ", asleep " + body.IsSleeping() + ", layer " + block.gameObject.layer + ", suspended " + block.IsSuspended);
+            return;
+        }
+    }
+
+    void Log(string s) { if (m_logged++ < 30) Debug.LogWarning("[OriPort] bad position: " + s); }
+
     static bool Fine(float f) { return !float.IsNaN(f) && !float.IsInfinity(f); }
+    static bool Fine(Vector3 v) { return Fine(v.x + v.y + v.z); }
 
     static string Path(Transform t)
     {
