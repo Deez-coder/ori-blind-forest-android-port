@@ -2,6 +2,12 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.10 (2026-12-11)
+
+- Should fix the rock below the spinning maces in Sunken Glades, also in saves where it's already stuck: a broken hanging vine nearby upset the game's physics, and the save kept it.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.9 (2026-12-11)
 
 - Broken rocks and enemies are now repaired at once, also ones that were saved broken. This should fix the rock below the spinning maces in Sunken Glades; not proven yet.

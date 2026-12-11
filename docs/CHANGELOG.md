@@ -5,7 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **0.1.9. No new setup from 0.1.5.** Not run on a phone yet.
+- **0.1.10. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Rock below the maces, 0.1.9 did not help (tester A):** the log shows a hanging vine (`lianaRed`) broken from the moment the save loads. `OriPortBadPositions` now resets such a
+    rope with the game's `ResetPhysicalSystemToTheOriginalState`, and guards Sein (the light), whose shots can carry NaN on. Same thing logged only twice.
+
+- **0.1.9. No new setup from 0.1.5.** Tried by tester A: the rock stayed stuck.
   - **Rock below the maces (tester):** `OriPortBadPositions` now looks at characters, enemies and push blocks every physics step (was: everything once a second), also at their
     speeds. One that was never good starts over: an enemy through its placeholder, a block at its start. Grabs near a block that don't work are logged.
   - **Corrected:** a phone build does not refuse NaN positions set by code (only the editor does), so "it comes from the physics step" was wrong.

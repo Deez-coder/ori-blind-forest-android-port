@@ -1,7 +1,8 @@
 // OriPort game glue. GPL-3.0-or-later.
 // Things with a rigidbody sometimes get a position that is not a number (cause unknown, docs/knowledge/the-game.md); it may upset the physics of
 // things around it, and a save may keep it. Such a thing goes back to where it last was, or starts over, and the log says what it was doing.
-// Characters, enemies and push blocks are looked at every physics step, everything else once a second. Also logs grabs near a block that don't work.
+// Characters, enemies, push blocks and ropes are looked at every physics step, everything else four times a second. Also logs grabs near a block that
+// don't work.
 using System.Collections.Generic;
 using Game;
 using UnityEngine;
@@ -21,9 +22,10 @@ public class OriPortBadPositions : MonoBehaviour
         public Transform Transform;
         public PlatformMovement Move;
         public PushPullBlock Block;
+        public PhysicalSystemManager System;    // a rope and what hangs on it: the game saves where its parts are
         public bool Known;                  // the rest is from when it was last good
-        public Vector3 Position, Scale, Velocity;
-        public Quaternion Rotation;
+        public Vector3 Position, Scale, Velocity, LocalPosition;
+        public Quaternion Rotation, LocalRotation;
         public Vector2 Speed;
         public float Time;
     }
@@ -31,6 +33,8 @@ public class OriPortBadPositions : MonoBehaviour
     readonly Dictionary<Rigidbody, Body> m_bodies = new Dictionary<Rigidbody, Body>();
     readonly List<Body> m_often = new List<Body>();
     readonly List<Rigidbody> m_gone = new List<Rigidbody>();
+    readonly Dictionary<PhysicalSystemManager, int> m_resets = new Dictionary<PhysicalSystemManager, int>();
+    readonly Dictionary<string, int> m_lines = new Dictionary<string, int>();
     float m_next, m_nextBlock;
     int m_logged, m_grabs, m_blockLines;
     bool m_failed;
@@ -40,8 +44,9 @@ public class OriPortBadPositions : MonoBehaviour
         if (m_failed) return;
         try
         {
-            if (Time.unscaledTime >= m_next) { m_next = Time.unscaledTime + 1f; LookAtAll(); }
+            if (Time.unscaledTime >= m_next) { m_next = Time.unscaledTime + 0.25f; LookAtAll(); }
             else for (int i = 0; i < m_often.Count; i++) if (m_often[i].Rigid != null) Look(m_often[i]);
+            LookAtLight();
             LookAtBlocks();
         }
         catch (System.Exception e) { m_failed = true; Debug.LogError("[OriPort] bad positions: " + e); }
@@ -60,18 +65,35 @@ public class OriPortBadPositions : MonoBehaviour
             var rigid = (Rigidbody)all[i];
             Body b;
             if (!m_bodies.TryGetValue(rigid, out b))
-                m_bodies[rigid] = b = new Body { Rigid = rigid, Transform = rigid.transform, Move = rigid.GetComponent<PlatformMovement>(), Block = rigid.GetComponent<PushPullBlock>() };
-            if (b.Move != null || b.Block != null) m_often.Add(b);
+                m_bodies[rigid] = b = new Body { Rigid = rigid, Transform = rigid.transform, Move = rigid.GetComponent<PlatformMovement>(), Block = rigid.GetComponent<PushPullBlock>(), System = rigid.GetComponentInParent<PhysicalSystemManager>() };
+            if (b.Move != null || b.Block != null || b.System != null || rigid.transform.parent != null && rigid.transform.parent.GetComponentInParent<Rigidbody>() != null) m_often.Add(b);
         }
         foreach (var b in m_bodies.Values) if (b.Rigid != null && b.Rigid.gameObject.activeInHierarchy) Look(b);
+    }
 
-        // Sein flies after the thing it aims at, and would stay lost with it.
+    // Sein flies after what it aims at, keeps a bad number for good, and its shots would carry it on (Damage.Force).
+    void LookAtLight()
+    {
         var light = Characters.Ori;
-        if (light != null && Characters.Sein != null && !Fine(light.transform.position) && Fine(Characters.Sein.Position))
-        {
-            Log("Sein's position, put back to Ori");
-            light.transform.position = Characters.Sein.Position;
-        }
+        if (light == null || Characters.Sein == null) return;
+        Vector3 p = light.transform.position;
+        if (Fine(p) && Fine(light.TargetOffsetAttack) || !Fine(Characters.Sein.Position)) return;
+        Log("Sein", "position " + p + ", attack offset " + light.TargetOffsetAttack + ", state " + light.CurrentState + "; put back to Ori");
+        if (!Fine(light.TargetOffsetAttack)) light.TargetOffsetAttack = Vector3.zero;
+        if (!Fine(p)) light.transform.position = Characters.Sein.Position;
+    }
+
+    // The game's "back to the start" for a rope. One that keeps breaking stops moving instead.
+    void Reset(PhysicalSystemManager system)
+    {
+        int n;
+        m_resets.TryGetValue(system, out n);
+        m_resets[system] = ++n;
+        system.ResetPhysicalSystemToTheOriginalState();
+        if (n <= 5) return;
+        var parts = system.GetComponentsInChildren<Rigidbody>();
+        for (int i = 0; i < parts.Length; i++) parts[i].isKinematic = true;
+        if (n == 6) Debug.LogWarning("[OriPort] bad position: " + Path(system.transform) + " keeps breaking, stands still now");
     }
 
     void Look(Body b)
@@ -83,10 +105,12 @@ public class OriPortBadPositions : MonoBehaviour
         if (Fine(p) && Fine(s) && Fine(v) && Fine(q.x + q.y + q.z + q.w) && Fine(speed.x + speed.y))
         {
             b.Known = true;
+            b.LocalPosition = t.localPosition; b.LocalRotation = t.localRotation;
             b.Position = p; b.Scale = s; b.Rotation = q; b.Velocity = v; b.Speed = speed; b.Time = Time.unscaledTime;
             return;
         }
-        string what = Path(t) + " " + t.gameObject.scene.name + ": position " + p + ", rotation " + q + ", scale " + s + ", velocity " + v + ", speed " + speed +
+        string path = Path(t);
+        string what = "position " + p + ", rotation " + q + ", scale " + s + ", velocity " + v + ", speed " + speed +
             ", kinematic " + b.Rigid.isKinematic;
         var m = b.Move;
         if (m != null) what += ", on ground " + m.Ground.IsOn + " " + m.GroundNormal + ", walls " + m.WallLeft.IsOn + " " + m.WallRight.IsOn + ", gravity angle " + m.GravityAngle;
@@ -94,13 +118,28 @@ public class OriPortBadPositions : MonoBehaviour
         if (entity != null) what += ", kickback " + entity.Kickback.CurrentKickbackSpeed;
         if (b.Known) what += "; " + (Time.unscaledTime - b.Time).ToString("0.00") + " s ago: position " + b.Position.ToString("F2") + ", velocity " + b.Velocity.ToString("F2") + ", speed " + b.Speed.ToString("F2");
 
+        if (b.System != null)
+        {
+            Reset(b.System);
+            p = t.position;
+            if (Fine(p)) { Log(path, what + "; rope reset"); return; }
+        }
+        Vector3 pp = t.parent != null ? t.parent.position : Vector3.zero;
+        if (b.Rigid.isKinematic && t.parent != null && Fine(pp) && Fine(s))
+        {
+            // A part of something, carried by it.
+            t.localPosition = b.Known ? b.LocalPosition : Vector3.zero;
+            t.localRotation = b.Known ? b.LocalRotation : Quaternion.identity;
+            Log(path, what + "; put back on its parent");
+            return;
+        }
         if (b.Known)
         {
             t.localScale = b.Scale;
             t.rotation = b.Rotation;
             t.position = b.Position;
         }
-        else if (Respawn(b.Rigid.gameObject)) { Log(what + "; never good, started over"); return; }
+        else if (Respawn(b.Rigid.gameObject)) { Log(path, what + "; never good, started over"); return; }
         else if (b.Block != null)
         {
             t.rotation = Quaternion.identity;
@@ -109,11 +148,11 @@ public class OriPortBadPositions : MonoBehaviour
             b.Block.OnRecieveDamage(new Damage(1000f, Vector2.zero, Vector3.zero, DamageType.Lava, gameObject));
             b.Block.TakesDamage = takes;
         }
-        else { Log(what + "; never good, left alone"); return; }
+        else { Log(path, what + "; never good, left alone"); return; }
         if (!b.Rigid.isKinematic) { b.Rigid.velocity = Vector3.zero; b.Rigid.angularVelocity = Vector3.zero; }
         if (m != null) { m.LocalSpeed = Vector2.zero; m.GroundNormal = Vector3.up; if (!Fine(m.GravityAngle)) m.GravityAngle = 0f; }
         if (entity != null) entity.Kickback.Stop();
-        Log(what + (b.Known ? "; put back" : "; never good, back to its start"));
+        Log(path, what + (b.Known ? "; put back" : "; never good, back to its start"));
     }
 
     // An enemy whose placeholder is there: the game makes a new one.
@@ -156,7 +195,14 @@ public class OriPortBadPositions : MonoBehaviour
         }
     }
 
-    void Log(string s) { if (m_logged++ < 30) Debug.LogWarning("[OriPort] bad position: " + s); }
+    // The same thing only twice, so that one doesn't use up all lines.
+    void Log(string path, string s)
+    {
+        int n;
+        m_lines.TryGetValue(path, out n);
+        m_lines[path] = n + 1;
+        if (n < 2 && m_logged++ < 80) Debug.LogWarning("[OriPort] bad position: " + path + ": " + s);
+    }
 
     static bool Fine(float f) { return !float.IsNaN(f) && !float.IsInfinity(f); }
     static bool Fine(Vector3 v) { return Fine(v.x + v.y + v.z); }

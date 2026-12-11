@@ -94,4 +94,8 @@ tester; a second player's same rock moved fine. Not proven yet:
   libunity.so), so it can be the game's movement code, the physics or the save.
 - Ruled out: the maces touching the rock (layers 16 and 0 don't collide), area bounds (the rock's way is inside), zero-scale ground (2022.3 inverts it safely), the enemy's
   height-0 capsule against the rock (600 runs in Unity on the PC; the phone's ARM physics not tried), rigidbody data (same as the original).
-- 0.1.9's `OriPortBadPositions` repairs such bodies every physics step and logs their state and the step before. Next: read that line in a tester's log.
+- **The rope (0.1.9 log):** all 11 links of `sunkenGladesSpiritCavernB/pickups/lianaRed` and its bulb are NaN at the first look after loading. `PhysicalSystemManager` saves the
+  positions and speeds of ropes, so a broken one is broken on every load; a new save is clean. Ori stood 2 units from the rock and the grab found nothing (the block itself was fine).
+- How it may spread `?`: shots carry a force from Sein to what they hit (vine, enemy, block); the enemy has a collider and the vine has none, so the enemy is what upsets raycasts.
+- What breaks it first: unknown. Not hits on the bulb: in Unity on the PC the same chain takes 30 times the game's force (`ApplyForceOnDamage` 3500) without NaN.
+- 0.1.10 resets ropes to their start (stored positions checked, valid), puts Sein and parts of enemies back too. Next: read "rope reset" in a tester's log.
