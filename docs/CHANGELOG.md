@@ -5,6 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **Touch buttons checked for soft locks, from the game's code and data: none found.** Every place the game reads a button, the five `ButtonPressedCondition`s, the ability
+  pickups and the levers and carried things were compared with `OriPortTouchState`. Nothing takes an ability away (both `GetAbilityAction`s give one: Spirit Flame, Glide), so waiting
+  for the Spirit Flame can't hide buttons later. Not played through.
+- **For the next version (not built):** if `OriPortTouchState.Read` keeps failing, all buttons show instead of the last ones (`OriPortAndroid.Poll`).
+
 - **0.1.7. No new setup from 0.1.5.** Tried on the S24 Ultra (its screen goes to 60 Hz); at 90 Hz a tester's tablet shows 90 fps. 144 Hz not tried yet.
   - **90 and 144 Hz screens:** asks for 60 Hz, else targets a rate the screen can show (`OriPortFrameRate`, `OriGameActivity.askForSixty`). Speed lines in the log.
   - **Performance overlay:** one switch per stat, moved and resized in the layout editor (`PerfOverlay.java`); the game reads graphics.ini again each second.

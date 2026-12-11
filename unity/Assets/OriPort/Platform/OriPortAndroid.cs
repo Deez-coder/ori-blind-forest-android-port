@@ -15,6 +15,7 @@ public static class OriPortAndroid
     static readonly jvalue[] s_rumbleArgs = new jvalue[2];
     static int s_lastUi = -1;
     static bool s_uiFailed;
+    static int s_uiFails;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Init()
@@ -84,11 +85,13 @@ public static class OriPortAndroid
             AndroidJNI.GetStaticFloatField(s_class, s_wheel));
         if (OriPortTouchUi.State == null) return;
         int ui;
-        try { ui = OriPortTouchUi.State(); }
+        try { ui = OriPortTouchUi.State(); s_uiFails = 0; }
         catch (Exception e)
         {
             if (!s_uiFailed) { s_uiFailed = true; Debug.LogError("[OriPort] touch state: " + e); }
-            return;
+            // Half a second of nothing but failures: every button, rather than whichever happened to be there last.
+            if (++s_uiFails < 30) return;
+            ui = 1 | 0x7FF << 8;        // play, all of TouchLayout's buttons (OriPortTouchState)
         }
         if (ui == s_lastUi) return;
         AndroidJNI.SetStaticIntField(s_class, s_ui, ui);
