@@ -30,8 +30,8 @@ public static class OriPortBoot
             }
         }
 
-        string perf = Graphics.Get("perf_overlay", "off");
-        if (perf == "fps" || perf == "full") OriPortPerfOverlay.Create(perf == "full");
+        if (Application.isMobilePlatform) OriPortFrameRate.Create();
+        OriPortPerfOverlay.Create();             // also when off: it can be turned on while the game runs
 
         Debug.Log($"[OriPort] boot: {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}, GPU {SystemInfo.graphicsDeviceName} " +
                   $"({SystemInfo.graphicsDeviceType}, {SystemInfo.graphicsMemorySize} MB), CPU {SystemInfo.processorType} x" +

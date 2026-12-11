@@ -3,7 +3,8 @@
  *
  * Landscape and full screen, like the game's window, so a place here is the same place in the game. The controls are
  * drawn by the game's own renderer (TouchRenderer); the one being moved is outlined in yellow. The tools sit in a dark
- * panel at the top middle, where no control sits as made. The game reads the file again while it runs.
+ * panel at the top middle, where no control sits as made. The performance overlay (PerfOverlay) is moved here as well when it is
+ * on; with EXTRA_OVERLAY only that (the launcher's Graphics page). The game reads the file again while it runs.
  * Start it with an Intent; the file is EXTRA_FILE (a path) or <external files>/config/controls.ini.
  * Taken from SMO Android Port (LayoutEditorActivity), 2026-11. */
 package com.oriport.android;
@@ -31,7 +32,11 @@ import android.widget.TextView;
 import java.io.File;
 
 public class TouchLayoutEditorActivity extends Activity {
-    public static final String EXTRA_FILE = "controls_ini";
+    public static final String EXTRA_FILE = "controls_ini", EXTRA_OVERLAY = "overlay_only";
+    static final int OVERLAY = TouchLayout.TOTAL;       /* sel, drag: the performance overlay */
+    final PerfOverlay perf = new PerfOverlay();
+    Ini graphics;
+    boolean overlayOnly;
     static final int BG = 0xFF2B3340, PANEL = 0xE0101318, TOOL = 0xFF242A35, ACCENT = 0xFFE5393B, TEXT = 0xFFECEFF4, PICK = 0xFFFFD54F;
 
     final TouchLayout layout = new TouchLayout();
@@ -73,6 +78,10 @@ public class TouchLayoutEditorActivity extends Activity {
         scale = TouchLayout.clamp(TouchLayout.num(ini.get("touch_scale", "1.0"), 1f), 0.6f, 1.6f);
         opacity = TouchLayout.clamp(TouchLayout.num(ini.get("touch_opacity", "0.8"), 0.8f), 0.25f, 1f);
         layout.load(ini);
+        graphics = new Ini(new File(new File(getExternalFilesDir(null), "config"), "graphics.ini"));
+        perf.load(graphics);
+        overlayOnly = getIntent().getBooleanExtra(EXTRA_OVERLAY, false);
+        if (overlayOnly) { perf.on = true; sel = OVERLAY; }
 
         FrameLayout page = new FrameLayout(this);
         page.setBackgroundColor(BG);
@@ -95,14 +104,14 @@ public class TouchLayoutEditorActivity extends Activity {
         LinearLayout row1 = new LinearLayout(this), row2 = new LinearLayout(this);
         row1.addView(tool("Smaller", v -> resize(-0.1f)));
         row1.addView(tool("Bigger", v -> resize(0.1f)));
-        row1.addView(tool("Put back", v -> { if (sel >= 0) { layout.reset(sel); changed(); } }));
-        row2.addView(tool("Reset all", v -> { layout.reset(); sel = -1; changed(); }));
+        row1.addView(tool("Put back", v -> { if (sel == OVERLAY) perf.reset(); else if (sel >= 0) layout.reset(sel); changed(); }));
+        row2.addView(tool("Reset all", v -> { if (!overlayOnly) { layout.reset(); sel = -1; } if (perf.on) perf.reset(); changed(); }));
         row2.addView(tool("Cancel", v -> finish()));
-        row2.addView(tool("Save", v -> { layout.save(ini); finish(); }));
+        row2.addView(tool("Save", v -> { if (!overlayOnly) layout.save(ini); if (perf.on) perf.save(graphics); finish(); }));
         bar.addView(row1);
         bar.addView(row2);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-        lp.topMargin = dp(70);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, overlayOnly ? Gravity.CENTER : Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        if (!overlayOnly) lp.topMargin = dp(70);
         page.addView(bar, lp);
         setContentView(page);
         changed();
@@ -110,11 +119,13 @@ public class TouchLayoutEditorActivity extends Activity {
 
     void resize(float d) {
         if (sel < 0) return;
+        if (sel == OVERLAY) { perf.resize(d); changed(); return; }
         layout.size[sel] = TouchLayout.clamp(Math.round((layout.size[sel] + d) * 10f) / 10f, 0.5f, 2.5f);
         changed();
     }
     void changed() {
-        info.setText(sel < 0 ? "Drag a control to move it. Tap one, then Smaller / Bigger."
+        info.setText(sel == OVERLAY ? "Performance overlay: size " + Math.round(perf.size * 100) + "%. Drag it to move it."
+                : sel < 0 ? "Drag a control to move it. Tap one, then Smaller / Bigger."
                 : name(sel) + ": size " + Math.round(layout.size[sel] * 100) + "%");
         board.invalidate();
     }
@@ -162,13 +173,17 @@ public class TouchLayoutEditorActivity extends Activity {
             float w = getWidth(), h = getHeight();
             for (int i = 1; i < 10; i++) { c.drawLine(w * i / 10, 0, w * i / 10, h, grid); c.drawLine(0, h * i / 10, w, h * i / 10, grid); }
             float op = Math.max(opacity, 0.5f);
-            for (int i = 0; i < TouchLayout.N; i++) {
+            for (int i = 0; i < TouchLayout.N && !overlayOnly; i++) {
                 float cx = layout.x[i] * w, cy = layout.y[i] * h, rr = r(i);
                 if (i == TouchLayout.STICK) { draw.stickBase(c, cx, cy, rr, op); draw.button(c, TouchRenderer.KNOB, cx, cy, rr * TouchLayout.KNOB, op, false); }
                 else draw.button(c, i, cx, cy, rr, op, false);
                 label.setTextSize(dp(10));
                 c.drawText(TouchLayout.NAMES[i], cx, Math.min(h - dp(3), cy + rr + dp(12)), label);
                 if (i == sel) { pick.setStrokeWidth(dp(3)); c.drawCircle(cx, cy, rr + dp(4), pick); }
+            }
+            if (perf.on) {
+                perf.draw(c, w, h);
+                if (sel == OVERLAY) { pick.setStrokeWidth(dp(3)); c.drawRect(perf.box, pick); }
             }
         }
 
@@ -178,17 +193,22 @@ public class TouchLayoutEditorActivity extends Activity {
                 case MotionEvent.ACTION_DOWN: {
                     drag = -1;
                     float best = 1e9f;
-                    for (int i = 0; i < TouchLayout.N; i++) {
+                    for (int i = 0; i < TouchLayout.N && !overlayOnly; i++) {
                         float dx = e.getX() - layout.x[i] * w, dy = e.getY() - layout.y[i] * h, d = (float) Math.sqrt(dx * dx + dy * dy);
                         if (d < Math.max(r(i), dp(22)) * 1.15f && d < best) { best = d; drag = i; }
                     }
-                    sel = drag;
-                    if (drag >= 0) { grabDx = layout.x[drag] * w - e.getX(); grabDy = layout.y[drag] * h - e.getY(); }
+                    float near = dp(12);
+                    if (drag < 0 && perf.on && e.getX() > perf.box.left - near && e.getX() < perf.box.right + near
+                            && e.getY() > perf.box.top - near && e.getY() < perf.box.bottom + near) drag = OVERLAY;
+                    sel = overlayOnly ? OVERLAY : drag;
+                    if (drag == OVERLAY) { grabDx = perf.box.left - e.getX(); grabDy = perf.box.top - e.getY(); }
+                    else if (drag >= 0) { grabDx = layout.x[drag] * w - e.getX(); grabDy = layout.y[drag] * h - e.getY(); }
                     changed();
                     return true;
                 }
                 case MotionEvent.ACTION_MOVE:
-                    if (drag >= 0) {
+                    if (drag == OVERLAY) { perf.moveTo(e.getX() + grabDx, e.getY() + grabDy, w, h); invalidate(); }
+                    else if (drag >= 0) {
                         layout.move(drag, (e.getX() + grabDx) / w, (e.getY() + grabDy) / h);
                         invalidate();
                     }

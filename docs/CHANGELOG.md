@@ -5,6 +5,12 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **0.1.7. No new setup from 0.1.5.** Builds; not run on a phone yet.
+  - **90 and 144 Hz screens:** asks for 60 Hz, else targets a rate the screen can show (`OriPortFrameRate`, `OriGameActivity.askForSixty`). Speed lines in the log.
+  - **Performance overlay:** one switch per stat, moved and resized in the layout editor (`PerfOverlay.java`); the game reads graphics.ini again each second.
+    The old "fps" and "full" values still work.
+  - **Pause and Map** sit below the keystone counter (user request).
+
 - **Audit for silent differences from the PC (changed Unity APIs, field layouts, stand-ins): no confirmed bug.** Checked and rejected: one-shot emitters that burst again (only 42 of 268
   have nothing to end them, many sit in scenes as endless splashes, and the game's `OneShotEmitter` exists to stop the repeat, so 5.3 very likely repeats too); sprite sheet rows (1 system of 5,094
   could differ); particle scaling (5.3's own value); gradient reflection (same on PC). Open, unproven: 50 particle systems under a rigidbody that inherit its velocity; contact generation and

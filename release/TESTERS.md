@@ -36,7 +36,7 @@ Install 0.1.6 over it. From 0.1.5, that is all. From anything older, set up the 
 - **Controller:** connect it by Bluetooth or USB; the touch buttons hide.
 - **Too slow?** Lower the resolution in the game's own options (Help & Options). Below 60 fps the game runs in slow motion.
 - **Saves:** export or import them on the app's Game page.
-- **Performance overlay:** in the app, Graphics > Performance overlay.
+- **Performance overlay:** in the app, Graphics > Performance overlay. Pick what it shows there, and move or resize it.
 
 ## Please try
 

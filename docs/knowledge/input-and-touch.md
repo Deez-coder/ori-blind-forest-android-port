@@ -45,3 +45,8 @@ mesh as well. The first "fix" redrew the joystick picture without looking at why
 
 The Ori prefab of the prologue's last part has Climb on and 3 energy by default, so Grab and Soul Link showed. Ability buttons now wait for the Spirit Flame, which comes
 before every other ability. Worked out from the prefab's data; the user played the part on 0.1.6 and the button is gone. The stick's base also no longer trails the finger (user request).
+
+### Pause covered the keystones: where the HUD sits (2026-12-11, user report)
+
+From the HUD prefab (`seinHUD`, resources.assets) and `guiCamera` (orthographic size 3.9375): the keystones are 0.07 to 0.16 window heights from the right edge and 0.03 to
+0.16 down; the map stones mirror them at the left. Pause (0.116, 0.072) was on top of the keystones; Pause and Map now sit at 0.215 down.

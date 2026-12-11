@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Choreographer;
+import android.view.Display;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.WindowManager;
@@ -30,6 +31,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     public static volatile float sLX, sLY, sCursorX = 0.5f, sCursorY = 0.5f, sWheel;
     /* Written by OriPortAndroid.cs: what the game is doing (TouchControlsView.setUi). */
     public static volatile int sUi;
+    public static volatile float sScreenRate;                /* the screen's rate in Hz (OriPortFrameRate.cs) */
     public static volatile String sDataRoot;
     public static volatile String sConfigDir;
 
@@ -75,12 +77,33 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
          * rate meanwhile (seen on Samsung). Kit lesson. */
         if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRateBoostOnTouchEnabled(false);
 
+        askForSixty();
+
         touch = new TouchControlsView(this, new File(config, "controls.ini"), new File(ext, "icons"));
         File icons = new File(ext, "icons");
         new Thread(() -> new TouchRenderer(icons).writePrompts(new File(icons, "prompts"))).start();
         touch.setListener(this);
         pad = new Gamepad(this, touch::controllerGone);
         addContentView(touch, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private long rateRead;
+
+    /* The game runs at 60 fps. A screen at 144 or 90 Hz can't show that evenly (OriPortFrameRate.cs), so ask for 60 Hz, or 120. Only a wish:
+     * some makers ignore it. */
+    private void askForSixty() {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode now = d.getMode(), best = null;
+        for (Display.Mode m : d.getSupportedModes()) {
+            if (m.getPhysicalWidth() != now.getPhysicalWidth() || m.getPhysicalHeight() != now.getPhysicalHeight()) continue;
+            float r = m.getRefreshRate();
+            if (Math.abs(r - 60f) > 1f && Math.abs(r - 120f) > 1f) continue;
+            if (best == null || r < best.getRefreshRate()) best = m;
+        }
+        if (best == null) return;
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
     }
 
     @Override protected void onResume() {
@@ -102,6 +125,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         touch.read(state);
         sLX = state.lx; sLY = state.ly; sCursorX = state.cursorX; sCursorY = state.cursorY; sWheel = state.wheel;
         sButtons = state.buttons;
+        if (frameTimeNanos - rateRead > 500_000_000L) { rateRead = frameTimeNanos; sScreenRate = getWindowManager().getDefaultDisplay().getRefreshRate(); }
         Choreographer.getInstance().postFrameCallback(this);
     }
 

@@ -168,7 +168,7 @@ public class OriLauncherActivity extends KitActivity {
     }
 
     /* Space the switch shows depends on it. */
-    @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete")) content.post(() -> show(tab)); }
+    @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete") || key.equals("perf_overlay")) content.post(() -> show(tab)); }
 
     void start(boolean delete) { start(delete, false); }
     void start(boolean delete, boolean again) {
@@ -343,12 +343,20 @@ public class OriLauncherActivity extends KitActivity {
         Ini g = graphics();
         LinearLayout d = card();
         d.addView(header("Display"));
-        d.addView(choice(g, "perf_overlay", "Performance overlay", new String[]{"off", "fps", "full"}, new String[]{"Off", "FPS", "Full"}, "off",
-                "FPS shows the frame rate. Full adds a frame graph, memory, processor use and temperature."));
+        PerfOverlay.upgrade(g);
+        d.addView(toggle(g, "perf_overlay", "Performance overlay", "on", "off", "off", "Shows how well the game runs, over the game."));
+        if (PerfOverlay.isOn(g)) {
+            for (int i = 0; i < PerfOverlay.KEYS.length; i++)
+                d.addView(toggle(g, "perf_" + PerfOverlay.KEYS[i], PerfOverlay.NAMES[i], "on", "off", PerfOverlay.isDefault(PerfOverlay.KEYS[i]) ? "on" : "off", null));
+            Button edit = button("Move or resize the overlay", ACCENT2);
+            edit.setOnClickListener(v -> startActivity(new Intent(this, TouchLayoutEditorActivity.class).putExtra(TouchLayoutEditorActivity.EXTRA_OVERLAY, true)));
+            d.addView(space(6));
+            d.addView(edit, fullWidth(48));
+        }
         content.addView(d);
         d.addView(warning("Ori runs its world at a fixed 60 steps a second: when the phone can't keep 60 fps the game "
                 + "slows down rather than skipping. Lower the resolution in the game's own options until it holds 60."));
-        content.addView(note("Changes apply the next time the game starts."));
+        content.addView(note("Overlay changes are picked up while the game runs."));
     }
 
     /* ------------------------------------------------------------ Controls */

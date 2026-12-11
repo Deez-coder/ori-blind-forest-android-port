@@ -24,7 +24,7 @@ public final class TouchLayout {
     static final float[][] DEF = {
         {1, 0.185f, 0.796f, 0.100f}, {1, 0.417f, 0.861f, 0.083f}, {1, 0.375f, 0.667f, 0.076f}, {1, 0.264f, 0.544f, 0.072f},   /* JUMP FLAME BASH DASH */
         {1, 0.581f, 0.713f, 0.072f}, {1, 0.091f, 0.597f, 0.056f}, {1, 0.532f, 0.505f, 0.061f}, {1, 0.619f, 0.891f, 0.054f},   /* GLIDE CHARGE BURST STOMP */
-        {0, 0.542f, 0.861f, 0.057f}, {1, 0.241f, 0.072f, 0.041f}, {1, 0.116f, 0.072f, 0.041f}, {0, 0.278f, 0.731f, 0.139f},   /* SOUL MAP PAUSE STICK */
+        {0, 0.542f, 0.861f, 0.057f}, {1, 0.241f, 0.215f, 0.041f}, {1, 0.116f, 0.215f, 0.041f}, {0, 0.278f, 0.731f, 0.139f},   /* SOUL MAP PAUSE STICK */
         {0, 0.150f, 0.105f, 0.060f}, {1, 0.150f, 0.880f, 0.070f}, {1, 0.300f, 0.105f, 0.050f}, {1, 0.150f, 0.105f, 0.050f},   /* BACK OK COPY DELETE */
         {1, 0.150f, 0.105f, 0.050f}, {1, 0.300f, 0.105f, 0.050f}};                                                            /* LEGEND FOCUS */
     public static final float KNOB = 0.43f;          /* the stick's knob, in parts of its ring */

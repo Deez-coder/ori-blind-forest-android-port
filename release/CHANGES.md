@@ -2,6 +2,15 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.7 (2026-12-11)
+
+- Fixed: the game ran in slow motion (about 45 fps) on phones and tablets with a 90 or 144 Hz screen.
+- The performance overlay can be moved and made bigger or smaller, and you pick which numbers it shows (Graphics page).
+- The Pause and Map buttons sit a bit lower, so they no longer cover the keystones. (Buttons you moved yourself stay where you put them.)
+- The exported logs now show the frame rate.
+
+From 0.1.5 or 0.1.6: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.6 (2026-12-11)
 
 - Fixed: some enemies' death explosions and gibs kept going. (0.1.5's fix was for something else.)

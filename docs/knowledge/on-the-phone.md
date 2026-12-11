@@ -28,9 +28,10 @@ loop stopped: "Timeout (2000 ms) while trying to pause the Unity Engine", then n
 the title) did not reproduce it; a settings popup plus recents during play did. Two traps: the test app's `[GAME]`
 log lines end after 60 s (not a freeze), and whole-process CPU is a poor measure; count `UnityMain` thread ticks.
 
-### Slow on a 144 Hz screen: 60 fps isn't a divisor (2026-12-11, not confirmed)
+### Slow on a 144 Hz screen: 60 fps isn't a divisor (2026-12-11, cause confirmed; our fix not tried yet)
 
-A tester's tablet (25097RP43G, Snapdragon 8s Gen 4, Adreno 825, 1600x1068 as Android reports it, very likely a Xiaomi Pad 8 with a 144 Hz screen) felt slower than the
-S24 Ultra (0.1.5). Our build has `androidUseSwappy: 1` and `targetFrameRate` 60; Unity's issue tracker says Swappy clamps the target down to a divisor of the refresh
-rate: 144 / 3 = 48 fps, and below 60 this game runs in slow motion. The log has no frame rate or refresh rate, so this is a guess until the tester tries the screen at
-60 or 120 Hz. Planned: ask Android for a 60/120 Hz mode, else a target of the lowest divisor above 60 (72), and log both rates.
+A tester's tablet (25097RP43G, Snapdragon 8s Gen 4, very likely a Xiaomi Pad 8 with a 144 Hz screen) ran at about 45 fps in play and 60 when standing still; with the
+tablet set to 60 Hz it is a smooth 60. Swappy rounds the target of 60 down to a divisor of the refresh rate (144 / 3 = 48), and below 60 this game runs in slow motion.
+The 60 at rest is most likely the screen dropping to 60 Hz when nobody touches it, as Android tablets do. Since 0.1.7 `OriGameActivity.askForSixty` asks for a 60 Hz (else
+120 Hz) display mode, and `OriPortFrameRate` sets the target to the lowest rate from 60 up that the screen's rate allows (72 at 144 Hz, 90 at 90 Hz) where the request is
+ignored. It logs the screen's rate when it changes and the frame rate, slow frames and heat about every 30 s of play.
