@@ -5,6 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **Audit for silent differences from the PC (changed Unity APIs, field layouts, stand-ins): no confirmed bug.** Checked and rejected: one-shot emitters that burst again (only 42 of 268
+  have nothing to end them, many sit in scenes as endless splashes, and the game's `OneShotEmitter` exists to stop the repeat, so 5.3 very likely repeats too); sprite sheet rows (1 system of 5,094
+  could differ); particle scaling (5.3's own value); gradient reflection (same on PC). Open, unproven: 50 particle systems under a rigidbody that inherit its velocity; contact generation and
+  depenetration defaults. Not covered: materials, Animator, most of AudioSource.
+
 - **0.1.6. No new setup from 0.1.5.** All four confirmed on the S24 Ultra.
   - **Gibs that kept going:** `emissionRate` replaced the burst's curve (`knowledge/particles.md`). The 0.1.5 fix was for other emitters.
   - **Code updates:** the launcher patches the installed game code again at the first Play (`CodeUpdate.cs`).
