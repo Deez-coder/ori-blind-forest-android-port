@@ -5,7 +5,7 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **0.1.7. No new setup from 0.1.5.** Builds; not run on a phone yet.
+- **0.1.7. No new setup from 0.1.5.** Tried on the S24 Ultra (its screen goes to 60 Hz); 144 Hz not tried yet.
   - **90 and 144 Hz screens:** asks for 60 Hz, else targets a rate the screen can show (`OriPortFrameRate`, `OriGameActivity.askForSixty`). Speed lines in the log.
   - **Performance overlay:** one switch per stat, moved and resized in the layout editor (`PerfOverlay.java`); the game reads graphics.ini again each second.
     The old "fps" and "full" values still work.

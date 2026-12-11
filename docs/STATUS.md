@@ -25,7 +25,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 2. The user's testers: `release/OriPort-0.1.7.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
-4. 0.1.7 is built but not run on any phone: 60 Hz request, speed lines in the log, configurable overlay, Pause and Map below the keystones. 0.1.6 is out (gibs, prologue button, joystick and code update confirmed by the user). Not looked at yet: running "Set up the game again" from the new card.
+4. 0.1.7 was tried on the S24 Ultra: overlay settings, its editor and live changes, Pause and Map, speed lines and the 60 Hz request all work. Waiting: a 144 Hz device. 0.1.6 is out (gibs, prologue button, joystick and code update confirmed by the user). Not looked at yet: running "Set up the game again" from the new card.
 
 ## Left before a release
 
