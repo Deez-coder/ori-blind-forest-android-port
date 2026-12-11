@@ -96,6 +96,16 @@ static partial class Program
             else count($"behaviour: Resources.Load -> OriPortResources ({n} calls)");
         }
 
+        // trail.time = 0 wiped a trail in Unity 5.3 (the game does it when a pooled shot moves to a new place); 2022 needs Clear().
+        {
+            var trails = Rt("OriPortTrails"); int n = 0;
+            foreach (var m in module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody))
+                foreach (var ins in m.Body.Instructions)
+                    if (ins.Operand is MethodReference mr && mr.Name == "set_time" && mr.DeclaringType.FullName == "UnityEngine.TrailRenderer")
+                    { ins.OpCode = OpCodes.Call; ins.Operand = Static(trails, "SetTime", ts.Void, mr.DeclaringType, ts.Single); n++; }
+            if (n > 0) count($"behaviour: TrailRenderer.time -> OriPortTrails ({n} calls)");
+        }
+
         // Shader.Find -> OriPortResources.FindShader: shaders in bundles are not found by name.
         {
             var res = Rt("OriPortResources"); int n = 0;

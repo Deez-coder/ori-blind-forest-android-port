@@ -34,7 +34,7 @@ public abstract class ParticleEmitter : MonoBehaviour
     ParticleSystem m_System;
     float m_EmitAccumulator;
     Vector3 m_LastPosition;
-    bool m_WasEmitting;
+    bool m_WasEmitting, m_WasEmpty;
     static ParticleSystem.Particle[] s_Buffer = new ParticleSystem.Particle[256];
 
     // ---- Legacy API used by the game ----
@@ -179,8 +179,13 @@ public abstract class ParticleEmitter : MonoBehaviour
         if (m_OneShot)
         {
             // ? Legacy one-shot: a whole burst when emitting starts, and again once the last burst has died.
-            if (!m_WasEmitting || System.particleCount == 0)
+            // Not in the first frame without particles: that is when autodestruct and the game's scripts end the effect. Bursting
+            // at once, before they looked, replayed enemies' explosions over and over (tester report, 2026-12-11).
+            bool empty = System.particleCount == 0, again = empty && m_WasEmpty;
+            m_WasEmpty = empty;
+            if (!m_WasEmitting || again)
             {
+                m_WasEmpty = false;
                 int count = Mathf.RoundToInt(Random.Range(m_MinEmission, m_MaxEmission));
                 for (int i = 0; i < count; i++) EmitOne(emitterVelocity);
             }

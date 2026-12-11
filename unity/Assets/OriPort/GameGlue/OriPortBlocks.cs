@@ -14,6 +14,9 @@ public class OriPortBlocks : MonoBehaviour
         go.AddComponent<OriPortBlocks>();
     }
 
+    // Off: the tester's block was fine with a new save, so the game moves blocks itself and this only logs. true brings the fix back.
+    static readonly bool Move = false;
+
     PushPullBlock m_held;
     int m_logged;
     bool m_failed;
@@ -32,12 +35,12 @@ public class OriPortBlocks : MonoBehaviour
         if (m_held != null && !(grabbing && m_held.IsGrabbed)) LetGo(0f);
         if (m_held == null)
         {
-            if (!ReferenceEquals(m_held, null)) { PushPullBlock.All.Remove(m_held); Targets.Attackables.Remove(m_held); m_held = null; }   // its area is gone
+            if (!ReferenceEquals(m_held, null)) { if (Move) PushPullBlock.All.Remove(m_held); if (Move) Targets.Attackables.Remove(m_held); m_held = null; }   // its area is gone
             if (!grabbing) return;
             for (int i = 0; i < PushPullBlock.All.Count; i++) if (PushPullBlock.All[i].IsGrabbed) { Hold(PushPullBlock.All[i]); break; }
             if (m_held == null) return;
         }
-        if (sein.IsSuspended || m_held.IsSuspended) return;
+        if (!Move || sein.IsSuspended || m_held.IsSuspended) return;
         var body = m_held.GetComponent<Rigidbody>();
         body.isKinematic = true;
         var walk = sein.PlatformBehaviour.LeftRightMovement;
@@ -57,6 +60,7 @@ public class OriPortBlocks : MonoBehaviour
     {
         m_held = block;
         Note("held", block);
+        if (!Move) return;
         block.enabled = false;          // its FixedUpdate would make it dynamic again; the game still has to find it:
         PushPullBlock.All.Add(block);
         Targets.Attackables.Add(block);
@@ -67,6 +71,7 @@ public class OriPortBlocks : MonoBehaviour
     {
         var block = m_held;
         m_held = null;
+        if (!Move) { Note("let go", block); return; }
         PushPullBlock.All.Remove(block);
         Targets.Attackables.Remove(block);
         block.enabled = true;

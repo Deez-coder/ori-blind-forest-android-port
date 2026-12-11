@@ -2,6 +2,17 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.5 (2026-12-11)
+
+- Fixed: water surfaces were missing everywhere, and so were their reflections. Lava and a few effects had the same fault.
+- Fixed, not tried in the game yet: shots had a plain white trail, sometimes a long white beam (shooting plants).
+- Fixed, not tried in the game yet: some enemies' death explosion played over and over.
+- Phones that can't read the PC's picture format (they ran out of memory and the game closed): setup now converts the
+  pictures for them. Not tried on such a phone yet. Other phones keep the original pictures.
+- Push blocks are moved by the game itself again: the fault 0.1.4 worked around was gone with a new save.
+
+**The game has to be set up again for this, from the same PC files** (the app asks). Saves are kept.
+
 ## 0.1.4 (2026-12-11)
 
 - Push blocks: Ori now moves them in a different way, to stop them falling through the ground when grabbed.

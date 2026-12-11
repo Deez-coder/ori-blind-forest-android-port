@@ -34,7 +34,7 @@ static partial class Program
 
     static string[] BigFiles(string name) => new[] { name + ".assets.resS", name + ".resource", name + ".assets.resource" };
 
-    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir]
+    // usage: spike install <game data dir> <kit dir> <out dir> [--delete] [--jobs n] [--icons dir] [--etc2]
     //   [--files list]: the big files are not in the data dir yet. `list` has a line "<bytes> <name>" for each; the program says
     //   "need <name>", whoever started it puts the file there and answers "ok <name>" (or "fail <name> <why>"), and the copy is deleted
     //   after use. With --delete it then says "gone <name>": the original can go.
@@ -55,13 +55,14 @@ static partial class Program
     static readonly string[] GameDlls = { "LibTessDotNet", "LostPolygon.SpriteSharp.Clipper", "J2i.Net.XInputWrapper", "SteamworksManaged", "Assembly-CSharp-firstpass", "Assembly-CSharp" };
 
     // Goes up when what this makes changes, so that a game set up before is set up again (InstallService.FORMAT says the same).
-    //   1: 0.1.0   2: sorting layers (0.1.1, not given out)   3: references between components (joints), 0.1.2
-    const string Format = "3";
+    //   1: 0.1.0   2: sorting layers (0.1.1, not given out)   3: references between components (joints), 0.1.2   4: line and trail looks, ETC2, 0.1.5
+    const string Format = "4";
 
     static int InstallAll(string[] args)
     {
         string game = args[1], kit = args[2], output = args[3];
         bool delete = args.Contains("--delete");
+        ToEtc2 = args.Contains("--etc2");
         int ii = Array.IndexOf(args, "--icons"), ji = Array.IndexOf(args, "--jobs");
         long ram = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes >> 20;
         int jobs = ji > 0 ? int.Parse(args[ji + 1]) : Math.Clamp(Math.Min(Environment.ProcessorCount / 2, (int)(ram / 2000)), 1, 4);

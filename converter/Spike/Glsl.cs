@@ -73,7 +73,7 @@ static class Glsl
         readonly SortedDictionary<string, string> decls = new(StringComparer.Ordinal);
         readonly SortedSet<string> built = new(StringComparer.Ordinal);
         readonly HashSet<(int, int)> bools = new();       // register components holding a boolean
-        bool projDepth, writesZ;
+        bool writesZ;
 
         public string Declarations()
         {
@@ -97,13 +97,52 @@ static class Glsl
             return s.ToString();
         }
 
+        // Whether the position's z is made from the z of Unity's projection. That z may also be used for something else only
+        // (fog, as in the water's surface, whose own depth was then left as D3D's: the water was behind everything).
+        bool ProjectedDepth()
+        {
+            int pos = Dx.Outputs.First(IsPos).Register, depth = 0;
+            var from = new HashSet<(Dxbc.Kind, int, int)>();        // registers' components made from it so far
+            bool Reads(Dxbc.Operand o, int c)
+            {
+                if (o.Kind is Dxbc.Kind.Imm or Dxbc.Kind.Null) return false;
+                int k = o.Swizzle[c];
+                if (o.Kind != Dxbc.Kind.CBuffer) return from.Contains((o.Kind, o.Index[0], k));
+                int at = o.Index[1] * 16 + k * 4;
+                return k == 2 && prog.CBuffers.TryGetValue(o.Index[0], out var l) && l.Any(m => m.Matrix && at >= m.Offset && at < m.Offset + 64
+                    && (m.Name is "glstate_matrix_mvp" or "glstate_matrix_projection" or "unity_MatrixVP"));
+            }
+            foreach (var i in Dx.Code)
+            {
+                if (i.Op is "if" or "loop") depth++;
+                if (i.Op is "endif" or "endloop") depth--;
+                if (i.Args.Count < 2) continue;
+                int outs = i.Op == "sincos" ? 2 : 1;
+                var hit = new List<(Dxbc.Kind, int, int)>(); var gone = new List<(Dxbc.Kind, int, int)>();
+                for (int d = 0; d < outs; d++)
+                {
+                    var o = i.Args[d];
+                    if (o.Kind is not (Dxbc.Kind.Temp or Dxbc.Kind.Output)) continue;
+                    foreach (int c in Comps(o.Mask))
+                    {
+                        int[] comps = i.Op switch { "dp2" => new[] { 0, 1 }, "dp3" => new[] { 0, 1, 2 }, "dp4" => new[] { 0, 1, 2, 3 }, _ => new[] { c } };
+                        bool yes = !i.Op.StartsWith("sample") && i.Args.Skip(outs).Any(a => comps.Any(k => Reads(a, k)));
+                        (yes ? hit : gone).Add((o.Kind, o.Index[0], c));
+                    }
+                }
+                if (depth == 0) from.ExceptWith(gone);
+                from.UnionWith(hit);
+            }
+            return from.Contains((Dxbc.Kind.Output, pos, 2));
+        }
+
         // A program that computes its own depth gives D3D's [0, w]; GL wants [-w, w]. Depth from Unity's matrices is
         // right already.
         public string Position()
         {
             var p = Dx.Outputs.FirstOrDefault(IsPos);
             if (p.Name == null) throw new ShaderException("no position output");
-            return $"    gl_Position = o{p.Register};\n" + (writesZ && !projDepth ? "    gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;\n" : "");
+            return $"    gl_Position = o{p.Register};\n" + (writesZ && !ProjectedDepth() ? "    gl_Position.z = 2.0 * gl_Position.z - gl_Position.w;\n" : "");
         }
 
         string Attribute(Dxbc.Sig i)
@@ -335,7 +374,6 @@ static class Glsl
                 if (mb.Matrix)
                 {
                     string n = Renamed.GetValueOrDefault(mb.Name, mb.Name);
-                    if (c == "z" && mb.Name is "glstate_matrix_mvp" or "glstate_matrix_projection" or "unity_MatrixVP") projDepth = true;
                     if (Built.TryGetValue(n, out var bm))
                     {
                         built.Add(n);

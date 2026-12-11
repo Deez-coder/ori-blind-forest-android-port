@@ -185,6 +185,7 @@ static partial class Program
     }
 
     // Texture formats stored as they are (byte layout unchanged since 5.3). Crunched DXT changed format in 2017.3: decoded.
+    static bool ToEtc2;
     static readonly HashSet<TextureFormat> KeepFormat = new()
     {
         TextureFormat.DXT1, TextureFormat.DXT5, TextureFormat.RGBA32, TextureFormat.ARGB32, TextureFormat.RGB24,

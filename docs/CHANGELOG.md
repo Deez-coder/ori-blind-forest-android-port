@@ -2,6 +2,18 @@
 
 ## 2026-12-11
 
+- **0.1.5. Needs a new setup** (`Install.Format` = 4).
+  - **Water surfaces were never drawn** (tester: no reflections). Nine shaders that make their own depth kept Direct3D's, because the translator saw them use
+    the projection's z, for fog only. `Glsl.ProjectedDepth` now traces what the position's z is made of. Also lava, FX/Water and six effects. Confirmed on the
+    S24 Ultra (title screen) with a test pattern as the reflection.
+  - **White trails:** trail and line widths and colours were lost (other field layout in 5.3). `Builtins.AdjustLine`, 277 of them; data checked, not seen in play.
+  - **White beam of shooting plants (cause a guess):** `TrailRenderer.time = 0` no longer wipes a trail; `OriPortTrails.SetTime` calls Clear. Not seen in play.
+  - **Death explosions replaying:** a legacy one-shot emitter burst again before autodestruct saw it empty (e.g. `jumpingEnemyExplosion/acidParticles`). It now waits
+    one frame. Not seen in play.
+  - **Phones without DXT:** setup checks the GPU (`InstallService.readsDxt`) and passes `--etc2`; `Etc2.cs` re-encodes DXT1/5 as ETC2, same size. Measured on 41
+    textures: 31-57 dB colour, lowest on characters' cut-out edges (Ori 32 dB). Shown correctly on the S24 Ultra; not tried on a Mali.
+  - Push block workaround of 0.1.4 switched off (the fault was gone with a new save); code and logging kept.
+
 - **0.1.4, not yet tested on a phone.** Push blocks: a held block is now kinematic and moved by OriPort (glue: `OriPortBlocks`, `OriPortBlockMove`), because
   a tester's block fell through the ground the moment it was grabbed. The cause is NOT known (PITFALLS). The new movement was simulated in Unity on the PC with
   that area's block and ground. Launcher: export, import and undo-import of saves (Game page; not run yet). `OriPortLog` keeps four earlier runs. No new setup.

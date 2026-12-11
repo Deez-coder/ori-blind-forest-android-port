@@ -182,8 +182,38 @@ static partial class Program
                 case 120: case 96:
                     if (!dst["m_CastShadows"].IsDummy) dst["m_CastShadows"].AsByte = 0;
                     if (!dst["m_ReceiveShadows"].IsDummy) dst["m_ReceiveShadows"].AsByte = 0;
+                    if (cid != 199) AdjustLine(src, dst["m_Parameters"]);
                     break;
             }
+        }
+
+        // Line and trail: 5.3 has two widths and 2 or 5 evenly spaced colours; 2022 a width curve and a gradient.
+        static void AdjustLine(AssetTypeValueField src, AssetTypeValueField dst)
+        {
+            bool trail = src["m_Parameters"].IsDummy;
+            float from = (trail ? src["m_StartWidth"] : src["m_Parameters"]["startWidth"]).AsFloat, to = (trail ? src["m_EndWidth"] : src["m_Parameters"]["endWidth"]).AsFloat;
+            var keys = dst["widthCurve"]["m_Curve"]["Array"]; var list = new List<AssetTypeValueField>();
+            for (int i = 0; i < 2; i++)
+            {
+                var k = ValueBuilder.DefaultValueFieldFromArrayTemplate(keys);
+                k["time"].AsFloat = i; k["value"].AsFloat = i == 0 ? from : to;
+                k["inSlope"].AsFloat = k["outSlope"].AsFloat = to - from;
+                k["inWeight"].AsFloat = k["outWeight"].AsFloat = 1 / 3f;
+                list.Add(k);
+            }
+            keys.Children = list;
+            dst["widthMultiplier"].AsFloat = 1;
+            var colours = trail ? Enumerable.Range(0, 5).Select(i => src["m_Colors"][$"m_Color[{i}]"]).ToArray()
+                                : new[] { src["m_Parameters"]["m_StartColor"], src["m_Parameters"]["m_EndColor"] };
+            if (colours.Any(c => c["rgba"].IsDummy)) throw new InvalidDataException("line or trail colours in an unknown layout");
+            var g = dst["colorGradient"];
+            for (int i = 0; i < colours.Length; i++)
+            {
+                uint v = colours[i]["rgba"].AsUInt; var k = g[$"key{i}"];
+                k["r"].AsFloat = (v & 0xff) / 255f; k["g"].AsFloat = ((v >> 8) & 0xff) / 255f; k["b"].AsFloat = ((v >> 16) & 0xff) / 255f; k["a"].AsFloat = (v >> 24) / 255f;
+                g[$"ctime{i}"].AsUShort = g[$"atime{i}"].AsUShort = (ushort)(i * 65535 / (colours.Length - 1));
+            }
+            g["m_NumColorKeys"].AsByte = g["m_NumAlphaKeys"].AsByte = (byte)colours.Length;
         }
 
         // ParticleSystem fields renamed or restructured between 5.3 and 2022 (what Unity's own upgrade code does when it

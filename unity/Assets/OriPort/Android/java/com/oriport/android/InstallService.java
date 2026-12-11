@@ -16,6 +16,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.content.res.AssetManager;
+import android.opengl.EGL14;
+import android.opengl.EGLConfig;
+import android.opengl.EGLContext;
+import android.opengl.EGLDisplay;
+import android.opengl.EGLSurface;
+import android.opengl.GLES20;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -41,7 +47,7 @@ public class InstallService extends Service {
     static File gameDir(Context c) { return new File(c.getExternalFilesDir(null), "game"); }
     static boolean installed(Context c) { return new File(gameDir(c), "installed.txt").isFile(); }
     /* The game was set up by an older version of the app and should be set up again (Install.cs, Format). */
-    static final String FORMAT = "3";
+    static final String FORMAT = "4";
     static boolean outdated(Context c) {
         if (!installed(c)) return false;
         try (BufferedReader r = new BufferedReader(new java.io.FileReader(new File(gameDir(c), "installed.txt")))) { return !FORMAT.equals(r.readLine()); }
@@ -123,6 +129,7 @@ public class InstallService extends Service {
                 new File(getApplicationInfo().nativeLibraryDir, "liboriportconverter.so").getPath(),
                 "install", source.getPath(), kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs), "--files", list.getPath()));
         if (delete) cmd.add("--delete");
+        if (!readsDxt()) cmd.add("--etc2");
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().put("TMPDIR", getCacheDir().getPath());
         pb.environment().put("HOME", getFilesDir().getPath());
@@ -158,6 +165,23 @@ public class InstallService extends Service {
         int code = p.waitFor();
         if (code == 0) return null;
         return bad != null ? bad : "the converter stopped (" + code + "): " + last;
+    }
+
+    /* Whether this phone's GPU reads the PC's texture format. If not, the converter writes another one: Unity would unpack them, using far
+     * too much memory. True if it can't tell. */
+    private static boolean readsDxt() {
+        EGLDisplay d = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
+        int[] v = new int[2], n = new int[1];
+        EGLConfig[] c = new EGLConfig[1];
+        if (!EGL14.eglInitialize(d, v, 0, v, 1)) return true;
+        if (!EGL14.eglChooseConfig(d, new int[]{EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT, EGL14.EGL_NONE}, 0, c, 0, 1, n, 0) || n[0] == 0) return true;
+        EGLContext x = EGL14.eglCreateContext(d, c[0], EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+        EGLSurface s = EGL14.eglCreatePbufferSurface(d, c[0], new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
+        String has = EGL14.eglMakeCurrent(d, s, s, x) ? GLES20.glGetString(GLES20.GL_EXTENSIONS) : null;
+        EGL14.eglMakeCurrent(d, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
+        EGL14.eglDestroySurface(d, s);
+        EGL14.eglDestroyContext(d, x);
+        return has == null || has.contains("texture_compression_s3tc");
     }
 
     /* A folder of the APK's assets, as files: the converter is a separate program and can't read them in place. */

@@ -46,7 +46,7 @@ before a successful update is harmless.
 
 The first lifted build showed only the UI over a flat haze. Cause: the original vertex programs write their own
 depth in D3D's old convention; Unity 2022 renders with reversed Z. The translator now converts depth when a
-program doesn't use the projection's depth row.
+program's depth isn't made from the projection's depth row (2026-12-11: merely *using* that row, for fog, had fooled it, and the water was invisible).
 
 ## Listening tests that mute mixer groups prove nothing (2026-12-08)
 
@@ -196,9 +196,21 @@ tester couldn't pass the first lake). Give every object its ID first, fill them 
 
 Unity Hub was closed: it provides the licence. Start the Hub (signed in) and build again (2026-12-10).
 
-## A push block falls through the ground when grabbed (2026-12-11, cause unknown)
+## A push block falls through the ground when grabbed (2026-12-11, cause unknown, one-off)
+
+**Gone with a new save**, before the tester had the workaround: probably a bad value in that save. The workaround is off (`OriPortBlocks.Move`), logging stays.
 
 S24 Ultra, 0.1.3, sunkenGladesSpiritCavernsPushBlockIntroduction. The log has no record of the fall; on the next load, "Infinity or NaN ... pushBlockLight" (the save may
 hold it). Checked and the same as the original: the block's mesh, rigidbody and materials, layer names and collision matrix, script execution order, Sein's body. No old
 baked collision data in the meshes. The game's own push and pull, simulated in Unity on the PC, don't fall. Not checked: the game's code under HybridCLR on the phone.
 Worked around in 0.1.4, which logs "block held" and "block let go".
+
+## A test that can't fail: the water's test colours (2026-12-11)
+
+A red-to-green pattern on the water looked just like the pink sky behind it, so "no change" meant nothing. A black, blue and green one showed at once
+that the water wasn't drawn at all. Before that, the reflection picture being right had pointed away from the real fault: check that the object is
+drawn before checking what it shows.
+
+## "Again when empty" races with "destroy when empty" (2026-12-11)
+
+A stand-in that restarts an effect at zero particles must leave the scripts that end it a frame to see the zero first.

@@ -264,7 +264,11 @@ half-speed play. Confirmed in the editor (2026-12-07): see "Time-step slowdown" 
 - **936 of 963 lifted shaders write their own clip-space depth** (e.g. `z = depth * 0.000833`, D3D convention
   0 = near) instead of using the projection's depth row. Unity 2022 uses reversed Z on D3D11/Vulkan/Metal, so
   without a conversion every such object fails the depth test and the world doesn't draw (confirmed: title screen
-  was empty haze before, correct after `o.z = o.w - o.z`; GL needs `2z - w`).
+  was empty haze before, correct after `o.z = o.w - o.z`; GL needs `2z - w`). Nine of them also use the projection's z row, for fog:
+  SeinWater/Top, SeinWater/Lava, FX/Water and six FX shaders (2026-12-11).
+- **Water:** `UberWaterReflection` draws layers 22 and 28 mirrored into `_ReflectionTex`; `SeinWater/Top` has no other colour source, so without it there is no water.
+- **5.3 trails and lines:** `m_StartWidth`, `m_EndWidth`, `m_Colors` (five colours); lines `m_Parameters` (two). 2022: a width curve and a gradient.
+- **Enemies shooting from walls:** `pinkPlantSpawnerProjectile/trail` (sharedassets34), pink to gold, 1.0 to 0.3 wide.
 - Ori's colours are stored at half strength (the uber pixel shader does `rgb * tint * 2`, `alpha * 2`).
 - Atlas sprites stored rotated: `_DepthFlipScreen.y = 1` swaps U and V; sprite UVs are clamped, not wrapped.
 - Keyword variants: the post shader (`DESAT/NO_DESAT`, `MOTION_BLUR/NO_MOTION_BLUR`, `TWIRL/NO_TWIRL`) and a few

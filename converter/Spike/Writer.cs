@@ -372,9 +372,10 @@ static partial class Program
             var fmt = (TextureFormat)tf.m_TextureFormat;
             if (KeepFormat.Contains(fmt))
             {
-                // Same bytes, same mips: unchanged between 5.3 and 2022 (Unity decompresses formats a phone's GPU
-                // lacks at load; ASTC on the device is a later step).
-                tex["m_TextureFormat"].AsInt = (int)fmt;
+                // Same bytes, same mips: unchanged between 5.3 and 2022. A phone whose GPU can't read DXT gets ETC2 instead (--etc2).
+                bool etc = ToEtc2 && (fmt == TextureFormat.DXT1 || fmt == TextureFormat.DXT5);
+                if (etc) Etc2.Transcode(tf.pictureData, fmt == TextureFormat.DXT5);
+                tex["m_TextureFormat"].AsInt = etc ? fmt == TextureFormat.DXT5 ? 47 : 45 : (int)fmt;      // ETC2_RGBA8, ETC2_RGB
                 tex["m_MipCount"].AsInt = tf.m_MipCount;
                 tex["m_IsReadable"].AsBool = tf.m_IsReadable;
                 tex["m_CompleteImageSize"].AsUInt = (uint)tf.pictureData.Length;
