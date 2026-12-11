@@ -22,7 +22,9 @@ public class OriPortStart : MonoBehaviour
         string files = Application.persistentDataPath, dir = Path.Combine(files, "game");
         if (File.Exists(Path.Combine(files, "dll-test"))) { gameObject.AddComponent<GameDllTest>(); Destroy(this); yield break; }   // development
         DontDestroyOnLoad(gameObject);
-        Screen.orientation = ScreenOrientation.LandscapeLeft;
+        Screen.autorotateToPortrait = Screen.autorotateToPortraitUpsideDown = false;
+        Screen.autorotateToLandscapeLeft = Screen.autorotateToLandscapeRight = true;
+        Screen.orientation = ScreenOrientation.AutoRotation;     // either way sideways, as the phone is held
         if (!File.Exists(Path.Combine(dir, "installed.txt"))) { Fail("The game isn't set up yet. Go back to the launcher.", null); yield break; }
 
         // Generic code over the app's own types that only the game uses.

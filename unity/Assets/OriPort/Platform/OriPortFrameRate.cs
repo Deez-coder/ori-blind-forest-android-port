@@ -15,6 +15,10 @@ public sealed class OriPortFrameRate : MonoBehaviour
 
     float m_Next, m_Time, m_Worst;
     int m_Frames, m_Slow;
+    // Where the time goes (FrameTimingManager): the game's code and Unity's work on the main thread, and the thread that sends the drawing to the GPU.
+    readonly FrameTiming[] m_Timing = new FrameTiming[1];
+    double m_Main, m_Render, m_MainWorst, m_SlowMain;
+    int m_Timed, m_SlowTimed, m_Gc = -1;
 
     public static void Create()
     {
@@ -30,14 +34,34 @@ public sealed class OriPortFrameRate : MonoBehaviour
         return Mathf.Max(60, Mathf.CeilToInt(hz / Mathf.Floor(hz / 59f) - 0.1f));
     }
 
+    // "main thread 9.1 ms (slow frames 21.0, worst 40), render thread 3.2 ms, 2 memory cleanups": a slow frame with a short main thread was waiting for the GPU.
+    string Where()
+    {
+        int gc = GC.CollectionCount(0), cleanups = m_Gc < 0 ? 0 : gc - m_Gc;
+        m_Gc = gc;
+        string s = m_Timed == 0 ? "" : ", main thread " + (m_Main / m_Timed).ToString("0.0") + " ms" + (m_SlowTimed == 0 ? "" : " (slow frames " + (m_SlowMain / m_SlowTimed).ToString("0.0") + ")")
+            + ", worst " + m_MainWorst.ToString("0") + ", render thread " + (m_Render / m_Timed).ToString("0.0") + " ms";
+        m_Main = m_Render = m_MainWorst = m_SlowMain = 0; m_Timed = m_SlowTimed = 0;
+        return s + ", " + cleanups + " memory cleanups";
+    }
+
     void Update()
     {
         float dt = Time.unscaledDeltaTime;
+        FrameTimingManager.CaptureFrameTimings();
+        bool timed = FrameTimingManager.GetLatestTimings(1, m_Timing) > 0 && m_Timing[0].cpuMainThreadFrameTime > 0.0;
         if (dt < 1f)        // not the time the game was away
         {
             m_Time += dt; m_Frames++;
             if (dt > m_Worst) m_Worst = dt;
             if (dt > 0.02f) m_Slow++;
+            if (timed)
+            {
+                double main = m_Timing[0].cpuMainThreadFrameTime;
+                m_Timed++; m_Main += main; m_Render += m_Timing[0].cpuRenderThreadFrameTime;
+                if (main > m_MainWorst) m_MainWorst = main;
+                if (dt > 0.02f) { m_SlowTimed++; m_SlowMain += main; }
+            }
         }
         if (Time.unscaledTime < m_Next) return;
         m_Next = Time.unscaledTime + 1f;
@@ -45,6 +69,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
         float hz = ScreenRate == null ? 0f : ScreenRate();
         int target = Target(hz);
         if (Application.targetFrameRate != target) Application.targetFrameRate = target;     // the game sets 60 itself, too
+        OriPortScreen.Keep();
         if (Mathf.Abs(hz - Hz) > 1f) { Hz = hz; Debug.Log("[OriPort] screen " + hz.ToString("0.#") + " Hz, target " + target + " fps"); }
 
         if (m_Time < 30f) return;
@@ -52,7 +77,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
         try { phone = OriPortPerfOverlay.PhoneStats == null ? null : OriPortPerfOverlay.PhoneStats(); } catch (Exception) { }
         var w = phone == null ? new string[0] : phone.Split('|');
         Debug.Log("[OriPort] speed: " + (m_Frames / m_Time).ToString("0.0") + " fps, " + m_Slow + " slow frames, slowest " + (m_Worst * 1000f).ToString("0") + " ms"
-                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])));
+                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])) + Where());
         m_Time = m_Worst = 0f; m_Frames = m_Slow = 0;
     }
 }

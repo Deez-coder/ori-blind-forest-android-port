@@ -5,6 +5,15 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **0.1.11. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Stretched picture after starting upright (tester A: "it first loads up Unity logo and then it rotates"):** the project allowed portrait
+    (`allowedAutorotateToPortrait`, auto-rotation), which Unity applies before our code, at the start logo. Now sideways only from the first frame (`HclrBuild`),
+    either side (`OriPortStart`: auto-rotation instead of `LandscapeLeft`), and `OriPortScreen.Keep` asks for the chosen size again if the picture has another.
+  - **Frame drops (tester A, 0.1.10 at 0.70 scale: 52-60 fps, drops in upperGladesSpider*/Swarm and thornfeltSwamp):** the phone reported thermal status 3 ("severe") from about
+    90 s on. Speed lines now also give main and render thread times (all frames and slow frames), the worst main-thread frame and memory cleanups, to tell CPU from GPU.
+  - `Il2CppCompilerConfiguration.Master` set, but no effect seen (link still `-Os`, no `-flto`, same libil2cpp size).
+  - `OriPortBadPositions` searches all bodies once a second again (was 4 times since 0.1.10).
+
 - **0.1.10. No new setup from 0.1.5.** The rock below the maces works again (reported by the user, 2026-12-11).
   - **Rock below the maces, 0.1.9 did not help (tester A):** the log shows a hanging vine (`lianaRed`) broken from the moment the save loads. `OriPortBadPositions` now resets such a
     rope with the game's `ResetPhysicalSystemToTheOriginalState`, and guards Sein (the light), whose shots can carry NaN on. Same thing logged only twice.

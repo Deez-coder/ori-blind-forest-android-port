@@ -35,10 +35,23 @@ public static class OriPortScreen
         return "";
     }
 
+    /// <summary>The size last asked for on a phone; 0 for the screen's own.</summary>
+    public static Vector2Int Wanted;
+
+    /// <summary>Asks again if the picture's size is not the one asked for (it was set while the phone was upright).</summary>
+    public static void Keep()
+    {
+        if (!Phone || Wanted.x == 0 || Screen.width == Wanted.x && Screen.height == Wanted.y) return;
+        if (Screen.width < Screen.height) return;       // still turning
+        Debug.Log("[OriPort] picture " + Screen.width + "x" + Screen.height + ", asked for " + Wanted.x + "x" + Wanted.y + " again");
+        Screen.SetResolution(Wanted.x, Wanted.y, FullScreenMode.FullScreenWindow);
+    }
+
     /// <summary>In place of Screen.SetResolution.</summary>
     public static void Set(int width, int height, bool fullScreen)
     {
         if (!Phone) { Screen.SetResolution(width, height, fullScreen); return; }
+        Wanted = new Vector2Int(width, height);
         Screen.SetResolution(width, height, FullScreenMode.FullScreenWindow);
         if (OriPortPaths.ConfigDir == null) return;
         string path = Path.Combine(OriPortPaths.ConfigDir, "graphics.ini"), line = "resolution_scale = " + ((float)height / NativeHeight).ToString("0.00", CultureInfo.InvariantCulture);

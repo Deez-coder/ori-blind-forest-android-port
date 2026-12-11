@@ -157,6 +157,15 @@ public static class HclrBuild
         // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).
         PlayerSettings.stripEngineCode = false;
         PlayerSettings.enableFrameTimingStats = true;      // the performance overlay's CPU and GPU times
+        // Sideways only, from the first frame: Unity applies these before any code of ours runs (the start logo), and the project allowed portrait,
+        // so a phone held upright showed the logo upright, then turned, and the picture could stay stretched.
+        PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+        PlayerSettings.allowedAutorotateToPortrait = false;
+        PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+        PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+        PlayerSettings.allowedAutorotateToLandscapeRight = true;
+        // Meant as faster native code (the interpreter too). In 0.1.11 the link still shows -Os and no -flto, libil2cpp.so is the same size: no effect seen.
+        PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.Android, Il2CppCompilerConfiguration.Master);
         // Converted shaders are GLSL ES 3.00 text.
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });

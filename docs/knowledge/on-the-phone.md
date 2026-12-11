@@ -35,3 +35,14 @@ tablet set to 60 Hz it is a smooth 60. Swappy rounds the target of 60 down to a 
 The 60 at rest is most likely the screen dropping to 60 Hz when nobody touches it, as Android tablets do. Since 0.1.7 `OriGameActivity.askForSixty` asks for a 60 Hz (else
 120 Hz) display mode, and `OriPortFrameRate` sets the target to the lowest rate from 60 up that the screen's rate allows (72 at 144 Hz, 90 at 90 Hz) where the request is
 ignored. On 0.1.7 the tester's tablet, set to 90 Hz, shows 90 fps: the 60 Hz request was apparently ignored and the fallback target did the work. It logs the screen's rate when it changes and the frame rate, slow frames and heat about every 30 s of play.
+
+### Stretched picture when started upright (2026-12-12, fixed in 0.1.11, not confirmed yet)
+
+The manifest locked the game to `sensorLandscape`, but the Unity project still allowed portrait (`allowedAutorotateToPortrait = 1`, default orientation auto-rotation).
+Unity applies those itself as the player starts, before any script: a phone held upright showed the Unity logo upright, then turned when `OriPortStart` set
+`LandscapeLeft`, and the picture (`Screen.SetResolution` at boot when the scale is below 100%) could stay stretched. "Sometimes" = only when started upright.
+
+### Frame drops and heat (2026-12-12, tester A's S24 Ultra on 0.1.10, open)
+
+52-60 fps over 16 minutes at 0.70 resolution scale; drops in upperGladesSpider*/Swarm and thornfeltSwamp areas. Android's thermal status was 3 ("severe") from about 90 s on,
+even when the reported temperature fell to 23 C, so the phone was throttled. The game itself has no quality levels (only Motion Blur and vsync in `GameSettings`).

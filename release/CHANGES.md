@@ -2,6 +2,14 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 0.1.11 (2026-12-12)
+
+- Fixed: starting the game with the phone held upright could leave the picture stretched (the Unity logo showed upright, then turned).
+- Rocks and ropes are checked a bit less often, so that check costs less time.
+- The exported logs now say what makes slow frames slow, to work on the frame drops.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.10 (2026-12-11)
 
 - Should fix the rock below the spinning maces in Sunken Glades, also in saves where it's already stuck: a broken hanging vine nearby upset the game's physics, and the save kept it.

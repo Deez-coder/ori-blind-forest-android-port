@@ -1,7 +1,7 @@
 // OriPort game glue. GPL-3.0-or-later.
 // Things with a rigidbody sometimes get a position that is not a number (cause unknown, docs/knowledge/the-game.md); it may upset the physics of
 // things around it, and a save may keep it. Such a thing goes back to where it last was, or starts over, and the log says what it was doing.
-// Characters, enemies, push blocks and ropes are looked at every physics step, everything else four times a second. Also logs grabs near a block that
+// Characters, enemies, push blocks and ropes are looked at every physics step, everything else once a second (the search for them costs time). Also logs grabs near a block that
 // don't work.
 using System.Collections.Generic;
 using Game;
@@ -44,7 +44,7 @@ public class OriPortBadPositions : MonoBehaviour
         if (m_failed) return;
         try
         {
-            if (Time.unscaledTime >= m_next) { m_next = Time.unscaledTime + 0.25f; LookAtAll(); }
+            if (Time.unscaledTime >= m_next) { m_next = Time.unscaledTime + 1f; LookAtAll(); }
             else for (int i = 0; i < m_often.Count; i++) if (m_often[i].Rigid != null) Look(m_often[i]);
             LookAtLight();
             LookAtBlocks();
