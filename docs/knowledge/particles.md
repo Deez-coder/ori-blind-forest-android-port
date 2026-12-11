@@ -58,4 +58,4 @@ A stand-in that restarts an effect at zero particles must leave the scripts that
 `ParticleSystem.emissionRate = value` is `emission.rateOverTime = value` in 2022: the curve that makes a 0.2 s burst becomes a constant rate. `DetachOnKill.OnPoolSpawned`
 writes the rate back each time the pool reuses an effect (`deadCreepExplode*`, `deadEnemyWaterExplode`, `energyPlantExplode`...), so they sprayed until removed, 3-5 s.
 All 11 calls now go to `OriPortParticles.SetRate` (`CodeUpdate.cs`). Found by reading the code; the first theory (the entry above) was about other emitters.
-Not yet seen on a phone.
+Confirmed on the S24 Ultra by the user.

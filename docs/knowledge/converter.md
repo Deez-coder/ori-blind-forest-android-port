@@ -56,4 +56,4 @@ phone. Own hashes (`Hashes.cs`); give Cecil's resolver every folder; `netstandar
 ## Code fixes without a new setup (2026-12-11)
 
 `CodeUpdate.cs` (`codeupdate <dlls dir>`) patches the installed `Assembly-CSharp.dll` again; `dlls/code.txt` holds `CodeVersion`, which must equal `InstallService.CODE`.
-The launcher runs it at Play when they differ. Each fix must be idempotent. Data changes still need `Install.Format`. Tested on the PC only.
+The launcher runs it at Play when they differ. Each fix must be idempotent. Data changes still need `Install.Format`. Confirmed on the S24 Ultra.

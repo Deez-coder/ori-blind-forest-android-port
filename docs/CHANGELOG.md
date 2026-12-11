@@ -5,9 +5,9 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **0.1.6, not yet tried on a phone. No new setup from 0.1.5.**
+- **0.1.6. No new setup from 0.1.5.** All four confirmed on the S24 Ultra.
   - **Gibs that kept going:** `emissionRate` replaced the burst's curve (`knowledge/particles.md`). The 0.1.5 fix was for other emitters.
-  - **Code updates:** the launcher patches the installed game code again at the first Play (`CodeUpdate.cs`). Tested on the PC.
+  - **Code updates:** the launcher patches the installed game code again at the first Play (`CodeUpdate.cs`).
   - **Dead button in the prologue:** ability buttons wait for the Spirit Flame (`OriPortTouchState`).
   - **Touch stick:** its base stays where the finger landed; the knob stays inside the ring (user request).
 - **Also in 0.1.6:** setting up again is always possible (Game page, below Saves; user request: it must always be there). The
