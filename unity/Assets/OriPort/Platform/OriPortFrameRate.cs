@@ -18,13 +18,15 @@ public sealed class OriPortFrameRate : MonoBehaviour
     // Where the time goes (FrameTimingManager): the game's code and Unity's work on the main thread, and the thread that sends the drawing to the GPU.
     readonly FrameTiming[] m_Timing = new FrameTiming[1];
     double m_Main, m_Render, m_MainWorst, m_SlowMain;
-    int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls, m_StallsNow;
+    int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls, m_StallsNow, m_GcFrame = -1;
 
     public static void Create()
     {
         var go = new GameObject("OriPort frame rate") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(go);
         go.AddComponent<OriPortFrameRate>();
+        Debug.Log("[OriPort] memory cleanup: " + (UnityEngine.Scripting.GarbageCollector.isIncremental ? "incremental, " + (UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1000000f).ToString("0.#") + " ms a frame" : "all at once") +
+                  ", mode " + UnityEngine.Scripting.GarbageCollector.GCMode);
     }
 
     /// <summary>The lowest rate the screen can show that is not below 60.</summary>
@@ -50,6 +52,9 @@ public sealed class OriPortFrameRate : MonoBehaviour
         float dt = Time.unscaledDeltaTime;
         FrameTimingManager.CaptureFrameTimings();
         bool timed = FrameTimingManager.GetLatestTimings(1, m_Timing) > 0 && m_Timing[0].cpuMainThreadFrameTime > 0.0;
+        int gcNow = GC.CollectionCount(0);
+        bool gcHere = m_GcFrame >= 0 && gcNow != m_GcFrame;     // a memory cleanup ended since the last frame
+        m_GcFrame = gcNow;
         if (dt < 1f)        // not the time the game was away
         {
             m_Time += dt; m_Frames++;
@@ -63,11 +68,13 @@ public sealed class OriPortFrameRate : MonoBehaviour
                 if (dt > 0.02f) { m_SlowTimed++; m_SlowMain += main; }
             }
             // A long frame: what was going on. Not during the shader warm-up (all its frames are long); at most 12 per 30 s, 300 in all.
-            if (dt > 0.1f && !OriPortShaderWarmup.Running && m_StallsNow < 12 && m_Stalls < 300 && Time.realtimeSinceStartup > 20f)
+            // Within 10 s of Ori dying or a checkpoint coming back, shorter ones too (over 40 ms).
+            bool afterDeath = (OriPortMark.What == "Ori died" || OriPortMark.What == "checkpoint restored") && Time.realtimeSinceStartup - OriPortMark.When < 10f;
+            if ((dt > 0.1f || afterDeath && dt > 0.04f) && !OriPortShaderWarmup.Running && m_StallsNow < 12 && m_Stalls < 300 && Time.realtimeSinceStartup > 20f)
             {
                 m_Stalls++; m_StallsNow++;
                 Debug.Log("[OriPort] stall " + (dt * 1000f).ToString("0") + " ms" + (timed ? ", main thread " + m_Timing[0].cpuMainThreadFrameTime.ToString("0") + " ms, render thread " +
-                          m_Timing[0].cpuRenderThreadFrameTime.ToString("0") + " ms" : "") + OriPortMark.Since() + ", " + GC.CollectionCount(0) + " cleanups so far");
+                          m_Timing[0].cpuRenderThreadFrameTime.ToString("0") + " ms" : "") + OriPortMark.Since() + (gcHere ? ", a memory cleanup in this frame" : "") + ", " + gcNow + " cleanups so far");
             }
         }
         if (Time.unscaledTime < m_Next) return;

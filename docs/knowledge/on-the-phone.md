@@ -58,3 +58,9 @@ whatever the frame rate. The game's VSync option sets `QualitySettings.vSyncCoun
 Two testers (tester C: Mali-G57 at 0.60 scale; tester D: Adreno 829 at 1.00) report short drops on new areas and cutscene starts. tester D's 30 s lines in the kuroAttack cutscene scenes:
 worst main-thread frame 2-3.4 s while the render thread averaged 5 ms; elsewhere a steady 60. The converted game has ~3500 shaders (4439 objects, 36 MB), 909 with 7
 keywords; on GLES Unity compiles a program at first draw. 1.0.0 warms them all once (`OriPortShaderWarmup`, 64 s on the S24 Ultra, Unity's on-disk cache grew 6 to 15 MB and the next start skipped it); whether it fixes the cutscene stalls waits for a tester.
+
+### Stutter on death (2026-12-12, tester B's Xiaomi tablet, open)
+
+At death the game fades to black, `Fader.OnFadeInFinished` runs `Resources.UnloadUnusedAssets` (at most every 10 s), and `RestoreCheckpointController` loads
+every active scene's saved state. In 1.0.1's log the deaths themselves gave only 30-90 ms frames; every stall over 100 ms (also in normal play) came with
+a GC run. `FrameTimingManager.GetLatestTimings` describes a frame a few frames back, so its main/render times in a stall line are not that frame's.

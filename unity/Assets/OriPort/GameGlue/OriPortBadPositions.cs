@@ -11,7 +11,7 @@ public class OriPortBadPositions : MonoBehaviour
 {
     public static void Install()
     {
-        Game.Checkpoint.Events.OnPostRestore.Add(() => OriPortMark.Set("checkpoint restored"));
+        Game.Checkpoint.Events.OnPostRestore.Add(() => { OriPortMark.Set("checkpoint restored"); Debug.Log("[OriPort] checkpoint restored"); });
         var go = new GameObject("OriPort bad positions");
         DontDestroyOnLoad(go);
         go.AddComponent<OriPortBadPositions>();

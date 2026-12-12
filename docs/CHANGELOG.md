@@ -5,6 +5,17 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.2. No new setup from 0.1.5.** Logging only, not run on a phone yet.
+  - **tester B's 1.0.1 log (2 deaths):** no frame over 100 ms at or after either death; the speed line covering the first has 16 slow frames up to
+    83 ms (4-7 elsewhere), so the death stutter is a burst of 30-90 ms frames. Each stall over 100 ms (117-550 ms, also in plain play) comes with the
+    GC count going up by one. The main/render times in stall lines stay ~10 ms: `FrameTimingManager` reports a frame from a few frames back, so they
+    don't describe the stalled frame `?`. "checkpoint restored" never showed as the last event (scene requests come right after it, or it didn't fire `?`).
+    The three intro scenes (`sunkenGladesIntroSplitA`, `...IntroBackground`, `...BackgroundB`) are asked for about 5.4 s after each death and after
+    loading a save, wherever Ori is; reopening them caused no stall over 100 ms.
+  - `ProjectSettings` has `gcIncremental: 1`; whether it is in effect with HybridCLR 9.1.0 on the phone is unknown: the boot now logs it.
+  - Stall lines: frames over 40 ms within 10 s of "Ori died"/"checkpoint restored", and "a memory cleanup in this frame" when the GC count changed.
+    "checkpoint restored" is also its own line.
+
 - **1.0.1. No new setup from 0.1.5.** Not run on a phone yet.
   - **Stutter on death (tester B, Xiaomi 25097RP43G / Adreno 825, 1.0.0):** his warm-up worked (3,718 shaders in 103 s) but used up all 60 stall lines,
     so gameplay had none. Speed lines show 100-233 ms frames, and `sunkenGladesIntroSplitA`, `...IntroBackground` and `...BackgroundB` reopen at
