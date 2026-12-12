@@ -5,7 +5,17 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.0:** the same code as 0.1.12, numbered for release (the user's request), to give out once 0.1.12's testers confirm. Not run on a phone yet.
+- **1.0.0 (rebuilt; the first 1.0.0 was the same as 0.1.12, never given out, deleted with its tag at the user's request). No new setup from 0.1.5.**
+  - **0.1.12's warm-up barely worked:** on the S24 Ultra it found 23 shaders in 2 s. The converted shared bundles list one asset each
+    (`assets/oriport/shared/<name>`, its preload covering every object), so `LoadAllAssets<Shader>()` returns almost nothing; the game's own list
+    (`shaderPrewarm`, level 302, with `sharedassets302`) is not converted (left out in Step 8, `ilpatch` skips `UberShaderPrewarmer`).
+  - Now each shared bundle not already open is loaded whole (`LoadAllAssetsAsync`), its new shaders found with `Resources.FindObjectsOfTypeAll<Shader>()`,
+    warmed (none + each single keyword), and the bundle unloaded. Marker `shaders-ready.txt` (stamp, then "done" or the next bundle): a skip carries on.
+  - **S24 Ultra (Adreno 750), verified:** 3,718 shaders, 5,923 variants in 64 s (27 s loading), memory back to 329 MB after; UnityShaderCache grew
+    6.0 to 15.4 MB, so Unity does keep compiled programs. Second start: no warm-up, title 1.3 s after start. Save loaded: 60 fps, 0 slow frames in 30 s;
+    two stalls (516, 366 ms) at scene requests during the loading screen with small main-thread time: loading, not shaders. Cutscene stalls not tried
+    (needs real play): waiting for tester D/tester C.
+  - Known: stall lines are also written during the warm-up (it runs past the 20 s mark), using up part of the 60-line budget once.
 - **0.1.12. No new setup from 0.1.5.** Not run on a phone yet.
   - **Short drops on new areas and cutscene starts (tester C, Mali-G57; tester D, OnePlus CPH2767 / Adreno 829):** tester D's speed lines show main-thread frames of 2-3 s in the
     kuroAttack cutscene scenes while the render thread averaged 5 ms. Likely `?` first-use shader compiles (GLES compiles at first draw; ~3500 shaders, 909 with

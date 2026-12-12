@@ -4,7 +4,10 @@ Every version given out has its own number, newest first. The number is at the t
 
 ## 1.0.0 (2026-12-12)
 
-The first release: the same app as 0.1.12, numbered for release. Give it out once 0.1.12's testers confirm the frame drops are better.
+The first release.
+
+- The graphics warm-up from 0.1.12 now really covers the whole game (in 0.1.12 it only found a few dozen of the game's shaders). It runs once, the
+  first time the game starts after this update: a few minutes, with a progress line. Tap to skip for now; it carries on where it was next time.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 

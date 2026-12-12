@@ -57,4 +57,4 @@ whatever the frame rate. The game's VSync option sets `QualitySettings.vSyncCoun
 
 Two testers (tester C: Mali-G57 at 0.60 scale; tester D: Adreno 829 at 1.00) report short drops on new areas and cutscene starts. tester D's 30 s lines in the kuroAttack cutscene scenes:
 worst main-thread frame 2-3.4 s while the render thread averaged 5 ms; elsewhere a steady 60. The converted game has ~3500 shaders (4439 objects, 36 MB), 909 with 7
-keywords; on GLES Unity compiles a program at first draw. 0.1.12 warms them all once (`OriPortShaderWarmup`); not yet known whether that was the cause.
+keywords; on GLES Unity compiles a program at first draw. 1.0.0 warms them all once (`OriPortShaderWarmup`, 64 s on the S24 Ultra, Unity's on-disk cache grew 6 to 15 MB and the next start skipped it); whether it fixes the cutscene stalls waits for a tester.
