@@ -5,7 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.2. No new setup from 0.1.5.** Logging only, not run on a phone yet.
+- **tester B's 1.0.2 log (2026-12-12, Xiaomi 25097RP43G, 3 deaths):** GC is incremental (3 ms a frame, mode Enabled), so HybridCLR 9.1.0 keeps it.
+  Each death: "checkpoint restored" 1.04 s after "Ori died", and that one frame takes 50 ms; no other frame over 40 ms in the 10 s after (the intro
+  scenes reopening included). Stalls of 100-150 ms without a GC run come 3-8 s before two of the deaths, 16-24 s into upperGladesSpiderCavernPuzzle,
+  with nothing else logged; cause unknown. The 583-733 ms stalls with a GC are at loading the save.
+- **1.0.2. No new setup from 0.1.5.** Logging only, run by tester B.
   - **tester B's 1.0.1 log (2 deaths):** no frame over 100 ms at or after either death; the speed line covering the first has 16 slow frames up to
     83 ms (4-7 elsewhere), so the death stutter is a burst of 30-90 ms frames. Each stall over 100 ms (117-550 ms, also in plain play) comes with the
     GC count going up by one. The main/render times in stall lines stay ~10 ms: `FrameTimingManager` reports a frame from a few frames back, so they

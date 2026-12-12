@@ -64,3 +64,5 @@ keywords; on GLES Unity compiles a program at first draw. 1.0.0 warms them all o
 At death the game fades to black, `Fader.OnFadeInFinished` runs `Resources.UnloadUnusedAssets` (at most every 10 s), and `RestoreCheckpointController` loads
 every active scene's saved state. In 1.0.1's log the deaths themselves gave only 30-90 ms frames; every stall over 100 ms (also in normal play) came with
 a GC run. `FrameTimingManager.GetLatestTimings` describes a frame a few frames back, so its main/render times in a stall line are not that frame's.
+1.0.2: GC is incremental with HybridCLR 9.1.0 (3 ms slices); the checkpoint restore itself is one 50 ms frame; 100-150 ms stalls without GC came in the spider cave
+shortly before deaths, cause unknown.
