@@ -447,7 +447,7 @@ public class OriLauncherActivity extends KitActivity {
     /* The game's log, this app's own logcat (Android shows an app only its own lines), the settings and what phone it is. */
     void exportLogs(Uri out) throws Exception {
         try (ZipOutputStream z = new ZipOutputStream(getContentResolver().openOutputStream(out))) {
-            String info = "app " + appVersion() + "\nandroid " + Build.VERSION.RELEASE + " (api " + Build.VERSION.SDK_INT + ")\n"
+            String info = "app " + appVersion() + " (code " + appCode() + ")\nandroid " + Build.VERSION.RELEASE + " (api " + Build.VERSION.SDK_INT + ")\n"
                     + "phone " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                     + (Build.VERSION.SDK_INT >= 31 ? "chip " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL + "\n" : "")
                     + "abi " + String.join(" ", Build.SUPPORTED_ABIS) + "\n"

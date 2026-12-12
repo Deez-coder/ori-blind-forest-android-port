@@ -292,6 +292,14 @@ public abstract class KitActivity extends Activity {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "?"; }
     }
 
+    /* The Android version code (release/VERSION's second number): tells apart two builds with the same name. */
+    public long appCode() {
+        try {
+            android.content.pm.PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return android.os.Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode;
+        } catch (Exception e) { return -1; }
+    }
+
     /* ------------------------------------------------------------ dialogs and background work */
     public void confirm(String question, String verb, Runnable yes) {
         new AlertDialog.Builder(this).setMessage(question).setPositiveButton(verb, (d, w) -> yes.run()).setNegativeButton("Cancel", null).show();

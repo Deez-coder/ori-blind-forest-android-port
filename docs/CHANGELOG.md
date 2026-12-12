@@ -5,6 +5,8 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **Next build (not built yet):** the log's info.txt says "app <name> (code <version code>)" (`KitActivity.appCode`), at the user's request, so two
+  builds with the same name can be told apart. Until then: the third 1.0.0 is the one whose log has "loading in the background at BelowNormal".
 - **1.0.0 (third build of that number, at the user's request: "make the new build as 1.0.0 since it will probably be the release"; version code 19,
   installs over 1.0.1/1.0.2; the second 1.0.0 went to tester B and is replaced). No new setup from 0.1.5.** Not run on a phone yet.
   - **Stutter when falling onto spikes (tester B's video: the drop is the moment he falls and dies):** in both 1.0.1/1.0.2 logs
