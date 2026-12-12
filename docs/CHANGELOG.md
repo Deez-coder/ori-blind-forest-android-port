@@ -5,7 +5,18 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **Next build (not built yet):** the log's info.txt says "app <name> (code <version code>)" (`KitActivity.appCode`), at the user's request, so two
+- **1.0.3. No new setup from 0.1.5.** Logging only, not run on a phone yet.
+  - **tester B's log of the third 1.0.0 (3 deaths on spikes, "didn't work"):** BelowNormal was in effect. Each death: "asking for
+    upperGladesSpiderIntroduction" 1.5-2 s before (falling in), one 50 ms frame at "checkpoint restored", and 83 ms frames in the speed lines near
+    the intro scenes reopening ~4 s after the restore; no frame over 100 ms within seconds of a death. The overlay's fps uses unscaledDeltaTime,
+    so the drop he sees is real frames.
+  - Why the intro scenes: `ScenesManager.FixedUpdate` → `UpdateScenes` → `AdditivelyLoadScenesAtPosition(CurrentCameraTargetPositionExtrapolated)`
+    loads every scene under the camera target (plus `IncludedScenes`); `UpdatePosition` only moves that position while `UI.Cameras.Current.Target`
+    is set (subagent reading of the decompiled code, `?` until logged).
+  - Logging: frames over 25 ms in the 4 s before and 10 s after each death, two lines per death ("*" = GC ended in that frame), from a 512-frame
+    history in `OriPortFrameRate`; at each scene request the glue logs the camera target position, the camera's target, Ori's position and
+    `GameStateMachine.CurrentState` (80 lines).
+- **In 1.0.3:** the log's info.txt says "app <name> (code <version code>)" (`KitActivity.appCode`), at the user's request, so two
   builds with the same name can be told apart. Until then: the third 1.0.0 is the one whose log has "loading in the background at BelowNormal".
 - **1.0.0 (third build of that number, at the user's request: "make the new build as 1.0.0 since it will probably be the release"; version code 19,
   installs over 1.0.1/1.0.2; the second 1.0.0 went to tester B and is replaced). No new setup from 0.1.5.** Not run on a phone yet.

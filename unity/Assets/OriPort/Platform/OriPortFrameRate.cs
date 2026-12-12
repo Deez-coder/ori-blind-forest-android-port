@@ -20,6 +20,58 @@ public sealed class OriPortFrameRate : MonoBehaviour
     double m_Main, m_Render, m_MainWorst, m_SlowMain;
     int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls, m_StallsNow, m_GcFrame = -1;
 
+    // The last frames (end time, length, memory cleanup in it), so a death can show what came just before it, and what came in the 10 s after.
+    const int Kept = 512;
+    readonly float[] m_At = new float[Kept], m_Len = new float[Kept];
+    readonly bool[] m_GcAt = new bool[Kept];
+    int m_Next_;
+    float m_DeathSeen = -1f, m_DeathAt = -1f;
+    readonly System.Text.StringBuilder m_After = new System.Text.StringBuilder();
+    int m_AfterCount, m_Deaths;
+
+    static string Frame(float rel, float len, bool gc) { return " " + (rel >= 0f ? "+" : "") + rel.ToString("0.00") + "s " + (len * 1000f).ToString("0") + (gc ? "ms*" : "ms"); }
+
+    // Frames over 25 ms around a death, two lines per death (at most 40 deaths). "*": a memory cleanup ended in that frame.
+    void AroundDeath(float now, float dt, bool gc)
+    {
+        if (OriPortMark.What == "Ori died" && OriPortMark.When != m_DeathSeen)
+        {
+            m_DeathSeen = OriPortMark.When;
+            if (m_DeathAt >= 0f) EndAfter();
+            m_DeathAt = OriPortMark.When;
+            if (m_Deaths++ < 40)
+            {
+                var b = new System.Text.StringBuilder("[OriPort] frames over 25 ms in the 4 s before Ori died:");
+                int n = 0;
+                for (int i = 1; i <= Kept; i++)
+                {
+                    int k = (m_Next_ - i + Kept) % Kept;
+                    if (m_At[k] <= 0f || m_At[k] < m_DeathAt - 4f) break;
+                    if (m_Len[k] > 0.025f) n++;
+                }
+                // Oldest first.
+                for (int i = Kept; i >= 1; i--)
+                {
+                    int k = (m_Next_ - i + Kept) % Kept;
+                    if (m_At[k] <= 0f || m_At[k] < m_DeathAt - 4f || m_Len[k] <= 0.025f) continue;
+                    b.Append(Frame(m_At[k] - m_DeathAt, m_Len[k], m_GcAt[k]));
+                }
+                Debug.Log(n == 0 ? "[OriPort] no frames over 25 ms in the 4 s before Ori died" : b.ToString());
+            }
+            m_After.Length = 0; m_AfterCount = 0;
+        }
+        m_At[m_Next_] = now; m_Len[m_Next_] = dt; m_GcAt[m_Next_] = gc; m_Next_ = (m_Next_ + 1) % Kept;
+        if (m_DeathAt < 0f) return;
+        if (now - m_DeathAt > 10f) { EndAfter(); return; }
+        if (dt > 0.025f && m_AfterCount < 60) { m_After.Append(Frame(now - m_DeathAt, dt, gc)); m_AfterCount++; }
+    }
+
+    void EndAfter()
+    {
+        if (m_Deaths <= 40) Debug.Log(m_AfterCount == 0 ? "[OriPort] no frames over 25 ms in the 10 s after Ori died" : "[OriPort] frames over 25 ms in the 10 s after Ori died:" + m_After);
+        m_DeathAt = -1f; m_After.Length = 0; m_AfterCount = 0;
+    }
+
     public static void Create()
     {
         var go = new GameObject("OriPort frame rate") { hideFlags = HideFlags.HideAndDontSave };
@@ -55,6 +107,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
         int gcNow = GC.CollectionCount(0);
         bool gcHere = m_GcFrame >= 0 && gcNow != m_GcFrame;     // a memory cleanup ended since the last frame
         m_GcFrame = gcNow;
+        if (dt < 1f && !OriPortShaderWarmup.Running) AroundDeath(Time.realtimeSinceStartup, dt, gcHere);
         if (dt < 1f)        // not the time the game was away
         {
             m_Time += dt; m_Frames++;

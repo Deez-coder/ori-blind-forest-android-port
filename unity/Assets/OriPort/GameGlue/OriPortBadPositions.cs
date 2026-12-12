@@ -40,6 +40,24 @@ public class OriPortBadPositions : MonoBehaviour
     int m_logged, m_grabs, m_blockLines;
     bool m_failed;
 
+    // For the log: where the scene manager is looking when a scene is asked for (it loads what lies under the camera's target), and the game state.
+    // Some scenes far from Ori (the Sunken Glades intro ones) come in about 4 s after every checkpoint restore. At most 80 lines.
+    float m_askSeen = -1f;
+    int m_asks;
+    void LookAtSceneAsks()
+    {
+        if (OriPortMark.When == m_askSeen || OriPortMark.What == null || !OriPortMark.What.StartsWith("asking for ")) return;
+        m_askSeen = OriPortMark.When;
+        if (m_asks++ >= 80) return;
+        var cam = UI.Cameras.Current;
+        var m = Core.Scenes.Manager;
+        var sein = Characters.Sein;
+        var state = GameStateMachine.Instance;
+        Debug.Log("[OriPort] " + OriPortMark.What + ": camera target " + (m == null ? "?" : m.CurrentCameraTargetPositionExtrapolated.ToString("0")) +
+                  (cam == null ? ", no camera" : cam.Target == null ? ", camera has no target" : ", camera on " + cam.Target.name + " at " + ((Vector2)cam.Target.position).ToString("0")) +
+                  ", Ori at " + (sein == null ? "?" : ((Vector2)sein.Position).ToString("0")) + ", state " + (state == null ? "?" : state.CurrentState.ToString()));
+    }
+
     // For the log: when Ori dies (health reaches 0), so slow frames after it say so.
     bool m_dead;
     void LookAtDeath()
@@ -61,6 +79,7 @@ public class OriPortBadPositions : MonoBehaviour
             LookAtLight();
             LookAtBlocks();
             LookAtDeath();
+            LookAtSceneAsks();
         }
         catch (System.Exception e) { m_failed = true; Debug.LogError("[OriPort] bad positions: " + e); }
     }

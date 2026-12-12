@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.3 (2026-12-12)
+
+- The exported logs list every slightly slow frame in the seconds before and after Ori dies, and where the game is looking when it loads an area,
+  to find the remaining stutter when dying. The log's info now also gives the app's internal build number.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 1.0.0 (2026-12-12)
 
 The first release. (Replaces the earlier test builds called 1.0.0; it installs over them and over 1.0.1 and 1.0.2.)
