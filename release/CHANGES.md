@@ -2,6 +2,18 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.0 (2026-12-12)
+
+The first release. (Replaces the earlier test builds called 1.0.0; it installs over them and over 1.0.1 and 1.0.2.)
+
+- No more stutter when running or falling into a new area, for example just before dying on spikes: the game brought new areas in much more
+  eagerly than on the PC, taking up to 50 ms of a frame. It now does it the PC's way.
+- The graphics warm-up covers the whole game. It runs once, the first time the game starts after this update: a minute or two, with a progress
+  line. Tap to skip for now; it carries on where it was next time.
+- The exported logs say when Ori dies, when the game goes back to a checkpoint, and what each slow frame came after.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 1.0.2 (2026-12-12)
 
 - The exported logs say more about the short stutter after dying: every frame over 40 ms in the 10 seconds after it, and whether the engine's memory
@@ -13,15 +25,6 @@ From 0.1.5 or later: just install it. From before: the game also has to be set u
 
 - The exported logs now say when Ori dies and when the game goes back to the last checkpoint, and slow frames say how long after that they came
   (to find the stutter when dying). The graphics warm-up no longer fills up the log.
-
-From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
-
-## 1.0.0 (2026-12-12)
-
-The first release.
-
-- The graphics warm-up from 0.1.12 now really covers the whole game (in 0.1.12 it only found a few dozen of the game's shaders). It runs once, the
-  first time the game starts after this update: a few minutes, with a progress line. Tap to skip for now; it carries on where it was next time.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 

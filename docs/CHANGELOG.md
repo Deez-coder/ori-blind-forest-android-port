@@ -5,6 +5,14 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.0 (third build of that number, at the user's request: "make the new build as 1.0.0 since it will probably be the release"; version code 19,
+  installs over 1.0.1/1.0.2; the second 1.0.0 went to tester B and is replaced). No new setup from 0.1.5.** Not run on a phone yet.
+  - **Stutter when falling onto spikes (tester B's video: the drop is the moment he falls and dies):** in both 1.0.1/1.0.2 logs
+    `upperGladesSpiderIntroduction` was asked for 1.2-1.5 s before the death, i.e. streamed in while falling. `LoadingBootstrap.Start` sets
+    `Application.backgroundLoadingPriority = High`; on the PC `UberShaderPrewarmer.Awake` (scene `shaderPrewarm`) then sets `BelowNormal` for the rest
+    of the game. The converter skips that scene, so the port kept High all game: Unity's async scene integration may take up to 50 ms a frame
+    (BelowNormal: 4 ms). `OriPortScenes.Ensure` now sets BelowNormal when `introLogos` is asked for (right after the warm-up on the PC) and logs it.
+    Confident from the code (a deviation from the PC), not yet confirmed on a phone.
 - **tester B's 1.0.2 log (2026-12-12, Xiaomi 25097RP43G, 3 deaths):** GC is incremental (3 ms a frame, mode Enabled), so HybridCLR 9.1.0 keeps it.
   Each death: "checkpoint restored" 1.04 s after "Ori died", and that one frame takes 50 ms; no other frame over 40 ms in the 10 s after (the intro
   scenes reopening included). Stalls of 100-150 ms without a GC run come 3-8 s before two of the deaths, 16-24 s into upperGladesSpiderCavernPuzzle,

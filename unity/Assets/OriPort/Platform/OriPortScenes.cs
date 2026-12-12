@@ -45,6 +45,14 @@ public static class OriPortScenes
 
     static void Ensure(string scene)
     {
+        // On the PC the game loads at High priority until its shader warm-up scene sets BelowNormal for the rest of the game
+        // (UberShaderPrewarmer.Awake). That scene is skipped here, so the game kept High: Unity then spends up to 50 ms of every frame
+        // bringing in a streamed area, which stutters while running or falling into one. introLogos comes right after the warm-up on the PC.
+        if (scene == "introLogos" && Application.backgroundLoadingPriority == ThreadPriority.High)
+        {
+            Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
+            Debug.Log("[OriPort] loading in the background at BelowNormal from now on, as on the PC");
+        }
         string[] needs;
         if (s_needs == null || !s_needs.TryGetValue(scene, out needs)) return;
         string path = "scenes/" + scene + ".bundle";

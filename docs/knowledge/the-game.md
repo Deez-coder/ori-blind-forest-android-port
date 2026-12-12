@@ -100,3 +100,9 @@ tester; a second player's same rock moved fine. Not proven yet:
 - What breaks it first: unknown. Not hits on the bulb: in Unity on the PC the same chain takes 30 times the game's force (`ApplyForceOnDamage` 3500) without NaN.
 - 0.1.10 resets ropes to their start (stored positions checked, valid), puts Sein and parts of enemies back too. **The rock works again with it** (reported 2026-12-11). What breaks
   the rope first is still open; a "rope reset" line with a "s ago" part in a log would show the moment.
+
+### Background loading priority (2026-12-12)
+
+`LoadingBootstrap.Start` sets `Application.backgroundLoadingPriority = High` for the boot; `UberShaderPrewarmer.Awake` (in `shaderPrewarm`) sets `BelowNormal`
+for the rest of the game; `LevelLoadingPriority` is only a debug menu toggle. Skipping the prewarm scene leaves High (up to 50 ms a frame for async scene
+integration): the port sets BelowNormal itself when `introLogos` is asked for.
