@@ -2,6 +2,20 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.0 (2026-12-12)
+
+The first release: the same app as 0.1.12, numbered for release. Give it out once 0.1.12's testers confirm the frame drops are better.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
+## 0.1.12 (2026-12-12)
+
+- Fewer short drops when entering a new area or starting a cutscene: the first time the game starts, it gets all its graphics ready (a minute or two, with a
+  progress line; tap to skip for now). Later starts go straight to the game.
+- The exported logs now say what was happening at each long frame.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 0.1.11 (2026-12-12)
 
 - Fixed: starting the game with the phone held upright could leave the picture stretched (the Unity logo showed upright, then turned).

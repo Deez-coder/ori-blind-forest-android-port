@@ -57,11 +57,27 @@ public static class OriPortScenes
             if (old != null) old.Unload(false);
             s_open.Remove(path);
         }
+        LastScene = scene; LastSceneTime = Time.realtimeSinceStartup;
         float t = Time.realtimeSinceStartup; int before = s_open.Count;
         foreach (var b in needs) Open("shared/" + b);
         Open(path);
         Debug.Log("[OriPort] scene " + scene + ": opened " + (s_open.Count - before) + " bundles (" + s_open.Count + " open) in " +
                   Mathf.RoundToInt((Time.realtimeSinceStartup - t) * 1000f) + " ms" + OriPortBoot.Memory());
+    }
+
+    /// <summary>The scene last asked for and when (Time.realtimeSinceStartup), for the log.</summary>
+    public static string LastScene { get; private set; }
+    public static float LastSceneTime { get; private set; }
+
+    /// <summary>A shared bundle by its full path: the open one, or opened now (opened = true: the caller unloads it again).</summary>
+    public static AssetBundle OpenShared(string file, out bool opened)
+    {
+        string path = "shared/" + Path.GetFileName(file);
+        AssetBundle b;
+        opened = false;
+        if (s_open.TryGetValue(path, out b)) return b;
+        opened = true;
+        return AssetBundle.LoadFromFile(file);
     }
 
     // The shapes of UnityEngine.Application's old calls.

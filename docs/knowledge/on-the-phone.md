@@ -46,3 +46,15 @@ Unity applies those itself as the player starts, before any script: a phone held
 
 52-60 fps over 16 minutes at 0.70 resolution scale; drops in upperGladesSpider*/Swarm and thornfeltSwamp areas. Android's thermal status was 3 ("severe") from about 90 s on,
 even when the reported temperature fell to 23 C, so the phone was throttled. The game itself has no quality levels (only Motion Blur and vsync in `GameSettings`).
+
+### Frame rate cap, the game's VSync (2026-12-12)
+
+Everyone gets 60 fps: `OriGameActivity.askForSixty` asks for a 60 Hz screen. Only where the phone refuses does `OriPortFrameRate` aim higher (90 at 90 Hz, 72 at 144 Hz):
+a cap of exactly 60 on such a screen becomes 45 or 48 (Swappy rounds down), and below 60 the game runs in slow motion. The game's logic runs 60 steps a second
+whatever the frame rate. The game's VSync option sets `QualitySettings.vSyncCount`, which Android ignores: it does nothing here.
+
+### Short drops on entering areas and cutscenes (2026-12-12, 0.1.11 logs, open)
+
+Two testers (tester C: Mali-G57 at 0.60 scale; tester D: Adreno 829 at 1.00) report short drops on new areas and cutscene starts. tester D's 30 s lines in the kuroAttack cutscene scenes:
+worst main-thread frame 2-3.4 s while the render thread averaged 5 ms; elsewhere a steady 60. The converted game has ~3500 shaders (4439 objects, 36 MB), 909 with 7
+keywords; on GLES Unity compiles a program at first draw. 0.1.12 warms them all once (`OriPortShaderWarmup`); not yet known whether that was the cause.

@@ -53,6 +53,7 @@ public class OriPortStart : MonoBehaviour
         try { ok = OriPortScenes.Init(dir); } catch (Exception e) { Debug.LogException(e); }
         if (!ok) { Fail("The game's data couldn't be opened. Try setting it up again.", null); yield break; }
         Debug.Log("[OriPort] start: " + OriPortScenes.OpenCount + " bundles open after " + (Time.realtimeSinceStartup - t).ToString("0.0") + " s");
+        if (OriPortShaderWarmup.Needed(dir)) { Debug.Log("[OriPort] warming up shaders" + OriPortShaderWarmup.CacheSize()); yield return OriPortShaderWarmup.Run(dir); }
         OriPortScenes.LoadLevel("loadBootstrap");
     }
 
@@ -65,10 +66,11 @@ public class OriPortStart : MonoBehaviour
 
     void OnGUI()
     {
-        if (m_Problem == null) return;
+        string text = m_Problem ?? (OriPortShaderWarmup.Running ? "Getting the graphics ready, only the first time (a minute or two): " + Mathf.RoundToInt(OriPortShaderWarmup.Progress * 100f) + "%\n\nTap to skip for now" : null);
+        if (text == null) return;
         var style = new GUIStyle(GUI.skin.label) { fontSize = Screen.height / 24, alignment = TextAnchor.MiddleCenter, wordWrap = true };
         style.normal.textColor = Color.white;
-        GUI.Label(new Rect(Screen.width * 0.1f, 0, Screen.width * 0.8f, Screen.height), m_Problem, style);
+        GUI.Label(new Rect(Screen.width * 0.1f, 0, Screen.width * 0.8f, Screen.height), text, style);
     }
 
     // A file named "all-abilities" gives Ori everything, to try every touch button (back up the saves first).

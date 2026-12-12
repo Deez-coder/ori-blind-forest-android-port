@@ -18,7 +18,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
     // Where the time goes (FrameTimingManager): the game's code and Unity's work on the main thread, and the thread that sends the drawing to the GPU.
     readonly FrameTiming[] m_Timing = new FrameTiming[1];
     double m_Main, m_Render, m_MainWorst, m_SlowMain;
-    int m_Timed, m_SlowTimed, m_Gc = -1;
+    int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls;
 
     public static void Create()
     {
@@ -61,6 +61,14 @@ public sealed class OriPortFrameRate : MonoBehaviour
                 m_Timed++; m_Main += main; m_Render += m_Timing[0].cpuRenderThreadFrameTime;
                 if (main > m_MainWorst) m_MainWorst = main;
                 if (dt > 0.02f) { m_SlowTimed++; m_SlowMain += main; }
+            }
+            // A long frame: what was going on.
+            if (dt > 0.1f && m_Stalls < 60 && Time.realtimeSinceStartup > 20f)
+            {
+                m_Stalls++;
+                Debug.Log("[OriPort] stall " + (dt * 1000f).ToString("0") + " ms" + (timed ? ", main thread " + m_Timing[0].cpuMainThreadFrameTime.ToString("0") + " ms, render thread " +
+                          m_Timing[0].cpuRenderThreadFrameTime.ToString("0") + " ms" : "") + (OriPortScenes.LastScene == null ? "" : ", " + (Time.realtimeSinceStartup - OriPortScenes.LastSceneTime).ToString("0.0") +
+                          " s after asking for " + OriPortScenes.LastScene) + ", " + GC.CollectionCount(0) + " cleanups so far");
             }
         }
         if (Time.unscaledTime < m_Next) return;

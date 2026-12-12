@@ -5,6 +5,17 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.0:** the same code as 0.1.12, numbered for release (the user's request), to give out once 0.1.12's testers confirm. Not run on a phone yet.
+- **0.1.12. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Short drops on new areas and cutscene starts (tester C, Mali-G57; tester D, OnePlus CPH2767 / Adreno 829):** tester D's speed lines show main-thread frames of 2-3 s in the
+    kuroAttack cutscene scenes while the render thread averaged 5 ms. Likely `?` first-use shader compiles (GLES compiles at first draw; ~3500 shaders, 909 with
+    keyword variants). `OriPortShaderWarmup` compiles every shader in the shared bundles (empty and single-keyword variants, `ShaderVariantCollection.WarmUpProgressively`)
+    once, before the game starts, with a progress line; tap skips it for that start, it gives up after 8 min. Unity's libunity.so has a `UnityShaderCache/` with
+    glGetProgramBinary, so compiled programs should stay on disk `?`; the log line "shaders ready" gives the time and the cache size found. Redone when the GPU
+    driver or installed.txt changes. Shaders inside scene bundles (about 2 a scene) are not covered.
+  - **Stall lines:** each frame over 100 ms (up to 60) logs main and render thread time and the last scene asked for.
+  - tester C's phone is slow in general (main and render thread about 20 ms each at 0.60 scale): a different, later problem.
+
 - **0.1.11. No new setup from 0.1.5.** Not run on a phone yet.
   - **Stretched picture after starting upright (tester A: "it first loads up Unity logo and then it rotates"):** the project allowed portrait
     (`allowedAutorotateToPortrait`, auto-rotation), which Unity applies before our code, at the start logo. Now sideways only from the first frame (`HclrBuild`),
