@@ -5,7 +5,13 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.3. No new setup from 0.1.5.** Logging only, not run on a phone yet.
+- **1.0.0, early-access release (fourth build of that number, version code 21; at the user's request: "gemme the latest build,package it as 1.0.0").**
+  The code of 1.0.3, plus: the death and scene-request log lines run in their own try/catch in `OriPortBadPositions.FixedUpdate`, so an error there
+  can't switch off the bad-position checks (rock fix). Not run on a phone (none connected); the code differs from tester B's tested 1.0.0 only in logging.
+  - User, 2026-12-12: the stretched picture (0.1.11) is confirmed fixed; tester C runs it well; the remaining death hitch (one ~50 ms frame, overlay
+    shows 58 fps) is accepted for now. tester B's drops shrank between 1.0.0 and 1.0.2 runs although 1.0.1/1.0.2 changed only logging: most likely
+    the shaders inside scene bundles (not covered by the warm-up) compiled on his first visit and were kept in UnityShaderCache `?`.
+- **1.0.3. No new setup from 0.1.5.** Logging only, never given out.
   - **tester B's log of the third 1.0.0 (3 deaths on spikes, "didn't work"):** BelowNormal was in effect. Each death: "asking for
     upperGladesSpiderIntroduction" 1.5-2 s before (falling in), one 50 ms frame at "checkpoint restored", and 83 ms frames in the speed lines near
     the intro scenes reopening ~4 s after the restore; no frame over 100 ms within seconds of a death. The overlay's fps uses unscaledDeltaTime,

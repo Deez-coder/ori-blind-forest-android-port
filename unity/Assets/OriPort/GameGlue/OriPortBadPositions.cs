@@ -78,11 +78,14 @@ public class OriPortBadPositions : MonoBehaviour
             else for (int i = 0; i < m_often.Count; i++) if (m_often[i].Rigid != null) Look(m_often[i]);
             LookAtLight();
             LookAtBlocks();
-            LookAtDeath();
-            LookAtSceneAsks();
         }
         catch (System.Exception e) { m_failed = true; Debug.LogError("[OriPort] bad positions: " + e); }
+        // Only for the log: kept apart, so a problem here can't stop the checks above.
+        if (m_logFailed) return;
+        try { LookAtDeath(); LookAtSceneAsks(); }
+        catch (System.Exception e) { m_logFailed = true; Debug.LogError("[OriPort] death and scene log lines stopped: " + e); }
     }
+    bool m_logFailed;
 
     void LookAtAll()
     {
