@@ -11,6 +11,7 @@ public class OriPortBadPositions : MonoBehaviour
 {
     public static void Install()
     {
+        Game.Checkpoint.Events.OnPostRestore.Add(() => OriPortMark.Set("checkpoint restored"));
         var go = new GameObject("OriPort bad positions");
         DontDestroyOnLoad(go);
         go.AddComponent<OriPortBadPositions>();
@@ -39,6 +40,17 @@ public class OriPortBadPositions : MonoBehaviour
     int m_logged, m_grabs, m_blockLines;
     bool m_failed;
 
+    // For the log: when Ori dies (health reaches 0), so slow frames after it say so.
+    bool m_dead;
+    void LookAtDeath()
+    {
+        var sein = Game.Characters.Sein;
+        if (sein == null || sein.Mortality == null || sein.Mortality.Health == null) return;
+        bool dead = sein.Mortality.Health.Amount <= 0f;
+        if (dead && !m_dead) { OriPortMark.Set("Ori died"); Debug.Log("[OriPort] Ori died"); }
+        m_dead = dead;
+    }
+
     void FixedUpdate()
     {
         if (m_failed) return;
@@ -48,6 +60,7 @@ public class OriPortBadPositions : MonoBehaviour
             else for (int i = 0; i < m_often.Count; i++) if (m_often[i].Rigid != null) Look(m_often[i]);
             LookAtLight();
             LookAtBlocks();
+            LookAtDeath();
         }
         catch (System.Exception e) { m_failed = true; Debug.LogError("[OriPort] bad positions: " + e); }
     }

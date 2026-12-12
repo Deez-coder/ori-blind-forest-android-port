@@ -5,6 +5,15 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.1. No new setup from 0.1.5.** Not run on a phone yet.
+  - **Stutter on death (tester B, Xiaomi 25097RP43G / Adreno 825, 1.0.0):** his warm-up worked (3,718 shaders in 103 s) but used up all 60 stall lines,
+    so gameplay had none. Speed lines show 100-233 ms frames, and `sunkenGladesIntroSplitA`, `...IntroBackground` and `...BackgroundB` reopen at
+    309/313/371/439 s while he played in upperGladesSpider* (`?` whether that is each death). On death the game fades to black,
+    `Fader.OnFadeInFinished` calls `Resources.UnloadUnusedAssets` (`UberGCManager.CollectResourcesIfNeeded`, at most every 10 s), then
+    `RestoreCheckpointController` loads every active scene's `SaveSceneManager` state (game code, interpreted) and unloads/streams scenes.
+  - Logging only: `OriPortMark` (last event: scene asked for, "Ori died" from the glue when Sein's health reaches 0, "checkpoint restored" from
+    `Game.Checkpoint.Events.OnPostRestore`); stall lines say how long after it they came. Stall lines skip the warm-up, 12 per 30 s, 300 in all.
+
 - **1.0.0 (rebuilt; the first 1.0.0 was the same as 0.1.12, never given out, deleted with its tag at the user's request). No new setup from 0.1.5.**
   - **0.1.12's warm-up barely worked:** on the S24 Ultra it found 23 shaders in 2 s. The converted shared bundles list one asset each
     (`assets/oriport/shared/<name>`, its preload covering every object), so `LoadAllAssets<Shader>()` returns almost nothing; the game's own list

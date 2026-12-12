@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.1 (2026-12-12)
+
+- The exported logs now say when Ori dies and when the game goes back to the last checkpoint, and slow frames say how long after that they came
+  (to find the stutter when dying). The graphics warm-up no longer fills up the log.
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 1.0.0 (2026-12-12)
 
 The first release.

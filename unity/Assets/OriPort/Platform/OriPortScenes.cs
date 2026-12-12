@@ -57,7 +57,7 @@ public static class OriPortScenes
             if (old != null) old.Unload(false);
             s_open.Remove(path);
         }
-        LastScene = scene; LastSceneTime = Time.realtimeSinceStartup;
+        LastScene = scene; LastSceneTime = Time.realtimeSinceStartup; OriPortMark.Set("asking for " + scene);
         float t = Time.realtimeSinceStartup; int before = s_open.Count;
         foreach (var b in needs) Open("shared/" + b);
         Open(path);

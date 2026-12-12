@@ -18,7 +18,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
     // Where the time goes (FrameTimingManager): the game's code and Unity's work on the main thread, and the thread that sends the drawing to the GPU.
     readonly FrameTiming[] m_Timing = new FrameTiming[1];
     double m_Main, m_Render, m_MainWorst, m_SlowMain;
-    int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls;
+    int m_Timed, m_SlowTimed, m_Gc = -1, m_Stalls, m_StallsNow;
 
     public static void Create()
     {
@@ -62,13 +62,12 @@ public sealed class OriPortFrameRate : MonoBehaviour
                 if (main > m_MainWorst) m_MainWorst = main;
                 if (dt > 0.02f) { m_SlowTimed++; m_SlowMain += main; }
             }
-            // A long frame: what was going on.
-            if (dt > 0.1f && m_Stalls < 60 && Time.realtimeSinceStartup > 20f)
+            // A long frame: what was going on. Not during the shader warm-up (all its frames are long); at most 12 per 30 s, 300 in all.
+            if (dt > 0.1f && !OriPortShaderWarmup.Running && m_StallsNow < 12 && m_Stalls < 300 && Time.realtimeSinceStartup > 20f)
             {
-                m_Stalls++;
+                m_Stalls++; m_StallsNow++;
                 Debug.Log("[OriPort] stall " + (dt * 1000f).ToString("0") + " ms" + (timed ? ", main thread " + m_Timing[0].cpuMainThreadFrameTime.ToString("0") + " ms, render thread " +
-                          m_Timing[0].cpuRenderThreadFrameTime.ToString("0") + " ms" : "") + (OriPortScenes.LastScene == null ? "" : ", " + (Time.realtimeSinceStartup - OriPortScenes.LastSceneTime).ToString("0.0") +
-                          " s after asking for " + OriPortScenes.LastScene) + ", " + GC.CollectionCount(0) + " cleanups so far");
+                          m_Timing[0].cpuRenderThreadFrameTime.ToString("0") + " ms" : "") + OriPortMark.Since() + ", " + GC.CollectionCount(0) + " cleanups so far");
             }
         }
         if (Time.unscaledTime < m_Next) return;
@@ -86,6 +85,6 @@ public sealed class OriPortFrameRate : MonoBehaviour
         var w = phone == null ? new string[0] : phone.Split('|');
         Debug.Log("[OriPort] speed: " + (m_Frames / m_Time).ToString("0.0") + " fps, " + m_Slow + " slow frames, slowest " + (m_Worst * 1000f).ToString("0") + " ms"
                   + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])) + Where());
-        m_Time = m_Worst = 0f; m_Frames = m_Slow = 0;
+        m_Time = m_Worst = 0f; m_Frames = m_Slow = 0; m_StallsNow = 0;
     }
 }
