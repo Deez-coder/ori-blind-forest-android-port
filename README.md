@@ -85,3 +85,7 @@ distributes no game files; please buy the game.
 ## Licence
 
 Ori BF Port's own code is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+
+## Server
+
+if your interested in following my ports, please join my server (https://discord.gg/mPpBUskh8d) and the V alpha server (https://discord.gg/SjUrKYhWjc) :D
