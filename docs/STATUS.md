@@ -41,6 +41,9 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
 - Short drops on new areas and cutscenes (tester C, tester D, 0.1.11): 1.0.0 compiles all ~3,700 shared shaders once at first start (64 s on the S24 Ultra, verified, cache kept). Next: tester D's/tester C's "stall" lines in the Kuro cutscene.
 - Released as early access: 1.0.0 (code 21). Known: one ~50 ms frame at each checkpoint restore; first visits to an area may hitch once (shaders inside scene bundles); the Sunken Glades intro scenes reload ~4 s after each restore (the 1.0.0 log lines show the camera target). Later: warm scene-bundle shaders too, stop the needless intro reload.
+- Public source: https://github.com/Deez-coder/ori-blind-forest-android-port (2026-12-14). Before any push: no private absolute paths
+  (write `<private workspace>`), no tester nicknames (tester A-D, device models are fine), no personal email (the repo's git identity is the
+  GitHub no-reply address), no game content. GitHub's `v1.0.0` tag belongs to the owner's release and is not pushed from here.
 - Ginso portal specks pouring away from portals (tester A, 1.0.0): 1.0.4 drops stale anticipation effects. Waiting for a tester; look for "anticipation effect ... dropped" lines.
 - Frame drops (tester A, 0.1.10): 52-60 fps in busy areas, phone thermally throttled; 0.1.11 logs CPU vs GPU time. Next: read those lines, then only quality-neutral fixes first (user).
 - Stretched picture after starting with the phone upright: fixed in 0.1.11, confirmed by the user (2026-12-12).

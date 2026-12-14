@@ -5,6 +5,11 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **Public repository (2026-12-14):** source pushed to GitHub with a root README (what it is, install, requirements, layout, credits,
+  legal note) and the GPL-3.0 text (`LICENSE`, gnu.org copy, SHA-256 3972dc97...). Before pushing, the history was rewritten: commits now carry
+  the GitHub no-reply address, tester nicknames became tester A-D, private paths `<private workspace>` etc. Only docs text changed; code and
+  scripts are byte-identical (a first attempt also rewrote `Color.argb(alpha, ...)` in code and was redone from the backup). The repository's
+  two existing commits were merged in, so nothing on GitHub was force-pushed.
 - **1.0.4 (2026-12-14). No new setup from 0.1.5.** Not run on a phone yet.
   - **Ginso portal specks pouring where Ori isn't (tester A, photo of white blurred streaks away from any portal):** `Portal.UpdateAnticipationEffects`
     spawns `teleportAnticipationEffectIn`/`Out` (pooled, `sharedassets198`: a never-stopping `sharedSingleSnowParticleA` emitter, 50-100/s, plus
