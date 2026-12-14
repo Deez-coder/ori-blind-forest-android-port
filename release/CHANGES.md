@@ -2,6 +2,13 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.4 (2026-12-14)
+
+- The glowing white specks that pour out of the Ginso Tree's portals no longer keep going in places Ori isn't near (after dying or loading a
+  save near a portal, or when its area was left).
+
+From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
+
 ## 1.0.0 (2026-12-12)
 
 The first release (early access). Installs over every earlier version, including earlier builds that were also called 1.0.0.

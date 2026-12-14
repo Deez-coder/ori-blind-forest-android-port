@@ -106,3 +106,10 @@ tester; a second player's same rock moved fine. Not proven yet:
 `LoadingBootstrap.Start` sets `Application.backgroundLoadingPriority = High` for the boot; `UberShaderPrewarmer.Awake` (in `shaderPrewarm`) sets `BelowNormal`
 for the rest of the game; `LevelLoadingPriority` is only a debug menu toggle. Skipping the prewarm scene leaves High (up to 50 ms a frame for async scene
 integration): the port sets BelowNormal itself when `introLogos` is asked for.
+
+### Portals and their anticipation effects (2026-12-14)
+
+`Portal` (Ginso Tree) spawns pooled `teleportAnticipationEffectIn`/`Out` at itself and at `Other` when Ori is within `AnticipationRadius` (8) and a
+ray test passes, and fades them (`ContinueForward`/`ContinueBackwards` on their `TransparencyAnimator`) as he enters and leaves; it only destroys them
+in `OnDestroy`. The effects carry `DestroyOnRestoreCheckpoint` (back to the pool on any checkpoint restore) while the portal keeps its references.
+Scenes kept in memory are switched off, not destroyed (`ScenesManager.UnloadScene` with keepInMemory). The port's `OriPortPortals` cleans up after both.

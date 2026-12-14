@@ -5,6 +5,17 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.4 (2026-12-14). No new setup from 0.1.5.** Not run on a phone yet.
+  - **Ginso portal specks pouring where Ori isn't (tester A, photo of white blurred streaks away from any portal):** `Portal.UpdateAnticipationEffects`
+    spawns `teleportAnticipationEffectIn`/`Out` (pooled, `sharedassets198`: a never-stopping `sharedSingleSnowParticleA` emitter, 50-100/s, plus
+    glow meshes) at the portal and its `Other`, and only fades them (`TransparencyAnimator`, backwards) when Ori leaves its 8-unit zone, while
+    the portal runs. `DestroyOnRestoreCheckpoint` sends them back to the pool on a checkpoint restore, but the portal keeps the reference and
+    `m_wasOriInsideAnticipationZone`; the pool can then give that object to another portal, and the first keeps starting/stopping it. A scene
+    kept in memory is only switched off (`ScenesManager.UnloadScene`, `DisableScene`), so its portal stops updating with effects showing.
+    Which path tester A hit is not known (his 1.0.0 log has nothing on it).
+  - `OriPortPortals` (glue), once a second over `FindObjectsOfType<Portal>(true)`: an effect that is inactive (pooled), belongs to a switched-off
+    portal, or is not where this portal put it (own centre / `Other`'s centre) is dropped from the portal (fields by reflection), pooled again if
+    no awake portal shows it, and `m_wasOriInsideAnticipationZone` cleared so the portal spawns a fresh one. Logs "anticipation effect ... dropped".
 - **1.0.0, early-access release (fourth build of that number, version code 21; at the user's request: "gemme the latest build,package it as 1.0.0").**
   The code of 1.0.3, plus: the death and scene-request log lines run in their own try/catch in `OriPortBadPositions.FixedUpdate`, so an error there
   can't switch off the bad-position checks (rock fix). Not run on a phone (none connected); the code differs from tester B's tested 1.0.0 only in logging.
