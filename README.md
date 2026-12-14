@@ -1,4 +1,4 @@
-# OriPort: Ori and the Blind Forest: Definitive Edition on Android
+# Ori BF Port: Ori and the Blind Forest: Definitive Edition on Android
 
 An unofficial Android port of *Ori and the Blind Forest: Definitive Edition*, built from **your own copy** of the game.
 
@@ -7,7 +7,7 @@ layer, compatibility code for the parts of the old Unity engine the game used, m
 converter that turns your game files into something a phone can run. **It contains no game code, art, sound or other
 game content, and the app ships none.** You need to own the game (the Steam version) to use it.
 
-> **Early access.** Version 1.0.0 is the first public build. It is playable from start to finish on the phones it was
+> **Early access.** Version 1.0.0 is the first public release (every version before it was a test build). It is playable from start to finish on the phones it was
 > tested on, but expect rough edges. Bug reports with the app's exported logs are very welcome.
 
 ## What it does
@@ -29,9 +29,9 @@ game content, and the app ships none.** You need to own the game (the Steam vers
 
 ## Installing
 
-1. Download `OriPort-<version>.apk` from the Releases page and install it (allow installing from unknown sources).
+1. Download `Ori-BF-Port-<version>.apk` from the Releases page and install it (allow installing from unknown sources).
 2. Copy your game folder (`Ori DE`, containing `oriDE_Data`) from your PC to the phone.
-3. Open OriPort, choose **Set up the game**, and pick the copied folder. The conversion runs on the phone and takes a
+3. Open Ori BF Port, choose **Set up the game**, and pick the copied folder. The conversion runs on the phone and takes a
    while; your saves are kept in the app's own folder.
 4. Press **Play**. The first start prepares the graphics once (a minute or two, with a progress line).
 
@@ -63,7 +63,13 @@ Honest note: parts of the APK build are still driven by helper scripts that live
 local folders), so building the APK from this repository alone is not yet a one-step process. Making that reproducible
 is on the list (`docs/BACKLOG.md`).
 
-## Credits and third-party code
+## Credits
+
+- **Port:** [Deez-coder](https://github.com/Deez-coder)
+- **Engineering:** Claude, an AI model by [Anthropic](https://www.anthropic.com), wrote much of the port's code with Deez-coder.
+- **Testers:** a big thank you to everyone who tested the early builds, played through the bugs and sent their logs. This port is better because of you.
+
+### Third-party code
 
 - [HybridCLR](https://github.com/focus-creative-games/hybridclr) (MIT), used through Unity's package manager.
 - [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) (MIT) and [Mono.Cecil](https://github.com/jbevain/cecil) (MIT), NuGet packages of the converter.
@@ -72,10 +78,10 @@ is on the list (`docs/BACKLOG.md`).
 
 ## Legal
 
-OriPort is a fan project. It is not affiliated with, endorsed or sponsored by Moon Studios, Xbox Game Studios or
+Ori BF Port is a fan project. It is not affiliated with, endorsed or sponsored by Moon Studios, Xbox Game Studios or
 Microsoft. *Ori and the Blind Forest* and all related names, art and content belong to their owners. This project
 distributes no game files; please buy the game.
 
 ## Licence
 
-OriPort's own code is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+Ori BF Port's own code is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).

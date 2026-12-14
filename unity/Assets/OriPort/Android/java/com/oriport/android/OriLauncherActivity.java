@@ -43,15 +43,16 @@ public class OriLauncherActivity extends KitActivity {
         super.onCreate(b);
     }
 
-    @Override protected String title() { return "OriPort"; }
+    @Override protected String title() { return "Ori BF Port"; }
     @Override protected String subtitle() { return "Android port · " + appVersion() + " · built from your own copy of the game"; }
-    @Override protected String[] tabs() { return new String[]{"Game", "Graphics", "Controls", "Advanced"}; }
+    @Override protected String[] tabs() { return new String[]{"Game", "Graphics", "Controls", "Advanced", "Credits"}; }
     @Override protected void buildPage(int t) {
         switch (t) {
             case 0: gamePage(); break;
             case 1: graphicsPage(); break;
             case 2: controlsPage(); break;
-            default: advancedPage(); break;
+            case 3: advancedPage(); break;
+            default: creditsPage(); break;
         }
     }
 
@@ -382,6 +383,39 @@ public class OriLauncherActivity extends KitActivity {
         p.addView(toggle(c, "vibration", "Vibration", "on", "off", "on", "Rumble on controllers that have it."));
         content.addView(p);
         content.addView(note("Touch changes are picked up while the game runs."));
+    }
+
+    /* ------------------------------------------------------------ Credits */
+    void creditsPage() {
+        LinearLayout c = card();
+        c.addView(header("Credits"));
+        credit(c, "Port", "Deez-coder");
+        credit(c, "Engineering", "Claude, an AI model by Anthropic, wrote much of the port's code with Deez-coder");
+        c.addView(space(6));
+        c.addView(text("A big thank you to everyone who tested the early builds, played through the bugs and sent their logs. "
+                + "This port is better because of you.", 14, TEXT, false));
+        content.addView(c);
+
+        LinearLayout g = card();
+        g.addView(header("The game"));
+        g.addView(text("Ori and the Blind Forest: Definitive Edition is made by Moon Studios and published by Xbox Game Studios. "
+                + "Ori BF Port is an unofficial fan project, not affiliated with or endorsed by them. It contains no game files: "
+                + "it runs your own copy. Please buy the game.", 13, DIM, false));
+        content.addView(g);
+
+        LinearLayout o = card();
+        o.addView(header("Open source"));
+        o.addView(text("Ori BF Port is free software under the GNU GPL v3 or later. Source code: github.com/Deez-coder/ori-blind-forest-android-port", 13, DIM, false));
+        o.addView(space(6));
+        o.addView(text("Uses HybridCLR (MIT), AssetsTools.NET (MIT) and Mono.Cecil (MIT). The launcher and touch controls are based on the "
+                + "UI kits of SMO Android Port (GPL-3.0-or-later). Built with Unity.", 13, DIM, false));
+        content.addView(o);
+    }
+
+    void credit(LinearLayout card, String what, String who) {
+        card.addView(text(what, 12, DIM, false));
+        card.addView(text(who, 15, TEXT, true));
+        card.addView(space(6));
     }
 
     /* ------------------------------------------------------------ Advanced: logs, reset */

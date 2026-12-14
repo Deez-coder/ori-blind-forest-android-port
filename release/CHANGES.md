@@ -2,14 +2,28 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
-## 1.0.4 (2026-12-14)
+## 1.0.0 (2026-12-14): the first release
+
+The first public release of Ori BF Port, in early access. Every version before it was a test build.
+
+- Ori and the Blind Forest: Definitive Edition on Android, converted on the phone from your own copy of the game.
+- A launcher: setting up the game, graphics options, a performance overlay, controls, saves, and exporting logs for bug reports.
+- Customisable touch controls that show the game's own buttons, and game controller support.
+- A one-time graphics warm-up at the first start, for fewer drops when entering new areas or starting cutscenes.
+- A Credits page in the launcher.
+
+From a test build: just install it over the old one; from 0.1.5 or later no new setup is needed. From before 0.1.5 the game has to be set up again.
+
+## Test builds (before the first release)
+
+### 1.0.4 (test build, 2026-12-14)
 
 - The glowing white specks that pour out of the Ginso Tree's portals no longer keep going in places Ori isn't near (after dying or loading a
   save near a portal, or when its area was left).
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 1.0.0 (2026-12-12)
+### 1.0.0 (test build, 2026-12-12)
 
 The first release (early access). Installs over every earlier version, including earlier builds that were also called 1.0.0.
 
@@ -21,14 +35,14 @@ The first release (early access). Installs over every earlier version, including
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 1.0.3 (2026-12-12)
+### 1.0.3 (test build, 2026-12-12)
 
 - The exported logs list every slightly slow frame in the seconds before and after Ori dies, and where the game is looking when it loads an area,
   to find the remaining stutter when dying. The log's info now also gives the app's internal build number.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.12 (2026-12-12)
+### 0.1.12 (test build, 2026-12-12)
 
 - Fewer short drops when entering a new area or starting a cutscene: the first time the game starts, it gets all its graphics ready (a minute or two, with a
   progress line; tap to skip for now). Later starts go straight to the game.
@@ -36,7 +50,7 @@ From 0.1.5 or later: just install it. From before: the game also has to be set u
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.11 (2026-12-12)
+### 0.1.11 (test build, 2026-12-12)
 
 - Fixed: starting the game with the phone held upright could leave the picture stretched (the Unity logo showed upright, then turned).
 - Rocks and ropes are checked a bit less often, so that check costs less time.
@@ -44,27 +58,27 @@ From 0.1.5 or later: just install it. From before: the game also has to be set u
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.10 (2026-12-11)
+### 0.1.10 (test build, 2026-12-11)
 
 - Should fix the rock below the spinning maces in Sunken Glades, also in saves where it's already stuck: a broken hanging vine nearby upset the game's physics, and the save kept it.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.9 (2026-12-11)
+### 0.1.9 (test build, 2026-12-11)
 
 - Broken rocks and enemies are now repaired at once, also ones that were saved broken. This should fix the rock below the spinning maces in Sunken Glades; not proven yet.
 - The exported logs say more about rocks that can't be grabbed.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.8 (2026-12-11)
+### 0.1.8 (test build, 2026-12-11)
 
 - Fixed: the Soul Link button did not appear after the first energy cell (since 0.1.6).
 - If a rock or an enemy breaks (stuck, gone or shaking), the game may put it back, and the exported logs now say what happened. Not a sure fix yet.
 
 From 0.1.5 or later: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.7 (2026-12-11)
+### 0.1.7 (test build, 2026-12-11)
 
 - Fixed: the game ran in slow motion (about 45 fps) on phones and tablets with a 90 or 144 Hz screen.
 - The performance overlay can be moved and made bigger or smaller, and you pick which numbers it shows (Graphics page).
@@ -73,7 +87,7 @@ From 0.1.5 or later: just install it. From before: the game also has to be set u
 
 From 0.1.5 or 0.1.6: just install it. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.6 (2026-12-11)
+### 0.1.6 (test build, 2026-12-11)
 
 - Fixed: some enemies' death explosions and gibs kept going. (0.1.5's fix was for something else.)
 - Fixed: a button that did nothing at the end of the prologue.
@@ -82,7 +96,7 @@ From 0.1.5 or 0.1.6: just install it. From before: the game also has to be set u
 
 From 0.1.5: just install it. The first Play takes a few seconds longer. From before: the game also has to be set up again (see 0.1.5).
 
-## 0.1.5 (2026-12-11)
+### 0.1.5 (test build, 2026-12-11)
 
 - Fixed: water surfaces were missing everywhere, and so were their reflections. Lava and a few effects had the same fault.
 - Fixed, not tried in the game yet: shots had a plain white trail, sometimes a long white beam (shooting plants).
@@ -93,7 +107,7 @@ From 0.1.5: just install it. The first Play takes a few seconds longer. From bef
 
 **The game has to be set up again for this, from the same PC files** (the app asks). Saves are kept.
 
-## 0.1.4 (2026-12-11)
+### 0.1.4 (test build, 2026-12-11)
 
 - Push blocks: Ori now moves them in a different way, to stop them falling through the ground when grabbed.
 - New: export and import saves, on the app's Game page.
@@ -101,14 +115,14 @@ From 0.1.5: just install it. The first Play takes a few seconds longer. From bef
 
 From 0.1.2 or 0.1.3: just install it. From 0.1.0: the game also has to be set up again (see 0.1.2).
 
-## 0.1.3 (2026-12-10)
+### 0.1.3 (test build, 2026-12-10)
 
 - Fixed: with touch controls, the button to pick up Sein was missing, so the game couldn't go on.
 - New: "Show every button" (Controls page, off at first) shows all the touch buttons, also for abilities Ori doesn't have yet.
 
 From 0.1.2: just install it. From 0.1.0: the game also has to be set up again (see 0.1.2).
 
-## 0.1.2 (2026-12-10)
+### 0.1.2 (test build, 2026-12-10)
 
 - Fixed: jagged, pixelated edges on props and ground, and props that were hidden or clipped into each other.
 - Fixed: floating logs that were missing, which made the first lake impassable. Hanging platforms and vines had the same fault.
@@ -118,7 +132,7 @@ From 0.1.2: just install it. From 0.1.0: the game also has to be set up again (s
 
 (0.1.1 was never given out.)
 
-## 0.1.0 (2026-12-10)
+### 0.1.0 (test build, 2026-12-10)
 
 The first version for testers: setup on the phone from your own copy of the game, touch controls, controllers,
 performance overlay.

@@ -5,6 +5,13 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.0, the first public release (2026-12-14, version code 23).** The owner's call: "i want the release to be 1.0.0, cuz everything
+  before was a test build". The code of test build 1.0.4 plus: the app is called **Ori BF Port** (`PlayerSettings.productName`, launcher
+  title; the APK file is `release/Ori-BF-Port-<version>.apk`; package `com.oriport.ori` and the code's OriPort names stay, so it installs
+  over every test build), and a **Credits** tab in the launcher (port: Deez-coder; engineering: Claude by Anthropic; a general thanks to the
+  testers, no names; the game's owners; open-source parts and the source link), matched by a Credits section in the README.
+  `release/CHANGES.md` now lists 1.0.0 first and every earlier version under "Test builds". Only the `v1.0.0` tag is kept, here and on
+  GitHub (moved to this commit); the owner publishes the GitHub release. Not run on a phone yet.
 - **Public repository (2026-12-14):** source pushed to GitHub with a root README (what it is, install, requirements, layout, credits,
   legal note) and the GPL-3.0 text (`LICENSE`, gnu.org copy, SHA-256 3972dc97...). Before pushing, the history was rewritten: commits now carry
   the GitHub no-reply address, tester nicknames became tester A-D, private paths `<private workspace>` etc. Only docs text changed; code and

@@ -151,7 +151,7 @@ public static class HclrBuild
         // Full generic sharing: generic code over AOT types (List<bool>, Dictionary<string, T>...) instantiated only
         // by the interpreted game code runs without supplementary AOT metadata.
         PlayerSettings.SetIl2CppCodeGeneration(UnityEditor.Build.NamedBuildTarget.Android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
-        PlayerSettings.productName = "OriPort";
+        PlayerSettings.productName = "Ori BF Port";
         SetIcon();
         // Keep every engine class: converted game data uses native component types this app's own scene doesn't
         // (with stripping, a converted level logged "component type that is not recognized" for every GameObject).

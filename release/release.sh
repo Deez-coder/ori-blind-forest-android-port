@@ -10,6 +10,6 @@ grep -q "^## $V " CHANGES.md || { echo "write what is new in $V in CHANGES.md fi
 export ORIPORT_VERSION="$V" ORIPORT_CODE=$((CODE + 1))
 rm -f "$HOME/re/oriDE/spike/hclr/Builds/OriPort.apk"
 bash "$HOME/re/oriDE/spike/step6/apk.sh" "v$V"
-cp "$HOME/re/oriDE/spike/hclr/Builds/OriPort.apk" "OriPort-$V.apk"      # fails here if the build did
+cp "$HOME/re/oriDE/spike/hclr/Builds/OriPort.apk" "Ori-BF-Port-$V.apk"      # fails here if the build did
 echo "$V $ORIPORT_CODE" > VERSION
-echo "OriPort-$V.apk built. Now: commit, and git tag v$V"
+echo "Ori-BF-Port-$V.apk built. Now: commit, and git tag v$V"

@@ -13,7 +13,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | Part | State |
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
-| App (`converter/HybridClrSpike/`, `com.oriport.ori`, 1.0.4, version code 22; 1.0.0 = early-access release) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
+| App (`converter/HybridClrSpike/`, `com.oriport.ori`, app name Ori BF Port, 1.0.0 = first public release, version code 23) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
 | Touch controls | One button per ability, stick that appears where the thumb lands, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
 | Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, log export. |
@@ -22,7 +22,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 ## Resume here
 
 1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/OriPort-1.0.4.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
+2. The user's testers: `release/Ori-BF-Port-1.0.0.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
    update is numbered** (D25): `release/release.sh <version>`.
 3. Fix what they report; more areas.
 4. 0.1.7 was tried on the S24 Ultra: overlay settings, its editor and live changes, Pause and Map, speed lines and the 60 Hz request all work. Waiting: a 144 Hz device. 0.1.6 is out (gibs, prologue button, joystick and code update confirmed by the user). Not looked at yet: running "Set up the game again" from the new card.
@@ -43,7 +43,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Released as early access: 1.0.0 (code 21). Known: one ~50 ms frame at each checkpoint restore; first visits to an area may hitch once (shaders inside scene bundles); the Sunken Glades intro scenes reload ~4 s after each restore (the 1.0.0 log lines show the camera target). Later: warm scene-bundle shaders too, stop the needless intro reload.
 - Public source: https://github.com/Deez-coder/ori-blind-forest-android-port (2026-12-14). Before any push: no private absolute paths
   (write `<private workspace>`), no tester nicknames (tester A-D, device models are fine), no personal email (the repo's git identity is the
-  GitHub no-reply address), no game content. GitHub's `v1.0.0` tag belongs to the owner's release and is not pushed from here.
+  GitHub no-reply address), no game content. Only the `v1.0.0` tag exists; the owner publishes GitHub releases.
 - Ginso portal specks pouring away from portals (tester A, 1.0.0): 1.0.4 drops stale anticipation effects. Waiting for a tester; look for "anticipation effect ... dropped" lines.
 - Frame drops (tester A, 0.1.10): 52-60 fps in busy areas, phone thermally throttled; 0.1.11 logs CPU vs GPU time. Next: read those lines, then only quality-neutral fixes first (user).
 - Stretched picture after starting with the phone upright: fixed in 0.1.11, confirmed by the user (2026-12-12).
