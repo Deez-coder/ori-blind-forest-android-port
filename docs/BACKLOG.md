@@ -41,3 +41,8 @@ Editor doesn't run on Android). Possible later routes, in order of preference:
    Legal (their account, their copy) but needs a Unity licence in CI and an ~11 GB upload; fragile.
 Never: building for someone else and sharing the result (that distributes the game).
 Revisit after milestone 1 and the mobile shader rewrite. Research and the deciding spike: `docs/research/no-pc-build.md`.
+
+## Reproducible APK build from the repository (2026-12-14)
+
+`release/release.sh` calls `apk.sh` and the HybridCLR test project from the private workspace. Move the build scripts (with no local paths)
+into the repository so anyone can build the APK from a clone, and document it in the root README.
