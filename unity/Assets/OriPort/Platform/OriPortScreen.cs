@@ -8,7 +8,7 @@ using UnityEngine;
 
 public static class OriPortScreen
 {
-    static readonly int[] Percent = { 100, 90, 80, 70, 60, 50 };
+    static readonly int[] Percent = { 100, 90, 80, 70, 60, 50, 40 };
 
     public static bool Phone => Application.platform == RuntimePlatform.Android;
     static int NativeWidth => Mathf.Max(Display.main.systemWidth, Display.main.systemHeight);

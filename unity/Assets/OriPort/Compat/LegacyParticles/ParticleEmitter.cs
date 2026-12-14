@@ -13,6 +13,9 @@ using UnityEngine;
 [DefaultExecutionOrder(-10001)]   // before ParticleRenderer and the game's scripts (see ParticleRenderer)
 public abstract class ParticleEmitter : MonoBehaviour
 {
+    /// <summary>The launcher's Particles setting (1 = as the game made it); set by OriPortParticles at start.</summary>
+    public static float Density = 1f;
+
     [SerializeField] protected bool m_Emit = true;
     [SerializeField] protected float m_MinSize = 0.1f;
     [SerializeField] protected float m_MaxSize = 0.1f;
@@ -186,13 +189,14 @@ public abstract class ParticleEmitter : MonoBehaviour
             if (!m_WasEmitting || again)
             {
                 m_WasEmpty = false;
-                int count = Mathf.RoundToInt(Random.Range(m_MinEmission, m_MaxEmission));
+                float want = Random.Range(m_MinEmission, m_MaxEmission);
+                int count = want > 0f ? Mathf.Max(1, Mathf.RoundToInt(want * Density)) : 0;
                 for (int i = 0; i < count; i++) EmitOne(emitterVelocity);
             }
         }
         else
         {
-            m_EmitAccumulator += Random.Range(m_MinEmission, m_MaxEmission) * dt;
+            m_EmitAccumulator += Random.Range(m_MinEmission, m_MaxEmission) * Density * dt;
             int count = (int)m_EmitAccumulator;
             m_EmitAccumulator -= count;
             for (int i = 0; i < count; i++) EmitOne(emitterVelocity);

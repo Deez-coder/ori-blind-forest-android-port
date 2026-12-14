@@ -22,7 +22,7 @@ public static class OriPortBoot
         if (Application.isMobilePlatform)
         {
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
-            ResolutionScale = Mathf.Clamp(Graphics.GetFloat("resolution_scale", 1f), 0.5f, 1f);
+            ResolutionScale = Mathf.Clamp(Graphics.GetFloat("resolution_scale", 1f), 0.4f, 1f);
             if (ResolutionScale < 0.999f)
             {
                 var size = OriPortScreen.Wanted = OriPortScreen.Size(ResolutionScale);
@@ -30,13 +30,15 @@ public static class OriPortBoot
             }
         }
 
+        string particles = Graphics.Get("particles", "full");
+        OriPortParticles.Setup(particles);
         if (Application.isMobilePlatform) OriPortFrameRate.Create();
         OriPortPerfOverlay.Create();             // also when off: it can be turned on while the game runs
 
         Debug.Log($"[OriPort] boot: {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}, GPU {SystemInfo.graphicsDeviceName} " +
                   $"({SystemInfo.graphicsDeviceType}, {SystemInfo.graphicsMemorySize} MB), CPU {SystemInfo.processorType} x" +
                   $"{SystemInfo.processorCount}, RAM {SystemInfo.systemMemorySize} MB, screen {Screen.currentResolution.width}x" +
-                  $"{Screen.currentResolution.height}, resolution scale {ResolutionScale:0.00}, target 60 fps" +
+                  $"{Screen.currentResolution.height}, resolution scale {ResolutionScale:0.00}, particles {particles}, target 60 fps" +
                   (SystemInfo.SupportsTextureFormat(TextureFormat.DXT5) ? "" : ", no DXT: textures are unpacked, far more memory"));
         Application.lowMemory += () => Debug.LogWarning("[OriPort] Android says memory is low" + Memory());
     }

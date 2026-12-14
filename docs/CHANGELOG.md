@@ -5,6 +5,16 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.1 (2026-12-14, code 24): performance options.** A player's 1.0.0 log (Samsung SM-A346E, Dimensity 1080, Mali-G68 MC4, 5.4 GB):
+  at 100% resolution 12-29 fps, main and render thread both 30-70 ms (the graphics chip can't keep up); at 50% 41-54 fps, main thread
+  12-20 ms, render thread 7-12 ms, 20-30% slow frames, worst frames 400-800 ms right after scene requests. No heat, no low memory.
+  Shader warm-up took 116 s there. Added to the launcher's Graphics tab: a Performance card with presets (High 100%/full, Balanced 70%/full,
+  Low 50%/reduced, Lowest 40%/low), Resolution 100-40% (`resolution_scale`; 40% is new, also in the game's own list) and Particles
+  (`particles` = full/reduced/low: 100/60/35%). `OriPortParticles` thins each loaded scene's particle systems once (rate over time and
+  distance, bursts), scales the game's `emissionRate` calls, and the legacy emitter stand-ins scale by `ParticleEmitter.Density`
+  (OriPort.Runtime now references OriPort.Compat). Read at start; the boot line names the setting. The game's own Motion blur option is
+  pointed to (it turns a full-screen shader variant off). Considered and left out: turning bloom/distortion off (quarter-size passes, little
+  to gain) and a 30 fps mode (the game slows down below 60). Not run on a phone yet.
 - **Released (2026-12-14):** the owner published 1.0.0 (`Ori-BF-Port-1.0.0.apk`) on the GitHub repository; docs brought up to date.
 - **1.0.0, the first public release (2026-12-14, version code 23).** The owner's call: "i want the release to be 1.0.0, cuz everything
   before was a test build". The code of test build 1.0.4 plus: the app is called **Ori BF Port** (`PlayerSettings.productName`, launcher

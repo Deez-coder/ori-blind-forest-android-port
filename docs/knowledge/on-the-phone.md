@@ -66,3 +66,10 @@ every active scene's saved state. In 1.0.1's log the deaths themselves gave only
 a GC run. `FrameTimingManager.GetLatestTimings` describes a frame a few frames back, so its main/render times in a stall line are not that frame's.
 1.0.2: GC is incremental with HybridCLR 9.1.0 (3 ms slices); the checkpoint restore itself is one 50 ms frame; 100-150 ms stalls without GC came in the spider cave
 shortly before deaths, cause unknown.
+
+## A mid-range Mali phone (2026-12-14, tester log, 1.0.0)
+
+Samsung SM-A346E (Dimensity 1080, Mali-G68 MC4, 5.4 GB). At 100% resolution 12-29 fps with main and render thread both 30-70 ms: the graphics
+chip is the limit (Ori draws many layers of transparent sprites over each pixel, plus full-screen post passes). At 50%: 41-54 fps, render thread
+7-12 ms, main thread 12-20 ms with slow frames around 26 ms and 400-800 ms frames right after scene requests. So on such phones resolution is the
+first lever and the game code's main-thread time the second. The shader warm-up took 116 s. Hence the Performance options in 1.0.1.

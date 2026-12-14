@@ -27,10 +27,12 @@ graphics options, good on low-end and high-end phones. **Players must be able to
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
 2. Watch player reports (Export logs zips). First things to confirm from logs: the Ginso portal fix ("anticipation effect ... dropped" lines), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
+3. **1.0.1** (performance options: presets, resolution down to 40%, particle density) is built, not yet run on a phone. Check in its log: the
+   boot line's "particles", "particles thinned in" lines, fps on the Mali-G68 phone at Low/Lowest.
+4. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
    scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the
    repository (`docs/BACKLOG.md`); lower graphics settings for slow phones.
-4. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
+5. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
 
 ## Left after the release
 

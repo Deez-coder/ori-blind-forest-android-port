@@ -355,9 +355,34 @@ public class OriLauncherActivity extends KitActivity {
             d.addView(edit, fullWidth(48));
         }
         content.addView(d);
-        d.addView(warning("Ori runs its world at a fixed 60 steps a second: when the phone can't keep 60 fps the game "
-                + "slows down rather than skipping. Lower the resolution in the game's own options until it holds 60."));
-        content.addView(note("Overlay changes are picked up while the game runs."));
+
+        LinearLayout p = card();
+        p.addView(header("Performance"));
+        p.addView(warning("Ori runs its world at a fixed 60 steps a second: when the phone can't keep 60 fps the game "
+                + "slows down rather than skipping. Lower these until the overlay shows a steady 60."));
+        p.addView(text("Presets", 15, TEXT, false));
+        LinearLayout pr = new LinearLayout(this);
+        pr.setPadding(0, dp(6), 0, dp(2));
+        String[][] presets = { {"High", "1.00", "full"}, {"Balanced", "0.70", "full"}, {"Low", "0.50", "reduced"}, {"Lowest", "0.40", "low"} };
+        for (int i = 0; i < presets.length; i++) {
+            final String[] ps = presets[i];
+            boolean on = ps[1].equals(g.get("resolution_scale", "1.00")) && ps[2].equalsIgnoreCase(g.get("particles", "full"));
+            Button b = button(ps[0], on ? ACCENT2 : CARD2);
+            b.setOnClickListener(v -> { g.set("resolution_scale", ps[1]); g.set("particles", ps[2]); show(tab); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
+            lp.setMargins(i == 0 ? 0 : dp(4), 0, 0, 0);
+            pr.addView(b, lp);
+        }
+        p.addView(pr);
+        p.addView(text("High for fast phones; Low or Lowest for phones that drop below 60.", 12, DIM, false));
+        p.addView(choice(g, "resolution_scale", "Resolution (% of the screen)",
+                new String[]{"1.00", "0.90", "0.80", "0.70", "0.60", "0.50", "0.40"}, new String[]{"100", "90", "80", "70", "60", "50", "40"}, "1.00",
+                "The biggest saving: the graphics chip draws fewer pixels. Also in the game's own options."));
+        p.addView(choice(g, "particles", "Particles", new String[]{"full", "reduced", "low"}, new String[]{"Full", "Reduced", "Low"}, "full",
+                "Fewer sparks, dust, rain and glow specks: less work for the processor and the graphics chip."));
+        p.addView(text("Motion blur is in the game's own options (Settings): turning it off saves a little on slower phones.", 12, DIM, false));
+        content.addView(p);
+        content.addView(note("Performance settings apply the next time the game starts; overlay changes are picked up while it runs."));
     }
 
     /* ------------------------------------------------------------ Controls */

@@ -2,6 +2,16 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.1 (2026-12-14)
+
+- New **Performance** settings in the launcher (Graphics tab):
+  - Presets: High, Balanced, Low, Lowest.
+  - Resolution from 100% down to 40% (40% is new; the game's own options list it too).
+  - Particles: Full, Reduced or Low, for fewer sparks, dust and glow specks on slower phones.
+- They apply the next time the game starts. Your current settings are kept.
+
+Just install it over 1.0.0; no new setup needed.
+
 ## 1.0.0 (2026-12-14): the first release
 
 The first public release of Ori BF Port, in early access. Every version before it was a test build.
