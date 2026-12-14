@@ -5,6 +5,7 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **Released (2026-12-14):** the owner published 1.0.0 (`Ori-BF-Port-1.0.0.apk`) on the GitHub repository; docs brought up to date.
 - **1.0.0, the first public release (2026-12-14, version code 23).** The owner's call: "i want the release to be 1.0.0, cuz everything
   before was a test build". The code of test build 1.0.4 plus: the app is called **Ori BF Port** (`PlayerSettings.productName`, launcher
   title; the APK file is `release/Ori-BF-Port-<version>.apk`; package `com.oriport.ori` and the code's OriPort names stay, so it installs

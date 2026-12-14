@@ -1,11 +1,11 @@
-# OriPort: Ori and the Blind Forest DE on Android
+# Ori BF Port (OriPort): Ori and the Blind Forest DE on Android
 
 An Android port built from **your own** Steam copy of *Ori and the Blind Forest: Definitive Edition*. This repository
 contains only original code: launcher, touch controls, Android platform layer, mobile shaders, compatibility shims,
 patches and the builder. It contains no game code or assets, and never will.
 
 - **Target build:** Steam, Unity 5.3.2, `Assembly-CSharp.dll` SHA-256 `18e70a4c…1d88` (full list in `knowledge/the-game.md`).
-- **State:** playable on a phone, conversion included (D15); a few testers have it. Not released publicly (see `STATUS.md`).
+- **State:** released publicly as **Ori BF Port 1.0.0** (early access, 2026-12-14): playable on phones, conversion included (D15). Source and releases: https://github.com/Deez-coder/ori-blind-forest-android-port (see `STATUS.md`).
 - **How it will work:** install the APK, give it your own game files, and it converts them on the phone. No PC needed.
 
 ## Docs

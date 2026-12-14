@@ -1,6 +1,6 @@
 # Status (resume here)
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-14
 
 ## Goal
 
@@ -13,24 +13,29 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | Part | State |
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
-| App (`converter/HybridClrSpike/`, `com.oriport.ori`, app name Ori BF Port, 1.0.0 = first public release, version code 23) | Launcher, setup and game in one 38 MB APK without game files. Title, menus, prologue and Sunken Glades play at about 60 fps. Most other areas have never been played. |
+| App (`converter/HybridClrSpike/`, package `com.oriport.ori`, shown as **Ori BF Port**) | **1.0.0 released publicly on 2026-12-14** (early access, version code 23), APK `release/Ori-BF-Port-1.0.0.apk`, on the GitHub repository's Releases page (published by the owner). Launcher, setup and game in one ~40 MB APK without game files; played through on several phones at about 60 fps. |
 | Touch controls | One button per ability, stick that appears where the thumb lands, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
-| Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, log export. |
+| Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, saves import/export, log export, Credits tab. |
 | PC pipeline (`builder/`) | Development reference only: rebuilds the game as a Unity project to compare against. |
 
 ## Resume here
 
-1. User tests left: Bash aiming, skill tree, saving a button layout, screen lock and phone calls during play.
-2. The user's testers: `release/Ori-BF-Port-1.0.0.apk` (S24 Ultra: water confirmed, title and Sunken Glades play; trails and ETC2 setup wait for testers) and `release/TESTERS.md`. Testers have it since 2026-12-10. **Rule: every
-   update is numbered** (D25): `release/release.sh <version>`.
-3. Fix what they report; more areas.
-4. 0.1.7 was tried on the S24 Ultra: overlay settings, its editor and live changes, Pause and Map, speed lines and the 60 Hz request all work. Waiting: a 144 Hz device. 0.1.6 is out (gibs, prologue button, joystick and code update confirmed by the user). Not looked at yet: running "Set up the game again" from the new card.
+1. **1.0.0 is out** (2026-12-14). The owner publishes GitHub releases; I prepare source, release notes and the APK. Next update: 1.0.1
+   (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
+   Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
+   tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
+2. Watch player reports (Export logs zips). First things to confirm from logs: the Ginso portal fix ("anticipation effect ... dropped" lines), the
+   shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
+3. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
+   scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the
+   repository (`docs/BACKLOG.md`); lower graphics settings for slow phones.
+4. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
 
-## Left before a release
+## Left after the release
 
 - Setup on a phone with little memory; memory cards; replacing or clearing Unity's DLLs in the kit (licence); NU1903 advisory (D20).
-- Confirm ETC2 setup (0.1.5) on a phone without DXT: setup time, memory, pictures. Slower phones.
+- Confirm ETC2 setup (0.1.5) on a phone without DXT: setup time, memory, pictures.
 - The Theater videos (not converted). A real controller.
 - A clean-install test from scratch.
 
@@ -39,16 +44,12 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Two game shaders and a few engine ones don't translate (7 of 3,846; list in converter/README step 7).
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
 - Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
-- Short drops on new areas and cutscenes (tester C, tester D, 0.1.11): 1.0.0 compiles all ~3,700 shared shaders once at first start (64 s on the S24 Ultra, verified, cache kept). Next: tester D's/tester C's "stall" lines in the Kuro cutscene.
-- Released as early access: 1.0.0 (code 21). Known: one ~50 ms frame at each checkpoint restore; first visits to an area may hitch once (shaders inside scene bundles); the Sunken Glades intro scenes reload ~4 s after each restore (the 1.0.0 log lines show the camera target). Later: warm scene-bundle shaders too, stop the needless intro reload.
-- Public source: https://github.com/Deez-coder/ori-blind-forest-android-port (2026-12-14). Before any push: no private absolute paths
-  (write `<private workspace>`), no tester nicknames (tester A-D, device models are fine), no personal email (the repo's git identity is the
-  GitHub no-reply address), no game content. Only the `v1.0.0` tag exists; the owner publishes GitHub releases.
-- Ginso portal specks pouring away from portals (tester A, 1.0.0): 1.0.4 drops stale anticipation effects. Waiting for a tester; look for "anticipation effect ... dropped" lines.
-- Frame drops (tester A, 0.1.10): 52-60 fps in busy areas, phone thermally throttled; 0.1.11 logs CPU vs GPU time. Next: read those lines, then only quality-neutral fixes first (user).
+- Short drops on new areas and cutscenes: fixed by the one-time shader warm-up (since test build 1.0.0; ~3,700 shaders, 64 s on the S24 Ultra, 103 s on tester B's tablet; Unity keeps them on disk). Left: one ~50 ms frame at each checkpoint restore, accepted; shaders inside scene bundles compile on the first visit to an area.
+- Ginso portal specks pouring away from portals (tester A, test build 1.0.0): `OriPortPortals` drops stale anticipation effects (in 1.0.0 release). Not yet confirmed by a player.
+- Frame drops (tester A, 0.1.10): 52-60 fps in busy areas with the phone thermally throttled. Later logs on other phones hold 60; the stall in streamed areas was the loading priority (fixed, BelowNormal as on the PC). Quality-neutral fixes first if more is needed (user).
 - Stretched picture after starting with the phone upright: fixed in 0.1.11, confirmed by the user (2026-12-12).
 - Rock that sticks and shakes (tester A, 0.1.7): always the one below the maces; fixed in 0.1.10 (tester); a broken vine kept in the save. What breaks the vine first is unknown (`knowledge/the-game.md`).
-- Soul Link after the first energy cell: fixed in 0.1.8, waiting for tester A.
+- Soul Link after the first energy cell: fixed in 0.1.8 (no reports since).
 - Push block that fell through the ground when grabbed: gone with a new save. The workaround is off, only logging (`OriPortBlocks.Move`, `knowledge/the-game.md`).
 - Tester B's 144 Hz tablet (Snapdragon 8s Gen 4): 45 fps, 60 with the screen at 60 Hz. 0.1.7 asks for 60 Hz; Tester B on 0.1.7 with the screen at 90 Hz: the overlay says 90 fps, so the fallback target works there; 144 Hz not tried (`knowledge/on-the-phone.md`).
 - 0.1.5 fixes waiting for a tester: white trails and beams of shooting plants. Its death explosion fix did not help the gibs; 0.1.6 fixed them (confirmed).
