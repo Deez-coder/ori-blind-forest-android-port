@@ -82,6 +82,9 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 The phone is the user's own: ask before using it, check that no call is active and that the game is in front, and install only
 the test app. A file `all-abilities` in its files folder unlocks every ability (back up the saves first).
 
+Cleaned up 2026-12-15 (86 GB): the PC project's `Library` (opening it imports everything again, hours), all converted copies in `spike/step*` (`buildall.sh` makes
+a new one), the partial exports in `extracted/`, old screenshots and test builds. Anything about the game's files is made again from the Steam copy.
+
 PC reference: smoke test, windowed:
 `Unity.exe -projectPath <private workspace>/extracted/project/ExportedProject -executeMethod OriPortSmokeTest.Run -oriSeconds 120 -oriOut <folder> -logFile <log>`
 
