@@ -78,5 +78,13 @@ first lever and the game code's main-thread time the second. The shader warm-up 
 
 Samsung SM-A346E at 40-50% resolution and Infinix X6895B (Helio G99, Mali-G57 MC2, 1576x720, 90 Hz) at 70%: 32-54 fps in Sunken Glades, main thread 18-27 ms. The
 code that runs the game is interpreted, so compiler flags (-O3 since 1.0.2), what else uses the fast cores (the touch controls did, at every stick movement) and the
-phone's clock speed all count. The Infinix switches between 60 and 90 Hz by itself, and the target follows. Gains of 1.0.2 are not measured yet: compare the speed
-lines, which now split the frame ("a frame: steps ... scripts ... drawing and waiting").
+phone's clock speed all count. The Infinix switches between 60 and 90 Hz by itself, and the target follows. Gains of 1.0.2 on these phones are not
+measured yet: compare the speed lines, which now split the frame ("a frame: steps ... scripts ... drawing and waiting").
+
+### Where the processor time goes (2026-12-15, simpleperf, S24 Ultra, 15 s of running in Sunken Glades)
+
+- Threads: UnityMain 41%, UnityGfxDeviceW 28%, RenderThread 6%, sound mixer 5%, UI thread 4%, the rest are job workers.
+- UnityMain by library: libunity 50% (drawing setup, spread over many small functions), libil2cpp 26% (the interpreter's own loop 16%), libc 16% (mostly system
+  calls), reading the clock 7% (`Baselib_Timer_GetHighPrecisionTimerTicks`; who asks is unknown).
+- About a third of the main thread is inside calls into game code. UnityGfxDeviceW: about 60% is the graphics driver itself.
+- The app is `profileable` from adb. Method: knowledge base, `android/performance-and-heat.md`.

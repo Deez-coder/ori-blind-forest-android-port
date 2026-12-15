@@ -5,7 +5,7 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.2 (2026-12-15, code 25): processor work for 60 fps. Built, not run on a phone.** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
+- **1.0.2 (2026-12-15, code 28): processor work for 60 fps. Measured on the S24 Ultra; not yet on a slow phone.** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
   Mali-G68; 40-50% resolution, low particles) 34-54 fps, main thread 14-27 ms, render thread 8-15 ms; Infinix X6895B (Helio G99, Mali-G57 MC2; 70%, full)
   32-66 fps, main 10-24, render 9-22. Frame time follows the main thread: the processor is the limit, so resolution alone can't reach 60. Both said it is worst
   while moving, and that the touch buttons seem to cost something. Changes:
@@ -15,12 +15,21 @@
     stops the stick and buttons reacting visibly.
   - **-O3:** every C++ file was built with -Os, HybridCLR's interpreter included; now `--compiler-flags=-O3` (286 files checked in the build's command lines).
   - **`SpeedHint`:** Android's PerformanceHintManager gets both game threads' working time against 85% of the frame (`speed_hint`). The app is marked as a game.
-  - **Options** (`OriPortEffects`, the game's own switches): `water_reflections`, `plants_move`, `motion_blur`; in the presets, which all stay at 60 fps.
+  - **Options** (`OriPortEffects`, the game's own switches): `water_reflections`, `motion_blur`; in the presets, which all stay at 60 fps. A `plants_move`
+    switch was tried and removed: it saved nothing measurable.
   - **`below_60 = skip`** and **`frame_rate = 30`** (`OriPortFrameRate.Setup`): up to two steps per drawn frame (maximumDeltaTime 2.2/60). 30 is a last resort
     (owner's rule) and in no preset. Corrects the earlier claim that 30 fps must mean half speed. Read in the code: button edges are computed in FixedUpdate.
   - `OriPortPhases`: the speed line now splits a frame into steps, scripts, late, drawing. `OriPortPortals` searches every 5 s where there are no portals.
   - **White streaks: not fixed.** Tester A says the portal fix didn't help. The photo shows no portal; the cause was guessed. `OriPortOnScreen` now lists the
     particle effects on the screen in the log whenever the game is paused.
+  - **Measured (S24 Ultra, Sunken Glades by the Soul Link, 30 s still then 55 s running with the stick; processor ms per second).** App, moving: about
+    1840 in 1.0.1, 1515-1525 now. Painting the touch controls, moving: about 655, now 135 (UI thread 59 + RenderThread 76). Both hold 60 fps.
+    UnityMain: 590 still and 505 moving before, 562-612 and 585-593 now: **no clear gain from -O3 and the speed hint, and more time while moving**. Not
+    explained; the clock speed wasn't recorded, so a lower clock can't be told from more work.
+  - The overlay, and Low's settings (50%, reduced particles, reflections and blur off), change no processor time there. That spot has no water.
+  - `frame_rate = 30`: 30.0 fps with 2.00 steps a frame, so full game speed; 1188 moving. `below_60 = skip` was not exercised: this phone stays at 60.
+  - No new setup when installed over 1.0.1. Launcher: labels of buttons in a row stay on one line on an upright phone (`KitActivity.oneLine`).
+  - An earlier build of this version and test builds called 1.0.3 were never given out; the `v1.0.2` tag was moved to the final source.
 - **1.0.1 (2026-12-14, code 24): performance options.** A player's 1.0.0 log (Samsung SM-A346E, Dimensity 1080, Mali-G68 MC4, 5.4 GB):
   at 100% resolution 12-29 fps, main and render thread both 30-70 ms (the graphics chip can't keep up); at 50% 41-54 fps, main thread
   12-20 ms, render thread 7-12 ms, 20-30% slow frames, worst frames 400-800 ms right after scene requests. No heat, no low memory.

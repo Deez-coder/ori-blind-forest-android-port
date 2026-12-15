@@ -21,15 +21,16 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 ## Resume here
 
-1. **1.0.0 is out** (2026-12-14). The owner publishes GitHub releases; I prepare source, release notes and the APK. Next update: 1.0.1
+1. **1.0.0 and 1.0.1 are out** (2026-12-14); **1.0.2 is ready for the owner to publish**. The owner publishes GitHub releases; I prepare source, release notes and the APK
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
 2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. **1.0.2** (processor work for 60 fps, more options) is built, **not yet run on a phone**. Check first: it starts, the touch controls look and work as before,
-   logcat says "touch controls painted by the graphics chip" and "speed hint: on"; then compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's.
-   If steps are still the largest part, next candidates: the plant loop (`UberInteractionManager.ResolveActorQueue`) and other hot game code moved to native code.
+3. **1.0.2** (processor work for 60 fps, more options) was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
+   **The gain on slow phones is unknown:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
+   Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
+   moving game code to native code. The plant loop is not worth it (switching it off saved nothing).
    Performance work aims at 60 fps; 30 fps is a last resort (owner's rule).
 4. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
    scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the

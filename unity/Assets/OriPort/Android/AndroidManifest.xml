@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application android:appCategory="game" android:isGame="true">
+        <!-- Lets a computer connected by USB debugging measure where the time goes (simpleperf); nothing else. -->
+        <profileable android:shell="true" />
         <service
             android:name="com.oriport.android.InstallService"
             android:exported="false"

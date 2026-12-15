@@ -157,10 +157,10 @@ public abstract class KitActivity extends Activity {
             boolean on = v.equalsIgnoreCase(cur);
             TextView b = text(names[i], 13, on ? Color.WHITE : DIM, true);
             b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(10), dp(8), dp(10), dp(8));
+            oneLine(b, 13);
             b.setBackground(round(on ? ACCENT2 : CARD2, 10));
             b.setOnClickListener(x -> { ini.set(key, v); show(tab); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1);
             lp.setMargins(i == 0 ? 0 : dp(4), 0, 0, 0);
             seg.addView(b, lp);
         }
@@ -282,6 +282,14 @@ public abstract class KitActivity extends Activity {
         b.setTextSize(15);
         b.setBackground(round(col, 14));
         return b;
+    }
+    /* For buttons sharing a row: the label stays on one line and shrinks to fit (an upright phone is narrow). Needs a fixed height. */
+    public void oneLine(TextView b, int sp) {
+        b.setPadding(dp(4), dp(4), dp(4), dp(4));
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMaxLines(1);
+        if (android.os.Build.VERSION.SDK_INT >= 26) b.setAutoSizeTextTypeUniformWithConfiguration(8, sp, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
     }
     public LinearLayout.LayoutParams fullWidth(int heightDp) { return new LinearLayout.LayoutParams(-1, dp(heightDp)); }
     public View space(int h) { View v = new View(this); v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h))); return v; }

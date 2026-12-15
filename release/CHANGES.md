@@ -10,7 +10,7 @@ Speed, aimed at 60 fps on mid-range phones:
   down while Ori moved.
 - The game's code runs in a build made for speed instead of small size.
 - The app asks Android for a faster processor when a frame takes long (Android 12 and later, on phones that support it; can be switched off).
-- New switches in the launcher (Graphics tab, Performance): water reflections, moving plants, motion blur. The presets use them.
+- New switches in the launcher (Graphics tab, Performance): water reflections and motion blur. The presets use them.
 - New: "When the phone can't keep 60 fps": slow down, as the game was made, or keep the speed and skip pictures.
 - New: a 30 fps mode at full game speed, as a last resort. No preset turns it on.
 - Controls tab: "Buttons react to touch" can be switched off.

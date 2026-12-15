@@ -359,19 +359,20 @@ public class OriLauncherActivity extends KitActivity {
         LinearLayout p = card();
         p.addView(header("Performance"));
         p.addView(warning("Ori runs its world at a fixed 60 steps a second: when the phone can't keep 60 fps the game "
-                + "slows down rather than skipping. Lower these until the overlay shows a steady 60 (switch the overlay off again to play: it costs a little too)."));
+                + "slows down rather than skipping. Lower these until the overlay shows a steady 60."));
         p.addView(text("Presets", 15, TEXT, false));
         LinearLayout pr = new LinearLayout(this);
         pr.setPadding(0, dp(6), 0, dp(2));
         /* All aim at 60 fps; none touches the frame rate. */
-        final String[] keys = {"resolution_scale", "particles", "water_reflections", "motion_blur", "plants_move"}, made = {"1.00", "full", "on", "on", "on"};
-        String[][] presets = { {"High", "1.00", "full", "on", "on", "on"}, {"Balanced", "0.70", "full", "on", "off", "on"},
-                               {"Low", "0.50", "reduced", "off", "off", "on"}, {"Lowest", "0.40", "low", "off", "off", "off"} };
+        final String[] keys = {"resolution_scale", "particles", "water_reflections", "motion_blur"}, made = {"1.00", "full", "on", "on"};
+        String[][] presets = { {"High", "1.00", "full", "on", "on"}, {"Balanced", "0.70", "full", "on", "off"},
+                               {"Low", "0.50", "reduced", "off", "off"}, {"Lowest", "0.40", "low", "off", "off"} };
         for (int i = 0; i < presets.length; i++) {
             final String[] ps = presets[i];
             boolean on = true;
             for (int k = 0; k < keys.length; k++) on &= ps[k + 1].equalsIgnoreCase(g.get(keys[k], made[k]));
             Button b = button(ps[0], on ? ACCENT2 : CARD2);
+            oneLine(b, 15);
             b.setOnClickListener(v -> { for (int k = 0; k < keys.length; k++) g.set(keys[k], ps[k + 1]); show(tab); });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(44), 1);
             lp.setMargins(i == 0 ? 0 : dp(4), 0, 0, 0);
@@ -385,7 +386,6 @@ public class OriLauncherActivity extends KitActivity {
         p.addView(choice(g, "particles", "Particles", new String[]{"full", "reduced", "low"}, new String[]{"Full", "Reduced", "Low"}, "full",
                 "Fewer sparks, dust, rain and glow specks: less work for the processor and the graphics chip."));
         p.addView(toggle(g, "water_reflections", "Water reflections", "on", "off", "on", "The game draws part of the scene twice wherever there is water."));
-        p.addView(toggle(g, "plants_move", "Moving plants", "on", "off", "on", "Grass and leaves bend as Ori passes, and water splashes. Off saves work while moving."));
         p.addView(toggle(g, "motion_blur", "Motion blur", "on", "off", "on", "Off here wins over the game's own option."));
         p.addView(toggle(g, "speed_hint", "Ask the phone for more speed", "on", "off", "on",
                 "Tells Android when the game needs a faster processor (Android 12 and later, if the phone supports it). Turn it off if the phone gets too hot."));
