@@ -13,28 +13,28 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 | Part | State |
 | --- | --- |
 | Converter (`converter/`) | Runs **in the app, on the phone** (D15 met on the S24 Ultra: about 9-13 minutes, 751 MB of memory, resumable, optional delete-as-you-go). |
-| App (`converter/HybridClrSpike/`, package `com.oriport.ori`, shown as **Ori BF Port**) | **1.0.0 released publicly on 2026-12-14** (early access, version code 23), APK `release/Ori-BF-Port-1.0.0.apk`, on the GitHub repository's Releases page (published by the owner). Launcher, setup and game in one ~40 MB APK without game files; played through on several phones at about 60 fps. |
+| App (`converter/HybridClrSpike/`, package `com.oriport.ori`, shown as **Ori BF Port**) | **Newest public release: 1.0.2, 2026-12-15** (version code 28; 1.0.0 was the first, 2026-12-14), APK `release/Ori-BF-Port-1.0.2.apk`, on the GitHub repository's Releases page (published by the owner). Launcher, setup and game in one ~40 MB APK without game files; played through on several phones at about 60 fps. |
 | Touch controls | One button per ability, stick that appears where the thumb lands, layout editor; touch icons in the game's prompts (2026-12-10). |
 | Controllers | Work (virtual Xbox pad); a real one, the triggers and vibration untested. |
-| Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance overlay, touch and vibration settings, saves import/export, log export, Credits tab. |
+| Launcher (`unity/Assets/OriPort/Android`) | Setup with the folder picker, Play, performance presets and options, performance overlay, touch and vibration settings, saves import/export, log export, Credits tab. |
 | PC pipeline (`builder/`) | Development reference only: rebuilds the game as a Unity project to compare against. |
 
 ## Resume here
 
-1. **1.0.0 and 1.0.1 are out** (2026-12-14); **1.0.2 is ready for the owner to publish**. The owner publishes GitHub releases; I prepare source, release notes and the APK
+1. **1.0.0, 1.0.1 and 1.0.2 are out** (next: 1.0.3). The owner publishes GitHub releases; I prepare source, release notes and the APK
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
 2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. **1.0.2** (processor work for 60 fps, more options) was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
+3. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
    **The gain on slow phones is unknown:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
    Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
    moving game code to native code. The plant loop is not worth it (switching it off saved nothing).
    Performance work aims at 60 fps; 30 fps is a last resort (owner's rule).
 4. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
    scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the
-   repository (`docs/BACKLOG.md`); lower graphics settings for slow phones.
+   repository (`docs/BACKLOG.md`).
 5. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
 
 ## Left after the release

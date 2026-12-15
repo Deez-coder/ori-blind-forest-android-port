@@ -5,7 +5,7 @@ contains only original code: launcher, touch controls, Android platform layer, m
 patches and the builder. It contains no game code or assets, and never will.
 
 - **Target build:** Steam, Unity 5.3.2, `Assembly-CSharp.dll` SHA-256 `18e70a4c…1d88` (full list in `knowledge/the-game.md`).
-- **State:** released publicly as **Ori BF Port 1.0.0** (early access, 2026-12-14): playable on phones, conversion included (D15). Source and releases: https://github.com/Deez-coder/ori-blind-forest-android-port (see `STATUS.md`).
+- **State:** released publicly as **Ori BF Port** (early access; 1.0.0 on 2026-12-14, newest 1.0.2 on 2026-12-15): playable on phones, conversion included (D15). Source and releases: https://github.com/Deez-coder/ori-blind-forest-android-port (see `STATUS.md`).
 - **How it will work:** install the APK, give it your own game files, and it converts them on the phone. No PC needed.
 
 ## Docs

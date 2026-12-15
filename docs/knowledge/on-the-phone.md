@@ -36,7 +36,7 @@ The 60 at rest is most likely the screen dropping to 60 Hz when nobody touches i
 120 Hz) display mode, and `OriPortFrameRate` sets the target to the lowest rate from 60 up that the screen's rate allows (72 at 144 Hz, 90 at 90 Hz) where the request is
 ignored. On 0.1.7 the tester's tablet, set to 90 Hz, shows 90 fps: the 60 Hz request was apparently ignored and the fallback target did the work. It logs the screen's rate when it changes and the frame rate, slow frames and heat about every 30 s of play.
 
-### Stretched picture when started upright (2026-12-12, fixed in 0.1.11, not confirmed yet)
+### Stretched picture when started upright (2026-12-12, fixed in 0.1.11, confirmed)
 
 The manifest locked the game to `sensorLandscape`, but the Unity project still allowed portrait (`allowedAutorotateToPortrait = 1`, default orientation auto-rotation).
 Unity applies those itself as the player starts, before any script: a phone held upright showed the Unity logo upright, then turned when `OriPortStart` set
@@ -53,13 +53,15 @@ Everyone gets 60 fps: `OriGameActivity.askForSixty` asks for a 60 Hz screen. Onl
 a cap of exactly 60 on such a screen becomes 45 or 48 (Swappy rounds down), and below 60 the game runs in slow motion. The game's logic runs 60 steps a second
 whatever the frame rate. The game's VSync option sets `QualitySettings.vSyncCount`, which Android ignores: it does nothing here.
 
-### Short drops on entering areas and cutscenes (2026-12-12, 0.1.11 logs, open)
+### Short drops on entering areas and cutscenes (2026-12-12, 0.1.11 logs; fixed by the shader warm-up)
 
 Two testers (tester C: Mali-G57 at 0.60 scale; tester D: Adreno 829 at 1.00) report short drops on new areas and cutscene starts. tester D's 30 s lines in the kuroAttack cutscene scenes:
 worst main-thread frame 2-3.4 s while the render thread averaged 5 ms; elsewhere a steady 60. The converted game has ~3500 shaders (4439 objects, 36 MB), 909 with 7
-keywords; on GLES Unity compiles a program at first draw. 1.0.0 warms them all once (`OriPortShaderWarmup`, 64 s on the S24 Ultra, Unity's on-disk cache grew 6 to 15 MB and the next start skipped it); whether it fixes the cutscene stalls waits for a tester.
+keywords; on GLES Unity compiles a program at first draw. 1.0.0 warms them all once (`OriPortShaderWarmup`, 64 s on the S24 Ultra, Unity's on-disk cache grew 6 to 15 MB and the next start skipped it); this fixed the drops; shaders inside scene bundles still compile on the first visit to an area.
 
-### Stutter on death (2026-12-12, tester B's Xiaomi tablet, open)
+### Stutter on death (2026-12-12, tester B's Xiaomi tablet; one ~50 ms frame left, accepted)
+
+(1.0.1 and 1.0.2 here are the test builds of 2026-12-12, not the public versions of the same names.)
 
 At death the game fades to black, `Fader.OnFadeInFinished` runs `Resources.UnloadUnusedAssets` (at most every 10 s), and `RestoreCheckpointController` loads
 every active scene's saved state. In 1.0.1's log the deaths themselves gave only 30-90 ms frames; every stall over 100 ms (also in normal play) came with

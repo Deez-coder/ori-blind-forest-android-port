@@ -7,18 +7,19 @@ layer, compatibility code for the parts of the old Unity engine the game used, m
 converter that turns your game files into something a phone can run. **It contains no game code, art, sound or other
 game content, and the app ships none.** You need to own the game (the Steam version) to use it.
 
-> **Early access.** Version 1.0.0 is the first public release (every version before it was a test build). It is playable from start to finish on the phones it was
+> **Early access.** Version 1.0.0 was the first public release; what changed since is in [release/CHANGES.md](release/CHANGES.md). It is playable from start to finish on the phones it was
 > tested on, but expect rough edges. Bug reports with the app's exported logs are very welcome.
 
 ## What it does
 
 - Runs the PC game's own code and content on Android (arm64), converted on the phone itself from your game files.
   No PC is needed after you have copied the game to the phone.
-- A launcher: set up the game, graphics options (resolution scale, frame rate), a performance overlay, controls,
-  and an "export logs" button for bug reports.
+- A launcher: set up the game, performance options (presets, resolution from 100% down to 40%, particles, water reflections,
+  motion blur), a performance overlay, controls, and an "export logs" button for bug reports.
 - Customisable touch controls that show the game's own buttons, plus game controller support.
-- 60 fps on most phones, with frame pacing for 90 and 120 Hz screens (144 Hz untested); the game's logic always runs at its
-  original 60 steps a second.
+- Aims at 60 fps, with frame pacing for 90 and 120 Hz screens (144 Hz untested); the game's logic always runs at its
+  original 60 steps a second. Mid-range phones may stay below 60 in busy places: try the Low or Lowest preset. A 30 fps mode at full game speed
+  is there as a last resort.
 - A one-time graphics warm-up at first start, so new areas and cutscenes don't stutter.
 
 ## Requirements
