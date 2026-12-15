@@ -80,8 +80,8 @@ first lever and the game code's main-thread time the second. The shader warm-up 
 
 Samsung SM-A346E at 40-50% resolution and Infinix X6895B (Helio G99, Mali-G57 MC2, 1576x720, 90 Hz) at 70%: 32-54 fps in Sunken Glades, main thread 18-27 ms. The
 code that runs the game is interpreted, so compiler flags (-O3 since 1.0.2), what else uses the fast cores (the touch controls did, at every stick movement) and the
-phone's clock speed all count. The Infinix switches between 60 and 90 Hz by itself, and the target follows. Gains of 1.0.2 on these phones are not
-measured yet: compare the speed lines, which now split the frame ("a frame: steps ... scripts ... drawing and waiting").
+phone's clock speed all count. The Infinix switches between 60 and 90 Hz by itself, and the target follows. Players report 1.0.2 as much smoother, but
+there are no numbers yet: compare the speed lines, which now split the frame ("a frame: steps ... scripts ... drawing and waiting").
 
 ### Where the processor time goes (2026-12-15, simpleperf, S24 Ultra, 15 s of running in Sunken Glades)
 

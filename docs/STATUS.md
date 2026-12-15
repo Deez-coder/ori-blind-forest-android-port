@@ -28,7 +28,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
 3. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
-   **The gain on slow phones is unknown:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
+   **Players report the game is much smoother (2026-12-15); no numbers yet:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
    Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
    moving game code to native code. The plant loop is not worth it (switching it off saved nothing).
    Performance work aims at 60 fps; 30 fps is a last resort (owner's rule).

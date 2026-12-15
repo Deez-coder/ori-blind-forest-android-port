@@ -5,7 +5,7 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.2 (2026-12-15, code 28): processor work for 60 fps. Measured on the S24 Ultra; not yet on a slow phone.** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
+- **1.0.2 (2026-12-15, code 28): processor work for 60 fps. Measured on the S24 Ultra; players with slow phones report it "much smoother" (no logs, so no fps numbers yet).** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
   Mali-G68; 40-50% resolution, low particles) 34-54 fps, main thread 14-27 ms, render thread 8-15 ms; Infinix X6895B (Helio G99, Mali-G57 MC2; 70%, full)
   32-66 fps, main 10-24, render 9-22. Frame time follows the main thread: the processor is the limit, so resolution alone can't reach 60. Both said it is worst
   while moving, and that the touch buttons seem to cost something. Changes:
