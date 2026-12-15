@@ -2,6 +2,11 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.3 (not released yet)
+
+- The launcher now says that "Keep the speed" (Graphics tab, "When the phone can't keep 60 fps") only works at 30 fps or more. Below that the game
+  still slows down.
+
 ## 1.0.2 (2026-12-15)
 
 Speed, aimed at 60 fps on mid-range phones:

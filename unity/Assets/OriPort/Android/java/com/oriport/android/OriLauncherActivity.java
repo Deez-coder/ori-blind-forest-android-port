@@ -390,7 +390,8 @@ public class OriLauncherActivity extends KitActivity {
         p.addView(toggle(g, "speed_hint", "Ask the phone for more speed", "on", "off", "on",
                 "Tells Android when the game needs a faster processor (Android 12 and later, if the phone supports it). Turn it off if the phone gets too hot."));
         p.addView(choice(g, "below_60", "When the phone can't keep 60 fps", new String[]{"slow", "skip"}, new String[]{"Slow down", "Keep the speed"}, "slow",
-                "Slow down is how the game was made. Keep the speed skips pictures instead, so Ori moves at normal speed but less smoothly."));
+                "Slow down is how the game was made. Keep the speed skips pictures instead, so Ori moves at normal speed but less smoothly. "
+                + "It only works at 30 fps or more: below that the game still slows down."));
         p.addView(choice(g, "frame_rate", "Frame rate", new String[]{"60", "30"}, new String[]{"60 fps", "30 fps"}, "60",
                 "30 is a last resort for phones that can't get near 60 with everything else lowered: full game speed, half as smooth."));
         content.addView(p);

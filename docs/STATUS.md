@@ -21,7 +21,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 ## Resume here
 
-1. **1.0.0, 1.0.1 and 1.0.2 are out** (next: 1.0.3). The owner publishes GitHub releases; I prepare source, release notes and the APK
+1. **1.0.0, 1.0.1 and 1.0.2 are out** (next: 1.0.3, its notes are started in `release/CHANGES.md`, not built). The owner publishes GitHub releases; I prepare source, release notes and the APK
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
