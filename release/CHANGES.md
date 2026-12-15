@@ -7,13 +7,14 @@ Every version given out has its own number, newest first. The number is at the t
 Speed, aimed at 60 fps on mid-range phones:
 
 - The touch buttons cost much less: the whole screen of buttons was repainted by the processor at every movement of the stick, so the game slowed
-  down while Ori moved.
+  down while Ori moved. Measured on a Galaxy S24 Ultra: about a fifth of the processor time they took before.
 - The game's code runs in a build made for speed instead of small size.
 - The app asks Android for a faster processor when a frame takes long (Android 12 and later, on phones that support it; can be switched off).
 - New switches in the launcher (Graphics tab, Performance): water reflections and motion blur. The presets use them.
 - New: "When the phone can't keep 60 fps": slow down, as the game was made, or keep the speed and skip pictures.
 - New: a 30 fps mode at full game speed, as a last resort. No preset turns it on.
 - Controls tab: "Buttons react to touch" can be switched off.
+- The launcher's preset and resolution buttons no longer break their labels over two lines on an upright phone.
 - For the white streaks some players see in places they don't belong: not fixed yet. Pause the game while they are on the screen, then export the
   logs; the log now names every effect on the screen.
 
