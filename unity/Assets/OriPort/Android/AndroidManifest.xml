@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <application>
+    <application android:appCategory="game" android:isGame="true">
         <service
             android:name="com.oriport.android.InstallService"
             android:exported="false"
@@ -41,7 +41,7 @@
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:resizeableActivity="false"
-            android:hardwareAccelerated="false"
+            android:hardwareAccelerated="true"
             android:theme="@style/UnityThemeSelector"
             android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density">
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />

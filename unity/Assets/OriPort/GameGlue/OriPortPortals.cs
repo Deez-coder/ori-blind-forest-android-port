@@ -43,6 +43,7 @@ public class OriPortPortals : MonoBehaviour
     void Look()
     {
         var portals = FindObjectsOfType<Portal>(true);
+        if (portals.Length == 0) { m_next = Time.unscaledTime + 5f; return; }          // searching every loaded object costs a moment: seldom where there are none
         m_owned.Clear();
         // First the awake portals' effects that are really showing: those must not be taken from them.
         foreach (var p in portals)

@@ -13,6 +13,26 @@ public sealed class OriPortFrameRate : MonoBehaviour
 
     public static float Hz { get; private set; }
 
+    /// <summary>Tells Android how long the game worked on the last frame (microseconds) and the rate it aims at. Set by OriPortAndroid.</summary>
+    public static Action<int, int> Worked;
+
+    // graphics.ini "frame_rate" = 60 | 30 and "below_60" = slow | skip. The game's world moves 1/60 s per step, and as made Unity takes at most one
+    // step per drawn frame (maximumDeltaTime = 1/60): under 60 fps everything slows down. Allowing two steps per frame keeps the speed, at
+    // 30 fps (two steps in every frame) and in "skip" (a second step whenever a frame was late). The extra 10% lets an uneven frame catch up.
+    const float TwoSteps = 2.2f / 60f;
+    static int s_Want = 60;
+    static float s_SlowFrame = 0.02f, s_LongFrame = 0.025f;
+
+    public static void Setup(string rate, string below)
+    {
+        s_Want = rate == "30" ? 30 : 60;
+        if (s_Want == 30) { s_SlowFrame = 0.037f; s_LongFrame = 0.045f; }
+        if (s_Want == 30 || below == "skip") Time.maximumDeltaTime = TwoSteps;
+        Application.targetFrameRate = s_Want;
+        Debug.Log("[OriPort] frame rate " + s_Want + (s_Want == 30 ? " at full speed" : below == "skip" ? ", skips frames below that" : ", slows down below that") + ", step "
+                  + Time.fixedDeltaTime.ToString("0.0000") + ", at most " + Time.maximumDeltaTime.ToString("0.0000") + " s a frame");
+    }
+
     float m_Next, m_Time, m_Worst;
     int m_Frames, m_Slow;
     // Where the time goes (FrameTimingManager): the game's code and Unity's work on the main thread, and the thread that sends the drawing to the GPU.
@@ -41,34 +61,34 @@ public sealed class OriPortFrameRate : MonoBehaviour
             m_DeathAt = OriPortMark.When;
             if (m_Deaths++ < 40)
             {
-                var b = new System.Text.StringBuilder("[OriPort] frames over 25 ms in the 4 s before Ori died:");
+                var b = new System.Text.StringBuilder("[OriPort] frames over " + (s_LongFrame * 1000f).ToString("0") + " ms in the 4 s before Ori died:");
                 int n = 0;
                 for (int i = 1; i <= Kept; i++)
                 {
                     int k = (m_Next_ - i + Kept) % Kept;
                     if (m_At[k] <= 0f || m_At[k] < m_DeathAt - 4f) break;
-                    if (m_Len[k] > 0.025f) n++;
+                    if (m_Len[k] > s_LongFrame) n++;
                 }
                 // Oldest first.
                 for (int i = Kept; i >= 1; i--)
                 {
                     int k = (m_Next_ - i + Kept) % Kept;
-                    if (m_At[k] <= 0f || m_At[k] < m_DeathAt - 4f || m_Len[k] <= 0.025f) continue;
+                    if (m_At[k] <= 0f || m_At[k] < m_DeathAt - 4f || m_Len[k] <= s_LongFrame) continue;
                     b.Append(Frame(m_At[k] - m_DeathAt, m_Len[k], m_GcAt[k]));
                 }
-                Debug.Log(n == 0 ? "[OriPort] no frames over 25 ms in the 4 s before Ori died" : b.ToString());
+                Debug.Log(n == 0 ? "[OriPort] no long frames in the 4 s before Ori died" : b.ToString());
             }
             m_After.Length = 0; m_AfterCount = 0;
         }
         m_At[m_Next_] = now; m_Len[m_Next_] = dt; m_GcAt[m_Next_] = gc; m_Next_ = (m_Next_ + 1) % Kept;
         if (m_DeathAt < 0f) return;
         if (now - m_DeathAt > 10f) { EndAfter(); return; }
-        if (dt > 0.025f && m_AfterCount < 60) { m_After.Append(Frame(now - m_DeathAt, dt, gc)); m_AfterCount++; }
+        if (dt > s_LongFrame && m_AfterCount < 60) { m_After.Append(Frame(now - m_DeathAt, dt, gc)); m_AfterCount++; }
     }
 
     void EndAfter()
     {
-        if (m_Deaths <= 40) Debug.Log(m_AfterCount == 0 ? "[OriPort] no frames over 25 ms in the 10 s after Ori died" : "[OriPort] frames over 25 ms in the 10 s after Ori died:" + m_After);
+        if (m_Deaths <= 40) Debug.Log(m_AfterCount == 0 ? "[OriPort] no long frames in the 10 s after Ori died" : "[OriPort] frames over " + (s_LongFrame * 1000f).ToString("0") + " ms in the 10 s after Ori died:" + m_After);
         m_DeathAt = -1f; m_After.Length = 0; m_AfterCount = 0;
     }
 
@@ -77,15 +97,17 @@ public sealed class OriPortFrameRate : MonoBehaviour
         var go = new GameObject("OriPort frame rate") { hideFlags = HideFlags.HideAndDontSave };
         DontDestroyOnLoad(go);
         go.AddComponent<OriPortFrameRate>();
+        OriPortPhases.Install();
         Debug.Log("[OriPort] memory cleanup: " + (UnityEngine.Scripting.GarbageCollector.isIncremental ? "incremental, " + (UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1000000f).ToString("0.#") + " ms a frame" : "all at once") +
                   ", mode " + UnityEngine.Scripting.GarbageCollector.GCMode);
     }
 
-    /// <summary>The lowest rate the screen can show that is not below 60.</summary>
+    /// <summary>The lowest rate the screen can show that is not below the one wanted (60, or 30).</summary>
     public static int Target(float hz)
     {
-        if (hz < 59f) return 60;
-        return Mathf.Max(60, Mathf.CeilToInt(hz / Mathf.Floor(hz / 59f) - 0.1f));
+        float least = s_Want - 1f;
+        if (hz < least) return s_Want;
+        return Mathf.Max(s_Want, Mathf.CeilToInt(hz / Mathf.Floor(hz / least) - 0.1f));
     }
 
     // "main thread 9.1 ms (slow frames 21.0, worst 40), render thread 3.2 ms, 2 memory cleanups": a slow frame with a short main thread was waiting for the GPU.
@@ -112,18 +134,23 @@ public sealed class OriPortFrameRate : MonoBehaviour
         {
             m_Time += dt; m_Frames++;
             if (dt > m_Worst) m_Worst = dt;
-            if (dt > 0.02f) m_Slow++;
+            if (dt > s_SlowFrame) m_Slow++;
             if (timed)
             {
                 double main = m_Timing[0].cpuMainThreadFrameTime;
+                if (Worked != null)
+                {
+                    double busy = Math.Max(main - m_Timing[0].cpuMainThreadPresentWaitTime, m_Timing[0].cpuRenderThreadFrameTime);
+                    Worked((int)(Math.Max(0.1, Math.Min(busy, 200.0)) * 1000.0), Application.targetFrameRate);
+                }
                 m_Timed++; m_Main += main; m_Render += m_Timing[0].cpuRenderThreadFrameTime;
                 if (main > m_MainWorst) m_MainWorst = main;
-                if (dt > 0.02f) { m_SlowTimed++; m_SlowMain += main; }
+                if (dt > s_SlowFrame) { m_SlowTimed++; m_SlowMain += main; }
             }
             // A long frame: what was going on. Not during the shader warm-up (all its frames are long); at most 12 per 30 s, 300 in all.
             // Within 10 s of Ori dying or a checkpoint coming back, shorter ones too (over 40 ms).
             bool afterDeath = (OriPortMark.What == "Ori died" || OriPortMark.What == "checkpoint restored") && Time.realtimeSinceStartup - OriPortMark.When < 10f;
-            if ((dt > 0.1f || afterDeath && dt > 0.04f) && !OriPortShaderWarmup.Running && m_StallsNow < 12 && m_Stalls < 300 && Time.realtimeSinceStartup > 20f)
+            if ((dt > 0.1f || afterDeath && dt > Mathf.Max(0.04f, s_LongFrame)) && !OriPortShaderWarmup.Running && m_StallsNow < 12 && m_Stalls < 300 && Time.realtimeSinceStartup > 20f)
             {
                 m_Stalls++; m_StallsNow++;
                 Debug.Log("[OriPort] stall " + (dt * 1000f).ToString("0") + " ms" + (timed ? ", main thread " + m_Timing[0].cpuMainThreadFrameTime.ToString("0") + " ms, render thread " +
@@ -144,7 +171,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
         try { phone = OriPortPerfOverlay.PhoneStats == null ? null : OriPortPerfOverlay.PhoneStats(); } catch (Exception) { }
         var w = phone == null ? new string[0] : phone.Split('|');
         Debug.Log("[OriPort] speed: " + (m_Frames / m_Time).ToString("0.0") + " fps, " + m_Slow + " slow frames, slowest " + (m_Worst * 1000f).ToString("0") + " ms"
-                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])) + Where());
+                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])) + Where() + OriPortPhases.Text());
         m_Time = m_Worst = 0f; m_Frames = m_Slow = 0; m_StallsNow = 0;
     }
 }

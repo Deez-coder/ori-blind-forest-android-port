@@ -32,6 +32,8 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     /* Written by OriPortAndroid.cs: what the game is doing (TouchControlsView.setUi). */
     public static volatile int sUi;
     public static volatile float sScreenRate;                /* the screen's rate in Hz (OriPortFrameRate.cs) */
+    /* Written by OriPortAndroid.cs each frame: how long the game worked on it (microseconds), and the frame rate it aims at (SpeedHint). */
+    public static volatile int sWorkUs, sTargetFps;
     public static volatile String sDataRoot;
     public static volatile String sConfigDir;
 
@@ -61,6 +63,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     final TouchControlsView.State state = new TouchControlsView.State();
     Gamepad pad;
     boolean running;
+    SpeedHint hint;
 
     @Override protected void onCreate(Bundle b) {
         String root = getIntent() != null ? getIntent().getStringExtra(EXTRA_DATA_ROOT) : null;
@@ -70,6 +73,9 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         File config = new File(ext, "config");
         config.mkdirs();
         sConfigDir = config.getAbsolutePath();
+        /* The touch controls are painted by the graphics chip, not by the processor, which the game needs. Unity's build writes
+         * hardwareAccelerated="false" into the manifest for this activity whatever ours says, so it is asked for here, before the window has content. */
+        getWindow().setFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED);
         super.onCreate(b);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -84,7 +90,11 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         new Thread(() -> new TouchRenderer(icons).writePrompts(new File(icons, "prompts"))).start();
         touch.setListener(this);
         pad = new Gamepad(this, touch::controllerGone);
-        addContentView(touch, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout over = new FrameLayout(this);
+        touch.addTo(over);
+        addContentView(over, new FrameLayout.LayoutParams(-1, -1));
+        touch.postDelayed(() -> android.util.Log.i("OriPort", "touch controls painted by the " + (touch.isHardwareAccelerated() ? "graphics chip" : "processor")), 3000);
+        if (!"off".equalsIgnoreCase(new Ini(new File(config, "graphics.ini")).get("speed_hint", "on"))) hint = new SpeedHint();
     }
 
     private long rateRead;
@@ -126,6 +136,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         sLX = state.lx; sLY = state.ly; sCursorX = state.cursorX; sCursorY = state.cursorY; sWheel = state.wheel;
         sButtons = state.buttons;
         if (frameTimeNanos - rateRead > 500_000_000L) { rateRead = frameTimeNanos; sScreenRate = getWindowManager().getDefaultDisplay().getRefreshRate(); }
+        if (hint != null) { int us = sWorkUs; sWorkUs = 0; hint.frame(this, frameTimeNanos, us, sTargetFps); }
         Choreographer.getInstance().postFrameCallback(this);
     }
 
@@ -148,5 +159,5 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         return super.dispatchTouchEvent(e);
     }
 
-    @Override protected void onDestroy() { pad.close(this); super.onDestroy(); }
+    @Override protected void onDestroy() { if (hint != null) hint.close(); pad.close(this); super.onDestroy(); }
 }

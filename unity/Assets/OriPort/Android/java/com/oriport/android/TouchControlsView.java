@@ -9,10 +9,15 @@
  * touch = auto: the buttons hide while a controller is in use (controllerUsed()) and come back at the next touch.
  *
  * Settings, from <files>/config/controls.ini (read at start and again when the file changes, about once a second):
+ *   touch_motion = on | off (off: the stick and the buttons stay as they are while touched)
  *   touch = auto | on | off   touch_opacity = 0.1..1 (0.8)   touch_scale = 0.6..1.6 (1.0)   pos_<KEY> = x y size (TouchLayout)
  *
  * Threads: touches arrive on the UI thread; read() may be called from any thread. A press is held at least 70 ms, so the
- * game (60 steps a second) never misses a quick tap. Draws only when something changed. GPL-3.0-or-later. */
+ * game (60 steps a second) never misses a quick tap. GPL-3.0-or-later.
+ *
+ * Drawing: this view covers the screen, so it repaints only when a button appears, goes or is pressed (refresh()). The stick, which moves
+ * with the finger all the time Ori runs, is two small views of its own (Part) that are only moved. Until 1.0.1 every touch movement
+ * repainted the whole screen, and without hardware acceleration: the processor's work, while it was busiest. */
 package com.oriport.android;
 
 import android.content.Context;
@@ -20,6 +25,7 @@ import android.graphics.Canvas;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import java.io.File;
 
@@ -46,6 +52,7 @@ public class TouchControlsView extends View {
     boolean showAll;                                         /* every button in play, whether Ori has the ability or not */
     int touchMode;                                           /* 0 auto, 1 always, 2 off */
     float opacity = 0.8f, scale = 1f;
+    boolean motion = true;
     long iniTime = -1, iniCheckedAt;
     int ui;
 
@@ -65,7 +72,74 @@ public class TouchControlsView extends View {
         for (int i = 0; i < fingers.length; i++) fingers[i] = new Finger();
         draw = new TouchRenderer(iconDir);
         ini = new Ini(controlsIni);
+        base = new Part(c, false); knob = new Part(c, true);
         reload();
+    }
+
+    /* Puts the controls over the game: the stick's parts under this view, which gets the touches. */
+    public void addTo(FrameLayout f) {
+        f.addView(base, new FrameLayout.LayoutParams(1, 1));
+        f.addView(knob, new FrameLayout.LayoutParams(1, 1));
+        f.addView(this, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /* The stick's ring, or its knob. */
+    final class Part extends View {
+        final boolean isKnob; boolean held; float r; int side;
+        Part(Context c, boolean k) { super(c); isKnob = k; setVisibility(INVISIBLE); }
+        @Override public boolean hasOverlappingRendering() { return false; }    /* see-through without an extra layer */
+        @Override protected void onDraw(Canvas c) {
+            float m = side / 2f;
+            if (isKnob) draw.button(c, TouchRenderer.KNOB, m, m, r, 1f, held); else draw.stickBase(c, m, m, r, 1f);
+        }
+        void put(float cx, float cy, float radius, float op, boolean h) {
+            int s = (int) Math.ceil(radius * 2f * (isKnob ? TouchRenderer.PAD : 1.06f)) + 4;
+            if (s != side) { side = s; android.view.ViewGroup.LayoutParams p = getLayoutParams(); if (p != null) { p.width = p.height = s; setLayoutParams(p); } }
+            if (radius != r || h != held) { r = radius; held = h; invalidate(); }
+            setTranslationX(Math.round(cx - s / 2f)); setTranslationY(Math.round(cy - s / 2f));
+            setAlpha(op);
+            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+        }
+        void hide() { if (getVisibility() == VISIBLE) setVisibility(INVISIBLE); }
+    }
+    final Part base, knob;
+
+    /* What the buttons look like now, as a number: a repaint only when it changes. */
+    private long painted = -1;
+    private int looks;                                       /* goes up when the settings or the window change */
+    private long look() {
+        long s = looks * 31L + (painting() ? 1 : 0);
+        int seen = 0, held = 0, aim = aim();
+        for (int i = 0; i < TouchLayout.TOTAL; i++) if (i != TouchLayout.STICK && shown(i)) seen |= 1 << i;
+        for (Finger f : fingers) if (f.kind == 2 && (motion || f.button == aim)) {
+            held |= 1 << f.button;
+            if (f.button == aim) s = s * 31 + Float.floatToIntBits(f.x) * 17L + Float.floatToIntBits(f.y);   /* the aiming knob follows the finger */
+        }
+        s = s * 31 + seen; s = s * 31 + held; s = s * 31 + aim;
+        return s * 31 + (ui & CLIMBING);
+    }
+    boolean painting() { return visible() || touchMode == 2 && menu(ui); }
+
+    private final Runnable stick = this::placeStick;
+    synchronized void refresh() {
+        long now = look();
+        if (now != painted) { painted = now; postInvalidate(); }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) placeStick(); else post(stick);
+    }
+    synchronized void placeStick() {
+        float W = getWidth(), H = getHeight();
+        if (W <= 0 || !painting() || !shown(TouchLayout.STICK)) { base.hide(); knob.hide(); return; }
+        float r = layout.radius(TouchLayout.STICK, scale) * H, cx = layout.x[TouchLayout.STICK] * W, cy = layout.y[TouchLayout.STICK] * H, kx = cx, ky = cy;
+        Finger on = null;
+        if (motion) for (Finger f : fingers) if (f.kind == 1) on = f;
+        if (on != null) {                                    /* the base stays where the finger landed; the knob stays inside it */
+            cx = on.x0 * W; cy = on.y0 * H;
+            float dx = on.x * W - cx, dy = on.y * H - cy, m = (float) Math.sqrt(dx * dx + dy * dy), k = m > r ? r / m : 1f;
+            kx = cx + dx * k; ky = cy + dy * k;
+        }
+        float op = aim() < 0 ? opacity : opacity * 0.3f;
+        base.put(cx, cy, r, op, false);
+        knob.put(kx, ky, r * TouchLayout.KNOB, op, on != null);
     }
     public void setListener(Listener l) { listener = l; }
 
@@ -78,8 +152,10 @@ public class TouchControlsView extends View {
         scale = TouchLayout.clamp(TouchLayout.num(ini.get("touch_scale", "1.0"), 1f), 0.6f, 1.6f);
         layout.load(ini);
         layout.setAspect(aspect);
+        motion = !"off".equalsIgnoreCase(ini.get("touch_motion", "on"));
         iniTime = ini.file.lastModified();
-        postInvalidate();
+        looks++;
+        refresh();
     }
     void reloadIfChanged() {
         long now = System.currentTimeMillis();
@@ -89,12 +165,11 @@ public class TouchControlsView extends View {
     }
 
     public synchronized void controllerUsed() {
-        boolean was = visible();
         lastPad = SystemClock.uptimeMillis();
-        if (was && !visible()) postInvalidate();
+        refresh();
     }
     /* The controller was disconnected: the buttons come back. */
-    public synchronized void controllerGone() { lastPad = 0; postInvalidate(); }
+    public synchronized void controllerGone() { lastPad = 0; refresh(); }
     synchronized boolean visible() { return touchMode == 1 || (touchMode == 0 && lastTouch >= lastPad); }
 
     static boolean menu(int u) { int m = u & MODE; return m == MENU || m == MAPS; }
@@ -107,7 +182,7 @@ public class TouchControlsView extends View {
             clickUntil = chargeJumpUntil = swipeUntil = 0; swipeCount = 0; pinch = -1;
         }
         ui = u;
-        postInvalidate();
+        refresh();
     }
     boolean shown(int i) {
         if (menu(ui)) {
@@ -143,7 +218,8 @@ public class TouchControlsView extends View {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         if (h <= 0) return;
         aspect = (float) w / h;
-        synchronized (this) { layout.setAspect(aspect); }
+        synchronized (this) { layout.setAspect(aspect); looks++; }
+        refresh();
     }
 
     /* ------------------------------------------------------------ touches */
@@ -172,7 +248,7 @@ public class TouchControlsView extends View {
             }
             pinch();
         }
-        invalidate();
+        refresh();
         return true;
     }
     void point(Finger f) { curX = f.x; curY = 1f - f.y; }
@@ -258,26 +334,15 @@ public class TouchControlsView extends View {
     /* ------------------------------------------------------------ drawing */
     @Override protected synchronized void onDraw(Canvas c) {
         float W = getWidth(), H = getHeight();
-        if (!visible() && !(touchMode == 2 && menu(ui))) return;
+        if (!painting()) return;
         int aim = aim();
         for (int i = 0; i < TouchLayout.TOTAL; i++) {
-            if (!shown(i)) continue;
+            if (i == TouchLayout.STICK || !shown(i)) continue;
             float cx = layout.x[i] * W, cy = layout.y[i] * H, r = layout.radius(i, scale) * H;
             Finger on = null;
-            for (Finger f : fingers) if (f.kind == 2 && f.button == i || f.kind == 1 && i == TouchLayout.STICK) on = f;
+            for (Finger f : fingers) if (f.kind == 2 && f.button == i && (motion || aim == i)) on = f;
             boolean aiming = aim == i && on != null;
             float op = aim < 0 ? opacity : aiming ? 1f : opacity * 0.3f;
-            if (i == TouchLayout.STICK) {
-                float kx = cx, ky = cy;
-                if (on != null) {                            /* the base stays where the finger landed; the knob stays inside it */
-                    cx = on.x0 * W; cy = on.y0 * H;
-                    float dx = on.x * W - cx, dy = on.y * H - cy, m = (float) Math.sqrt(dx * dx + dy * dy), k = m > r ? r / m : 1f;
-                    kx = cx + dx * k; ky = cy + dy * k;
-                }
-                draw.stickBase(c, cx, cy, r, op);
-                draw.button(c, TouchRenderer.KNOB, kx, ky, r * TouchLayout.KNOB, op, on != null);
-                continue;
-            }
             draw.button(c, i == TouchLayout.GLIDE && (ui & CLIMBING) != 0 ? TouchRenderer.CLIMB : i, cx, cy, r, op, on != null);
             if (aiming) {                                    /* where it points */
                 float dx = (on.x - on.x0) * W, dy = (on.y - on.y0) * H, m = (float) Math.sqrt(dx * dx + dy * dy);

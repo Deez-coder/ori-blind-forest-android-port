@@ -164,8 +164,9 @@ public static class HclrBuild
         PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
         PlayerSettings.allowedAutorotateToLandscapeLeft = true;
         PlayerSettings.allowedAutorotateToLandscapeRight = true;
-        // Meant as faster native code (the interpreter too). In 0.1.11 the link still shows -Os and no -flto, libil2cpp.so is the same size: no effect seen.
         PlayerSettings.SetIl2CppCompilerConfiguration(BuildTargetGroup.Android, Il2CppCompilerConfiguration.Master);
+        // Unity compiles all of it with -Os (small, not fast), in Master too: also HybridCLR's interpreter, which runs the whole game. The last -O counts.
+        PlayerSettings.SetAdditionalIl2CppArgs("--compiler-flags=-O3");
         // Converted shaders are GLSL ES 3.00 text.
         PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });

@@ -14,9 +14,9 @@ public static class OriPortTouchState
               Stomp = 1 << 15, Soul = 1 << 16, MapButton = 1 << 17, Pause = 1 << 18;
 
     [RuntimeInitializeOnLoadMethod]
-    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); OriPortBadPositions.Install(); OriPortPortals.Install(); }
+    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); OriPortBadPositions.Install(); OriPortPortals.Install(); OriPortEffects.Install(); }
 
-    static bool s_pausedForPad;
+    static bool s_pausedForPad, s_wasPaused;
 
     static int Read()
     {
@@ -24,7 +24,11 @@ public static class OriPortTouchState
         var machine = GameStateMachine.Instance;
         if (machine == null) return Menu;
         var state = machine.CurrentState;
-        if (UI.MainMenuVisible)
+        bool paused = UI.MainMenuVisible;
+        if (paused && !s_wasPaused && Characters.Sein != null && Characters.Sein.Active)
+            try { OriPortOnScreen.Log(Characters.Sein.Position); } catch (System.Exception e) { Debug.LogWarning("[OriPort] on screen: " + e.Message); }
+        s_wasPaused = paused;
+        if (paused)
         {
             if (UI.Menu.ResumeScreenVisible) return Menu | Resume;
             var screen = UI.Menu.CurrentScreen;

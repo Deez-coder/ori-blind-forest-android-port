@@ -1,6 +1,6 @@
 # Status (resume here)
 
-**Updated:** 2026-12-14
+**Updated:** 2026-12-15
 
 ## Goal
 
@@ -25,10 +25,12 @@ graphics options, good on low-end and high-end phones. **Players must be able to
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
-2. Watch player reports (Export logs zips). First things to confirm from logs: the Ginso portal fix ("anticipation effect ... dropped" lines), the
+2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. **1.0.1** (performance options: presets, resolution down to 40%, particle density) is built, not yet run on a phone. Check in its log: the
-   boot line's "particles", "particles thinned in" lines, fps on the Mali-G68 phone at Low/Lowest.
+3. **1.0.2** (processor work for 60 fps, more options) is built, **not yet run on a phone**. Check first: it starts, the touch controls look and work as before,
+   logcat says "touch controls painted by the graphics chip" and "speed hint: on"; then compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's.
+   If steps are still the largest part, next candidates: the plant loop (`UberInteractionManager.ResolveActorQueue`) and other hot game code moved to native code.
+   Performance work aims at 60 fps; 30 fps is a last resort (owner's rule).
 4. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
    scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the
    repository (`docs/BACKLOG.md`); lower graphics settings for slow phones.
@@ -47,7 +49,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 - Jagged, invisible or clipping props: missing sorting layers, fixed in 0.1.2 (confirmed by a tester). Missing logs on the first lake: lost joint links, the same.
 - Crash after the prologue on a Huawei ANG-LX1 (Mali): very likely out of memory (4.9 GB; no DXT support, so textures are unpacked). 0.1.5 converts them to ETC2 at setup; not confirmed on such a phone. **The 2026-12-11 13:09 log of 0.1.5 is not a test of it:** the game there was still the old setup (info.txt "by an older version", install.log identical to before), 4.8 GB again. Waiting for a new setup.
 - Short drops on new areas and cutscenes: fixed by the one-time shader warm-up (since test build 1.0.0; ~3,700 shaders, 64 s on the S24 Ultra, 103 s on tester B's tablet; Unity keeps them on disk). Left: one ~50 ms frame at each checkpoint restore, accepted; shaders inside scene bundles compile on the first visit to an area.
-- Ginso portal specks pouring away from portals (tester A, test build 1.0.0): `OriPortPortals` drops stale anticipation effects (in 1.0.0 release). Not yet confirmed by a player.
+- White streaks pouring where they don't belong (tester A): **open**. The portal fix (`OriPortPortals`) didn't help and the photo shows no portal. Needed: a 1.0.2 log exported after pausing the game with the streaks on the screen ("particle effects on the screen" lines name them).
 - Frame drops (tester A, 0.1.10): 52-60 fps in busy areas with the phone thermally throttled. Later logs on other phones hold 60; the stall in streamed areas was the loading priority (fixed, BelowNormal as on the PC). Quality-neutral fixes first if more is needed (user).
 - Stretched picture after starting with the phone upright: fixed in 0.1.11, confirmed by the user (2026-12-12).
 - Rock that sticks and shakes (tester A, 0.1.7): always the one below the maces; fixed in 0.1.10 (tester); a broken vine kept in the save. What breaks the vine first is unknown (`knowledge/the-game.md`).

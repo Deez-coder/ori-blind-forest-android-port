@@ -1,7 +1,7 @@
 // OriPort platform layer. GPL-3.0-or-later.
 // Start-up settings for phones, applied before the first scene loads:
 //   - 60 fps target. Unity on Android defaults to 30 fps, and Ori advances its world by at most 1/60 s per frame
-//     (Time.maximumDeltaTime), so at 30 fps the whole game would run at half speed;
+//     (Time.maximumDeltaTime), so at 30 fps the whole game would run at half speed unless told otherwise (OriPortFrameRate.Setup);
 //   - the launcher's graphics.ini: resolution scale, performance overlay;
 //   - device facts in the log, for the launcher's Export logs.
 using UnityEngine;
@@ -32,7 +32,7 @@ public static class OriPortBoot
 
         string particles = Graphics.Get("particles", "full");
         OriPortParticles.Setup(particles);
-        if (Application.isMobilePlatform) OriPortFrameRate.Create();
+        if (Application.isMobilePlatform) { OriPortFrameRate.Setup(Graphics.Get("frame_rate", "60"), Graphics.Get("below_60", "slow")); OriPortFrameRate.Create(); }
         OriPortPerfOverlay.Create();             // also when off: it can be turned on while the game runs
 
         Debug.Log($"[OriPort] boot: {SystemInfo.deviceModel}, {SystemInfo.operatingSystem}, GPU {SystemInfo.graphicsDeviceName} " +

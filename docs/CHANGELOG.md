@@ -5,6 +5,22 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.2 (2026-12-15, code 25): processor work for 60 fps. Built, not run on a phone.** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
+  Mali-G68; 40-50% resolution, low particles) 34-54 fps, main thread 14-27 ms, render thread 8-15 ms; Infinix X6895B (Helio G99, Mali-G57 MC2; 70%, full)
+  32-66 fps, main 10-24, render 9-22. Frame time follows the main thread: the processor is the limit, so resolution alone can't reach 60. Both said it is worst
+  while moving, and that the touch buttons seem to cost something. Changes:
+  - **Touch controls:** the game's window was not hardware accelerated (Unity writes that into the manifest), and `TouchControlsView` covers the screen
+    and repainted at every touch movement, so the processor painted 2340x1080 whenever the stick moved. Now the window flag is set in
+    `OriGameActivity.onCreate`, the buttons repaint only when their look changes, and the stick is two small views that are only moved. `touch_motion = off`
+    stops the stick and buttons reacting visibly.
+  - **-O3:** every C++ file was built with -Os, HybridCLR's interpreter included; now `--compiler-flags=-O3` (286 files checked in the build's command lines).
+  - **`SpeedHint`:** Android's PerformanceHintManager gets both game threads' working time against 85% of the frame (`speed_hint`). The app is marked as a game.
+  - **Options** (`OriPortEffects`, the game's own switches): `water_reflections`, `plants_move`, `motion_blur`; in the presets, which all stay at 60 fps.
+  - **`below_60 = skip`** and **`frame_rate = 30`** (`OriPortFrameRate.Setup`): up to two steps per drawn frame (maximumDeltaTime 2.2/60). 30 is a last resort
+    (owner's rule) and in no preset. Corrects the earlier claim that 30 fps must mean half speed. Read in the code: button edges are computed in FixedUpdate.
+  - `OriPortPhases`: the speed line now splits a frame into steps, scripts, late, drawing. `OriPortPortals` searches every 5 s where there are no portals.
+  - **White streaks: not fixed.** Tester A says the portal fix didn't help. The photo shows no portal; the cause was guessed. `OriPortOnScreen` now lists the
+    particle effects on the screen in the log whenever the game is paused.
 - **1.0.1 (2026-12-14, code 24): performance options.** A player's 1.0.0 log (Samsung SM-A346E, Dimensity 1080, Mali-G68 MC4, 5.4 GB):
   at 100% resolution 12-29 fps, main and render thread both 30-70 ms (the graphics chip can't keep up); at 50% 41-54 fps, main thread
   12-20 ms, render thread 7-12 ms, 20-30% slow frames, worst frames 400-800 ms right after scene requests. No heat, no low memory.

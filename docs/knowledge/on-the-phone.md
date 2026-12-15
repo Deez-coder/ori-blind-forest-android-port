@@ -3,8 +3,8 @@
 ## Frame timing consequence (from playerData.txt; confirmed in the editor)
 `Time.fixedDeltaTime = Time.maximumDeltaTime = 1/60 s`. Unity never advances game time by more than
 maximumDeltaTime per frame, so below 60 fps **the game runs slower than real time** instead of skipping steps. On
-phones the frame rate must hold 60; graphics options trade quality/resolution, and a 30 fps cap would mean
-half-speed play. Confirmed in the editor (2026-12-07): see "Time-step slowdown" in [the-game.md](the-game.md).
+phones the frame rate must hold 60; graphics options trade quality/resolution. Since 1.0.2 the app can raise
+maximumDeltaTime to allow two steps a frame (full speed at 30 fps, a last resort). Confirmed in the editor (2026-12-07): see "Time-step slowdown" in [the-game.md](the-game.md).
 
 ## On the phone (first runs, 2026-12-08)
 
@@ -73,3 +73,10 @@ Samsung SM-A346E (Dimensity 1080, Mali-G68 MC4, 5.4 GB). At 100% resolution 12-2
 chip is the limit (Ori draws many layers of transparent sprites over each pixel, plus full-screen post passes). At 50%: 41-54 fps, render thread
 7-12 ms, main thread 12-20 ms with slow frames around 26 ms and 400-800 ms frames right after scene requests. So on such phones resolution is the
 first lever and the game code's main-thread time the second. The shader warm-up took 116 s. Hence the Performance options in 1.0.1.
+
+## The processor is the limit on mid-range phones (2026-12-15, two players' logs, 1.0.1)
+
+Samsung SM-A346E at 40-50% resolution and Infinix X6895B (Helio G99, Mali-G57 MC2, 1576x720, 90 Hz) at 70%: 32-54 fps in Sunken Glades, main thread 18-27 ms. The
+code that runs the game is interpreted, so compiler flags (-O3 since 1.0.2), what else uses the fast cores (the touch controls did, at every stick movement) and the
+phone's clock speed all count. The Infinix switches between 60 and 90 Hz by itself, and the target follows. Gains of 1.0.2 are not measured yet: compare the speed
+lines, which now split the frame ("a frame: steps ... scripts ... drawing and waiting").

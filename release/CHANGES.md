@@ -2,6 +2,23 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.2 (2026-12-15)
+
+Speed, aimed at 60 fps on mid-range phones:
+
+- The touch buttons cost much less: the whole screen of buttons was repainted by the processor at every movement of the stick, so the game slowed
+  down while Ori moved.
+- The game's code runs in a build made for speed instead of small size.
+- The app asks Android for a faster processor when a frame takes long (Android 12 and later, on phones that support it; can be switched off).
+- New switches in the launcher (Graphics tab, Performance): water reflections, moving plants, motion blur. The presets use them.
+- New: "When the phone can't keep 60 fps": slow down, as the game was made, or keep the speed and skip pictures.
+- New: a 30 fps mode at full game speed, as a last resort. No preset turns it on.
+- Controls tab: "Buttons react to touch" can be switched off.
+- For the white streaks some players see in places they don't belong: not fixed yet. Pause the game while they are on the screen, then export the
+  logs; the log now names every effect on the screen.
+
+Just install it over the old version; no new setup needed.
+
 ## 1.0.1 (2026-12-14)
 
 - New **Performance** settings in the launcher (Graphics tab):

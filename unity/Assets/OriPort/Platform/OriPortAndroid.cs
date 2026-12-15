@@ -57,6 +57,8 @@ public static class OriPortAndroid
             s_screenRate = AndroidJNI.GetStaticFieldID(s_class, "sScreenRate", "F");
             OriPortFrameRate.ScreenRate = () => AndroidJNI.GetStaticFloatField(s_class, s_screenRate);
 
+            IntPtr work = AndroidJNI.GetStaticFieldID(s_class, "sWorkUs", "I"), aim = AndroidJNI.GetStaticFieldID(s_class, "sTargetFps", "I");
+            OriPortFrameRate.Worked = (us, fps) => { AndroidJNI.SetStaticIntField(s_class, aim, fps); AndroidJNI.SetStaticIntField(s_class, work, us); };
             OriPortVirtualPad.PollTouch = Poll;
             Debug.Log($"[OriPort] data root {OriPortPaths.DataRoot}, config {OriPortPaths.ConfigDir}");
         }
