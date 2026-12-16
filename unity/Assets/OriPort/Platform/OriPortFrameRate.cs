@@ -171,7 +171,7 @@ public sealed class OriPortFrameRate : MonoBehaviour
         try { phone = OriPortPerfOverlay.PhoneStats == null ? null : OriPortPerfOverlay.PhoneStats(); } catch (Exception) { }
         var w = phone == null ? new string[0] : phone.Split('|');
         Debug.Log("[OriPort] speed: " + (m_Frames / m_Time).ToString("0.0") + " fps, " + m_Slow + " slow frames, slowest " + (m_Worst * 1000f).ToString("0") + " ms"
-                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3])) + Where() + OriPortPhases.Text());
+                  + (w.Length < 5 ? "" : ", " + w[2] + " C" + (w[3] == "" ? "" : " " + w[3]) + (w.Length < 6 || w[5] == "" ? "" : ", " + w[5])) + Where() + OriPortPhases.Text());
         m_Time = m_Worst = 0f; m_Frames = m_Slow = 0; m_StallsNow = 0;
     }
 }

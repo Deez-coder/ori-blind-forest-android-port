@@ -17,7 +17,7 @@ final class PerfOverlay {
     static final String[] NAMES = {"Frame rate", "Slowest frame", "1% low", "Game code time", "Resolution", "Screen refresh rate",
                                    "Processor use", "Memory", "Temperature", "Frame graph"};
     private static final String[] SAMPLE = {"60 fps", "16.9 ms slowest", "1% low 59 fps", "game code 9.5 ms", "2340 x 1080", "screen 60 Hz",
-                                            "CPU use 140%", "Memory 850 MB (free 2900)", "36.5 C"};
+                                            "CPU use 18%", "Memory 850 MB (free 2900)", "battery 36.5 C"};
     private static final int[][] ROWS = {{0, 1}, {2, 3}, {4, 5, 6}, {7, 8}};
     static final int GRAPH = 9;
 

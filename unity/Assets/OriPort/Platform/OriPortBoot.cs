@@ -30,6 +30,11 @@ public static class OriPortBoot
             }
         }
 
+        // For measuring: fewer helper threads wake the processor's cores less often. 0 leaves Unity's choice.
+        int workers = Mathf.RoundToInt(Graphics.GetFloat("job_workers", 0f)), made = Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount;
+        if (workers > 0 && workers < made) Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount = workers;
+        Debug.Log("[OriPort] helper threads: " + Unity.Jobs.LowLevel.Unsafe.JobsUtility.JobWorkerCount + " of " + made);
+
         string particles = Graphics.Get("particles", "full");
         OriPortParticles.Setup(particles);
         if (Application.isMobilePlatform) { OriPortFrameRate.Setup(Graphics.Get("frame_rate", "60"), Graphics.Get("below_60", "slow")); OriPortFrameRate.Create(); }

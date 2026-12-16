@@ -14,7 +14,7 @@ public static class OriPortTouchState
               Stomp = 1 << 15, Soul = 1 << 16, MapButton = 1 << 17, Pause = 1 << 18;
 
     [RuntimeInitializeOnLoadMethod]
-    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); OriPortBadPositions.Install(); OriPortPortals.Install(); OriPortEffects.Install(); }
+    public static void Install() { OriPortTouchUi.State = Read; OriPortBlocks.Install(); OriPortBadPositions.Install(); OriPortPortals.Install(); OriPortEffects.Install(); OriPortTiles.Install(); }
 
     static bool s_pausedForPad, s_wasPaused;
 

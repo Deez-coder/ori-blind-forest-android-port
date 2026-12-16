@@ -14,7 +14,8 @@ using UnityEngine;
 
 public sealed class OriPortPerfOverlay : MonoBehaviour
 {
-    /// <summary>"used MB|free MB|temperature|heat word|CPU percent", or null. Set by OriPortAndroid; asked every two seconds.</summary>
+    /// <summary>"used MB|free MB|battery temperature|heat word|CPU percent of all cores|watts or "charging"", or null. Set by OriPortAndroid;
+    /// asked every two seconds.</summary>
     public static Func<string> PhoneStats;
 
     // The order of PerfOverlay.java's KEYS.
@@ -33,7 +34,12 @@ public sealed class OriPortPerfOverlay : MonoBehaviour
 
     float m_Accum, m_Worst, m_NextStats;
     int m_Frames, m_At, m_Seen;
-    readonly float[] m_Ms = new float[Width], m_Sorted = new float[Width];
+    readonly float[] m_Ms = new float[Width];
+    // "1% low": the average of the slowest 1 in 100 of the last 1000 frames (about 17 s).
+    readonly float[] m_Long = new float[1000], m_Sorted = new float[1000];
+    int m_LongAt;
+    double m_Code;
+    int m_CodeFrames;
     readonly FrameTiming[] m_Timing = new FrameTiming[1];
     readonly StringBuilder m_Build = new StringBuilder(128);
     readonly List<string> m_Rows = new List<string>();
@@ -84,7 +90,7 @@ public sealed class OriPortPerfOverlay : MonoBehaviour
             m_Size = Mathf.Clamp(m_Size, 0.5f, 2.5f);
             m_X = Mathf.Clamp01(m_X); m_Y = Mathf.Clamp01(m_Y);
 
-            m_TextWidth = 0f; m_Accum = 0.5f; m_NextStats = 0f;
+            m_TextWidth = 0f; m_Accum = 0f; m_Frames = 0; m_Worst = 0f; m_NextStats = 0f;
         }
         catch (Exception) { }                     // being written just now: again in a second
     }
@@ -97,15 +103,21 @@ public sealed class OriPortPerfOverlay : MonoBehaviour
         if (!m_On) return;
 
         float dt = Time.unscaledDeltaTime, ms = dt * 1000f;
+        if (dt > 1f) return;                      // the time away from the game, not a frame
         m_Accum += dt; m_Frames++;
         if (ms > m_Worst) m_Worst = ms;
         m_Ms[m_At] = ms; m_At = (m_At + 1) % Width;
-        if (m_Seen < Width) m_Seen++;
-        if (Has(Stat.Code)) FrameTimingManager.CaptureFrameTimings();
+        m_Long[m_LongAt] = ms; m_LongAt = (m_LongAt + 1) % m_Long.Length;
+        if (m_Seen < m_Long.Length) m_Seen++;
+        if (Has(Stat.Code))
+        {
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, m_Timing) > 0 && m_Timing[0].cpuMainThreadFrameTime > 0.0) { m_Code += m_Timing[0].cpuMainThreadFrameTime; m_CodeFrames++; }
+        }
         if ((Has(Stat.Cpu) || Has(Stat.Memory) || Has(Stat.Temp)) && Time.unscaledTime >= m_NextStats) { m_NextStats = Time.unscaledTime + 2f; ReadPhone(); }
         if (m_Accum < 0.5f) return;
         BuildText();
-        m_Accum = 0f; m_Frames = 0; m_Worst = 0f;
+        m_Accum = 0f; m_Frames = 0; m_Worst = 0f; m_Code = 0.0; m_CodeFrames = 0;
     }
 
     void BuildText()
@@ -118,14 +130,15 @@ public sealed class OriPortPerfOverlay : MonoBehaviour
 
         if (Has(Stat.Low))
         {
-            Array.Copy(m_Ms, m_Sorted, Width);
+            Array.Copy(m_Long, m_Sorted, m_Long.Length);
             Array.Sort(m_Sorted, 0, m_Seen);
-            float low = m_Sorted[Mathf.Max(0, m_Seen - 1 - m_Seen / 100)];
+            int worst = Mathf.Max(1, m_Seen / 100);
+            float low = 0f;
+            for (int i = 0; i < worst; i++) low += m_Sorted[m_Seen - 1 - i] / worst;
             Part("1% low " + (low > 0f ? Mathf.RoundToInt(1000f / low) : 0) + " fps");
         }
         // Not gpuFrameTime: on an Adreno 750 (OpenGL ES) it said 23 ms during a steady 60 fps.
-        if (Has(Stat.Code) && FrameTimingManager.GetLatestTimings(1, m_Timing) > 0 && m_Timing[0].cpuMainThreadFrameTime > 0.0)
-            Part("game code " + m_Timing[0].cpuMainThreadFrameTime.ToString("0.0") + " ms");
+        if (Has(Stat.Code) && m_CodeFrames > 0) Part("game code " + (m_Code / m_CodeFrames).ToString("0.0") + " ms");
         EndRow();
 
         if (Has(Stat.Res)) Part(Screen.width + " x " + Screen.height);
@@ -134,7 +147,7 @@ public sealed class OriPortPerfOverlay : MonoBehaviour
         EndRow();
 
         if (Has(Stat.Memory) && m_Phone != null) Part("Memory " + m_Phone[0] + " MB (free " + m_Phone[1] + ")");
-        if (Has(Stat.Temp) && m_Phone != null) Part(m_Phone[2] + " C" + (m_Phone[3] == "" ? "" : ", " + m_Phone[3]));
+        if (Has(Stat.Temp) && m_Phone != null) Part("battery " + m_Phone[2] + " C" + (m_Phone[3] == "" ? "" : ", " + m_Phone[3]));
         EndRow();
         m_Measure = true;
     }

@@ -17,6 +17,24 @@ final class SpeedHint {
     private int tries, fps;
     private long next;
 
+    /* Saving power (Android 15+): as long as the frames are done in time, the phone may choose slower, cooler cores. More than one frame in 20 over
+     * the target within 5 s ends that for half a minute. */
+    private boolean saving;
+    private int frames, late;
+    private long until, window;
+    private void savePower(PerformanceHintManager.Session s, long now, int workUs) {
+        if (Build.VERSION.SDK_INT < 35) return;
+        frames++;
+        if (workUs * 1000L > target(fps)) late++;
+        if (window == 0) window = now + 5_000_000_000L;
+        if (now < window) return;
+        boolean slow = late * 20 > frames;
+        if (slow) until = now + 30_000_000_000L;
+        boolean save = !slow && now >= until;
+        if (save != saving) { s.setPreferPowerEfficiency(save); saving = save; Log.i("OriPort", "speed hint: " + (save ? "saving power" : "full speed, " + late + " of " + frames + " frames late")); }
+        frames = late = 0; window = now + 5_000_000_000L;
+    }
+
     /* Called once a display frame on the UI thread. workUs: the longer of the game's two busy threads in its last frame, 0 = nothing new. */
     void frame(Context c, long now, int workUs, int targetFps) {
         if (Build.VERSION.SDK_INT < 31 || targetFps <= 0) return;
@@ -29,7 +47,7 @@ final class SpeedHint {
             }
             PerformanceHintManager.Session s = (PerformanceHintManager.Session) session;
             if (targetFps != fps) { fps = targetFps; s.updateTargetWorkDuration(target(fps)); }
-            if (workUs > 0) s.reportActualWorkDuration(workUs * 1000L);
+            if (workUs > 0) { s.reportActualWorkDuration(workUs * 1000L); savePower(s, now, workUs); }
         } catch (Throwable t) { Log.w("OriPort", "speed hint stopped: " + t); close(); tries = 10; }
     }
     private static long target(int fps) { return 1_000_000_000L / fps * 85 / 100; }     /* a little early, or it only reacts once frames are late */

@@ -5,6 +5,19 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
+- **1.0.3 (in work, 2026-12-16): heat, and the overlay's numbers. Builds; not run on a phone.** A player's log (Xiaomi 23116PN5BC, Snapdragon 8 Gen 3, **app 1.0.1**,
+  100% resolution): battery 36.0 C at the start, 40.0 after 18 minutes, 40.6 after 30; Android never reported throttling; 57-59 fps, main thread 11-15 ms,
+  render thread 5-10 ms. The screen stayed at 120 Hz although 60 was asked for. An older log (OnePlus CPH2767): 34.8 to 39.5 C in 25 minutes. Changes, each
+  with a switch in graphics.ini for measuring:
+  - `screen_vote`: `Surface.setFrameRate(60)` on the game's SurfaceView when the screen is still above 60 Hz (up to 5 times). Logcat lists the screen's modes.
+  - `discard_tiles` (`OriPortTiles`): `UberPostProcess.PostTarget` (full screen, with depth) is discarded before the scene and its depth after the interface, so
+    a tile-based graphics chip needn't load and store it.
+  - `SpeedHint`: `setPreferPowerEfficiency` (Android 15+) while under 5% of frames are over the target; 30 s of full speed otherwise.
+  - `job_workers` = N: fewer Unity helper threads, for measuring only (the profile showed 13% of the main thread in system calls). Default unchanged.
+  - The speed line has the battery's power in watts (30 s average, or "charging").
+  - **Overlay:** processor use was measured since the last question, but the overlay, the log and scene loading all asked, so it could cover milliseconds and
+    show anything; now at least a second, as a share of all cores. Frame rate 2 fps after a settings change, 1% low over 2 s, game code time of a single frame,
+    and time away counted as the slowest frame: fixed. No graphics chip time: Unity's number is wrong on Adreno with OpenGL ES.
 - **1.0.2 (2026-12-15, code 28): processor work for 60 fps. Measured on the S24 Ultra; players with slow phones report it "much smoother" (no logs, so no fps numbers yet).** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
   Mali-G68; 40-50% resolution, low particles) 34-54 fps, main thread 14-27 ms, render thread 8-15 ms; Infinix X6895B (Helio G99, Mali-G57 MC2; 70%, full)
   32-66 fps, main 10-24, render 9-22. Frame time follows the main thread: the processor is the limit, so resolution alone can't reach 60. Both said it is worst

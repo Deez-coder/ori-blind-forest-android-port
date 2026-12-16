@@ -27,15 +27,18 @@ graphics options, good on low-end and high-end phones. **Players must be able to
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
 2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
+3. **Heat (1.0.3, in work):** the changes are in `CHANGELOG.md`, built as a test, **nothing measured yet**. Measure each switch on the S24 Ultra, with the phone's owner's
+   OK: processor cycles with simpleperf while plugged in, watts in the speed line unplugged; same save, same scripted run, phone cool at the start. Check the
+   picture with `discard_tiles` on (pause menu, map, screenshots in saves). Keep only what helps. Then release.
+4. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
    **Players report the game is much smoother (2026-12-15); no numbers yet:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
    Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
    moving game code to native code. The plant loop is not worth it (switching it off saved nothing).
    Performance work aims at 60 fps; 30 fps is a last resort (owner's rule).
-4. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
+5. Polish backlog: the Sunken Glades intro scenes that reload ~4 s after every checkpoint restore (log lines show the camera target at each
    scene request); warming the shaders inside scene bundles too (first visit to an area may hitch once); a reproducible APK build from the
    repository (`docs/BACKLOG.md`).
-5. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
+6. Still untested by anyone: a 144 Hz screen, a real controller (triggers, vibration), a clean install on a brand-new phone, the Theater videos.
 
 ## Left after the release
 

@@ -38,11 +38,13 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
     public static volatile String sConfigDir;
 
     static android.content.Context sApp;
-    private static long sCpu, sWall;
+    private static long sCpu, sWall, sUse;
 
     /* For the performance overlay (called from the game's thread): memory this game uses and what is free, in MB, the
-     * battery's temperature, how hot Android says the phone is, and processor use (100 = one core). */
-    public static String stats() {
+     * battery's temperature, how hot Android says the phone is, and processor use (100 = all cores busy).
+     * The overlay, the log and scene loading all ask, so processor use is only measured anew after a second: two questions in a row would otherwise
+     * measure a few milliseconds, and show anything. */
+    public static synchronized String stats() {
         long used = 0;
         try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader("/proc/self/status"))) {
             for (String l; (l = r.readLine()) != null; ) if (l.startsWith("VmRSS:")) { used = Long.parseLong(l.replaceAll("\\D", "")) / 1024; break; }
@@ -54,10 +56,41 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         String[] heat = {"", "warm", "hot", "very hot", "too hot", "too hot", "too hot"};
         int h = Build.VERSION.SDK_INT >= 29 ? ((android.os.PowerManager) sApp.getSystemService(POWER_SERVICE)).getCurrentThermalStatus() : 0;
         long cpu = android.os.Process.getElapsedCpuTime(), wall = android.os.SystemClock.elapsedRealtime();
-        long use = sWall == 0 || wall == sWall ? 0 : (cpu - sCpu) * 100 / (wall - sWall);
-        sCpu = cpu; sWall = wall;
-        return used + "|" + (m.availMem >> 20) + "|" + temp + "|" + heat[Math.max(0, Math.min(h, 6))] + "|" + use;
+        if (sWall == 0 || wall - sWall >= 1000) {
+            if (sWall != 0) sUse = Math.max(0, Math.min(100, Math.round((cpu - sCpu) * 100.0 / (wall - sWall) / Math.max(1, Runtime.getRuntime().availableProcessors()))));
+            sCpu = cpu; sWall = wall;
+        }
+        long use = sUse;
+        return used + "|" + (m.availMem >> 20) + "|" + temp + "|" + heat[Math.max(0, Math.min(h, 6))] + "|" + use + "|" + sPower.take();
     }
+
+    /* What the phone takes from its battery, for the log: the average of the last 30 s ("4.20 W"), or "charging". Read once a second. */
+    private static final class Power {
+        private final double[] last = new double[30]; private int n; private boolean plugged;
+        synchronized void sample() {
+            Intent b = sApp.registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b == null) return;
+            if (b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0) { plugged = true; n = 0; return; }
+            plugged = false;
+            long now = ((android.os.BatteryManager) sApp.getSystemService(BATTERY_SERVICE)).getLongProperty(android.os.BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            if (now == 0 || now == Long.MIN_VALUE) return;
+            double amps = Math.abs(now) / (Math.abs(now) < 20_000 ? 1e3 : 1e6);          /* microamps; some makers give milliamps */
+            last[n++ % last.length] = amps * b.getIntExtra(android.os.BatteryManager.EXTRA_VOLTAGE, 0) / 1e3;
+        }
+        synchronized String take() {
+            if (plugged) return "charging";
+            int m = Math.min(n, last.length);
+            double sum = 0;
+            for (int i = 0; i < m; i++) sum += last[i];
+            return m == 0 ? "" : String.format(java.util.Locale.ROOT, "%.2f W", sum / m);
+        }
+    }
+    private static final Power sPower = new Power();
+    private android.os.HandlerThread powerThread;
+    private android.os.Handler power;
+    private final Runnable readPower = new Runnable() {
+        @Override public void run() { try { sPower.sample(); } catch (Throwable ignored) { } power.postDelayed(this, 1000); }
+    };
 
     TouchControlsView touch;
     final TouchControlsView.State state = new TouchControlsView.State();
@@ -84,6 +117,10 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRateBoostOnTouchEnabled(false);
 
         askForSixty();
+        screenVote = !"off".equalsIgnoreCase(new Ini(new File(config, "graphics.ini")).get("screen_vote", "on"));
+        powerThread = new android.os.HandlerThread("OriPort power", android.os.Process.THREAD_PRIORITY_BACKGROUND);
+        powerThread.start();
+        power = new android.os.Handler(powerThread.getLooper());
 
         touch = new TouchControlsView(this, new File(config, "controls.ini"), new File(ext, "icons"));
         File icons = new File(ext, "icons");
@@ -114,17 +151,51 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         WindowManager.LayoutParams p = getWindow().getAttributes();
         p.preferredDisplayModeId = best.getModeId();
         getWindow().setAttributes(p);
+        StringBuilder all = new StringBuilder();
+        for (Display.Mode m : d.getSupportedModes()) all.append(' ').append(m.getPhysicalWidth()).append('x').append(m.getPhysicalHeight()).append('@').append(Math.round(m.getRefreshRate()));
+        android.util.Log.i("OriPort", "screen at " + Math.round(now.getRefreshRate()) + " Hz, asked for " + Math.round(best.getRefreshRate()) + ", it can do" + all);
+    }
+
+    private boolean screenVote;
+    private int votes;
+    private long nextVote;
+
+    /* The second way to ask, on the game's own picture instead of the window. A phone that ignored the first (Xiaomi 14: 120 Hz all along) shows every
+     * frame twice, for nothing but heat. Asked again a few times, because Unity's own frame pacing may say something else when the picture starts. */
+    private void voteSixty(long now) {
+        if (!screenVote || votes >= 5 || now < nextVote || Build.VERSION.SDK_INT < 30 || sScreenRate < 61f) return;
+        nextVote = now + 5_000_000_000L;
+        android.view.SurfaceView v = picture(getWindow().getDecorView());
+        if (v == null || !v.getHolder().getSurface().isValid()) return;
+        votes++;
+        try {
+            android.view.Surface s = v.getHolder().getSurface();
+            if (Build.VERSION.SDK_INT >= 31) s.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT, android.view.Surface.CHANGE_FRAME_RATE_ALWAYS);
+            else s.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+            android.util.Log.i("OriPort", "screen at " + Math.round(sScreenRate) + " Hz, asked for 60 on the picture (" + votes + ")");
+        } catch (Throwable t) { votes = 5; android.util.Log.w("OriPort", "asking for 60 Hz: " + t); }
+    }
+    private static android.view.SurfaceView picture(android.view.View v) {
+        if (v instanceof android.view.SurfaceView) return (android.view.SurfaceView) v;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) {
+            android.view.SurfaceView s = picture(((android.view.ViewGroup) v).getChildAt(i));
+            if (s != null) return s;
+        }
+        return null;
     }
 
     @Override protected void onResume() {
         super.onResume();
         running = true;
+        votes = 0; nextVote = System.nanoTime() + 3_000_000_000L;      /* the picture is made anew after a pause, and forgets what it was asked */
+        power.removeCallbacks(readPower); power.post(readPower);
         Choreographer.getInstance().postFrameCallback(this);
     }
 
     @Override protected void onPause() {
         super.onPause();
         running = false;
+        power.removeCallbacks(readPower);
         pad.release(); Gamepad.rumble(0f, 0f);
         sButtons = 0; sLX = sLY = 0f;     /* nothing stays held while away */
     }
@@ -135,7 +206,7 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         touch.read(state);
         sLX = state.lx; sLY = state.ly; sCursorX = state.cursorX; sCursorY = state.cursorY; sWheel = state.wheel;
         sButtons = state.buttons;
-        if (frameTimeNanos - rateRead > 500_000_000L) { rateRead = frameTimeNanos; sScreenRate = getWindowManager().getDefaultDisplay().getRefreshRate(); }
+        if (frameTimeNanos - rateRead > 500_000_000L) { rateRead = frameTimeNanos; sScreenRate = getWindowManager().getDefaultDisplay().getRefreshRate(); voteSixty(frameTimeNanos); }
         if (hint != null) { int us = sWorkUs; sWorkUs = 0; hint.frame(this, frameTimeNanos, us, sTargetFps); }
         Choreographer.getInstance().postFrameCallback(this);
     }
