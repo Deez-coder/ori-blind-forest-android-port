@@ -5,7 +5,7 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.3 (in work, 2026-12-16): heat, and the overlay's numbers. Builds; not run on a phone.** A player's log (Xiaomi 23116PN5BC, Snapdragon 8 Gen 3, **app 1.0.1**,
+- **1.0.3 (in work, 2026-12-16): heat, and the overlay's numbers. Runs on the S24 Ultra; no gain from the heat changes shown there, not released.** A player's log (Xiaomi 23116PN5BC, Snapdragon 8 Gen 3, **app 1.0.1**,
   100% resolution): battery 36.0 C at the start, 40.0 after 18 minutes, 40.6 after 30; Android never reported throttling; 57-59 fps, main thread 11-15 ms,
   render thread 5-10 ms. The screen stayed at 120 Hz although 60 was asked for. An older log (OnePlus CPH2767): 34.8 to 39.5 C in 25 minutes. Changes, each
   with a switch in graphics.ini for measuring:
@@ -18,6 +18,14 @@
   - **Overlay:** processor use was measured since the last question, but the overlay, the log and scene loading all asked, so it could cover milliseconds and
     show anything; now at least a second, as a share of all cores. Frame rate 2 fps after a settings change, 1% low over 2 s, game code time of a single frame,
     and time away counted as the slowest frame: fixed. No graphics chip time: Unity's number is wrong on Adreno with OpenGL ES.
+  - **Measured on the S24 Ultra (2026-12-24, 1.0.3-heat2, on a cable, one save, 30 s still and 42 s running, `discard_tiles` and `speed_hint` two runs each, mirrored order):**
+    60 fps in every run. Graphics chip 65-68% busy at 231 MHz with every setting; `discard_tiles` lowers that by about 0.4 points, `speed_hint` by nothing. App processor time
+    moving: 1416 and 1448 ms/s with all off, 1449-1457 with `discard_tiles`, 1445-1451 with `speed_hint`: no difference beyond the spread. Core clocks the same. Busy share does not
+    show memory traffic, and the battery's current was useless on the cable (-100 to -2500 mA), so watts are still unknown.
+  - `screen_vote`: nothing to show there, the screen was at 60 Hz with it on and off. Needs a phone that stays at 120 Hz.
+  - `job_workers`, one run each: moving 1498 ms/s by default, 1386 with 2, 1362 with 1; the helper threads go from about 230 to 120 and 78. Loading times not compared.
+  - Overlay's processor use checked: it showed 14-17%, `/proc/<pid>/stat` gave 14.2% of 8 cores. The picture in play is right with `discard_tiles`; pause menu, map and
+    screenshots in saves not looked at.
 - **1.0.2 (2026-12-15, code 28): processor work for 60 fps. Measured on the S24 Ultra; players with slow phones report it "much smoother" (no logs, so no fps numbers yet).** Two players' 1.0.1 logs: Samsung SM-A346E (Dimensity 1080,
   Mali-G68; 40-50% resolution, low particles) 34-54 fps, main thread 14-27 ms, render thread 8-15 ms; Infinix X6895B (Helio G99, Mali-G57 MC2; 70%, full)
   32-66 fps, main 10-24, render 9-22. Frame time follows the main thread: the processor is the limit, so resolution alone can't reach 60. Both said it is worst

@@ -21,15 +21,16 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 ## Resume here
 
-1. **1.0.0, 1.0.1 and 1.0.2 are out** (next: 1.0.3, its notes are started in `release/CHANGES.md`, not built). The owner publishes GitHub releases; I prepare source, release notes and the APK
+1. **1.0.0, 1.0.1 and 1.0.2 are out** (next: 1.0.3, its notes are started in `release/CHANGES.md`, only test builds). The owner publishes GitHub releases; I prepare source, release notes and the APK
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
 2. Watch player reports (Export logs zips). First things to confirm from logs: the white streaks (paused lists), the
    shader warm-up on more GPUs ("shaders ready"), frames around deaths ("frames over 25 ms ... Ori died").
-3. **Heat (1.0.3, in work):** the changes are in `CHANGELOG.md`, built as a test, **nothing measured yet**. Measure each switch on the S24 Ultra, with the phone's owner's
-   OK: processor cycles with simpleperf while plugged in, watts in the speed line unplugged; same save, same scripted run, phone cool at the start. Check the
-   picture with `discard_tiles` on (pause menu, map, screenshots in saves). Keep only what helps. Then release.
+3. **Heat (1.0.3, in work, not ready to release):** measured on the S24 Ultra (2026-12-24, numbers in `CHANGELOG.md`): `discard_tiles` and the power saving hint change nothing
+   measurable there, `screen_vote` has nothing to do (the screen is at 60 Hz anyway). `job_workers = 2` looks like 7% less processor time (single runs). Next: watts from an unplugged
+   session (the speed line logs them); repeat `job_workers = 2` and compare loading; look at the pause menu, map and save pictures with `discard_tiles`; get a 1.0.2 log from the
+   Xiaomi player, whose heat log was from 1.0.1. Keep only what helps. The overlay's corrected numbers are checked and can go out on their own.
 4. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
    **Players report the game is much smoother (2026-12-15); no numbers yet:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
    Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
