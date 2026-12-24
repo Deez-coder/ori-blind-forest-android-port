@@ -31,6 +31,8 @@ graphics options, good on low-end and high-end phones. **Players must be able to
    measurable there, `screen_vote` has nothing to do (the screen is at 60 Hz anyway). `job_workers = 2` looks like 7% less processor time (single runs). Next: watts from an unplugged
    session (the speed line logs them); repeat `job_workers = 2` and compare loading; look at the pause menu, map and save pictures with `discard_tiles`; get a 1.0.2 log from the
    Xiaomi player, whose heat log was from 1.0.1. Keep only what helps. The overlay's corrected numbers are checked and can go out on their own.
+   The owner's S24 Ultra still has the test build 1.0.3-heat2 (code 29; going back to 1.0.2 would need an uninstall). The next step there is the owner's: about 20 minutes of play
+   unplugged, then Export logs. The phone is shared with other projects: ask before using adb. The power test is `<private workspace>/spike/step6/heat.sh`.
 4. **Waiting for player logs of 1.0.2** (processor work for 60 fps, more options). It was measured on the S24 Ultra (`CHANGELOG.md`): the touch controls cost about a fifth of what they did.
    **Players report the game is much smoother (2026-12-15); no numbers yet:** compare the speed lines of the SM-A346E and the Infinix X6895B with 1.0.1's. `below_60 = skip` is unplayed.
    Next candidates come from the profile in `knowledge/on-the-phone.md`: half of the main thread is Unity's own code, so drawing fewer things may help more than
