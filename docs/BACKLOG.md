@@ -46,3 +46,6 @@ Revisit after milestone 1 and the mobile shader rewrite. Research and the decidi
 
 `release/release.sh` calls `apk.sh` and the HybridCLR test project from the private workspace. Move the build scripts (with no local paths)
 into the repository so anyone can build the APK from a clone, and document it in the root README.
+
+- The APK contains the build folder's path (45 times in `libil2cpp.so`, once in `OriPort.Compat.dll`), in every version so far. Add `-ffile-prefix-map` to the C++ flags and
+  `PathMap` to the .NET project, then search the APK for the Windows user name before a release.

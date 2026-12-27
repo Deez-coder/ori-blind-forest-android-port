@@ -17,13 +17,15 @@ final class SpeedHint {
     private int tries, fps;
     private long next;
 
-    /* Saving power (Android 15+): as long as the frames are done in time, the phone may choose slower, cooler cores. More than one frame in 20 over
+    /* Saving power (Android 15+; graphics.ini power_saving = on, off by default: no gain measured on an S24 Ultra): as long as the frames are done in time, the phone may choose slower, cooler cores. More than one frame in 20 over
      * the target within 5 s ends that for half a minute. */
+    private final boolean maySave;
+    SpeedHint(boolean maySave) { this.maySave = maySave; }
     private boolean saving;
     private int frames, late;
     private long until, window;
     private void savePower(PerformanceHintManager.Session s, long now, int workUs) {
-        if (Build.VERSION.SDK_INT < 35) return;
+        if (!maySave || Build.VERSION.SDK_INT < 35) return;
         frames++;
         if (workUs * 1000L > target(fps)) late++;
         if (window == 0) window = now + 5_000_000_000L;

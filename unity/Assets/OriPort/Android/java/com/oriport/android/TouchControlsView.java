@@ -9,6 +9,7 @@
  * touch = auto: the buttons hide while a controller is in use (controllerUsed()) and come back at the next touch.
  *
  * Settings, from <files>/config/controls.ini (read at start and again when the file changes, about once a second):
+ *   stick_fixed = off | on (on: the stick stays at its place in the layout and is steered from its middle; a touch must start near it)
  *   touch_motion = on | off (off: the stick and the buttons stay as they are while touched)
  *   touch = auto | on | off   touch_opacity = 0.1..1 (0.8)   touch_scale = 0.6..1.6 (1.0)   pos_<KEY> = x y size (TouchLayout)
  *
@@ -52,7 +53,8 @@ public class TouchControlsView extends View {
     boolean showAll;                                         /* every button in play, whether Ori has the ability or not */
     int touchMode;                                           /* 0 auto, 1 always, 2 off */
     float opacity = 0.8f, scale = 1f;
-    boolean motion = true;
+    boolean motion = true, fixed;
+    static final float NEAR = 1.7f;                          /* a fixed stick takes touches this far from its middle, in parts of its ring */
     long iniTime = -1, iniCheckedAt;
     int ui;
 
@@ -153,6 +155,7 @@ public class TouchControlsView extends View {
         layout.load(ini);
         layout.setAspect(aspect);
         motion = !"off".equalsIgnoreCase(ini.get("touch_motion", "on"));
+        fixed = "on".equalsIgnoreCase(ini.get("stick_fixed", "off"));
         iniTime = ini.file.lastModified();
         looks++;
         refresh();
@@ -228,6 +231,7 @@ public class TouchControlsView extends View {
         float W = getWidth(), H = getHeight();
         synchronized (this) {
             long now = lastTouch = SystemClock.uptimeMillis();
+            if (kind == MotionEvent.ACTION_DOWN) for (Finger g : fingers) g.kind = 0;     /* the first finger: nothing else can still be down */
             for (int i = 0; i < e.getPointerCount(); i++) {
                 int id = e.getPointerId(i);
                 float x = e.getX(i) / W, y = e.getY(i) / H;
@@ -243,13 +247,22 @@ public class TouchControlsView extends View {
                 int b = hitButton(x, y);
                 if (b >= 0) { f.kind = 2; f.button = b; if (b == TouchLayout.DASH) keepCharge(); }
                 else if (menu(ui)) { f.kind = 3; point(f); }
-                else if (touchMode != 2 && x < 0.45f) f.kind = 1;
-                else f.kind = 4;
+                else startStick(f);
             }
             pinch();
         }
         refresh();
         return true;
+    }
+    /* One finger steers; another one (a palm, a second thumb) is ignored until the first is lifted. */
+    void startStick(Finger f) {
+        f.kind = 4;
+        if (touchMode == 2) return;
+        for (Finger g : fingers) if (g.kind == 1) return;
+        float cx = layout.x[TouchLayout.STICK], cy = layout.y[TouchLayout.STICK];
+        if (fixed ? distH(f.x, f.y, cx, cy) > layout.radius(TouchLayout.STICK, scale) * NEAR : f.x >= 0.45f) return;
+        if (fixed) { f.x0 = cx; f.y0 = cy; }
+        f.kind = 1;
     }
     void point(Finger f) { curX = f.x; curY = 1f - f.y; }
     int menuFingers() { int n = 0; for (Finger f : fingers) if (f.kind == 3) n++; return n; }

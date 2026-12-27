@@ -2,7 +2,7 @@
 // Less memory traffic on phones, same picture. A phone's graphics chip draws in small tiles: when drawing to a texture starts, it first reads the
 // texture's old content back from memory, and writes everything back at the end. The game's post-processing paints its full-screen target
 // (UberPostProcess.PostTarget, with a depth buffer) completely anew every frame, so last frame's picture and the used-up depth need not be kept.
-// That is no loss on a PC, where the game was made. graphics.ini "discard_tiles" = off leaves everything as it was (for measuring).
+// That is no loss on a PC, where the game was made. graphics.ini "discard_tiles" = on switches it on: off by default, no gain measured (S24 Ultra, 2026-12-24).
 using UnityEngine;
 
 public static class OriPortTiles
@@ -11,7 +11,7 @@ public static class OriPortTiles
 
     public static void Install()
     {
-        bool on = OriPortSettings.Load("graphics.ini").GetOn("discard_tiles", true);
+        bool on = OriPortSettings.Load("graphics.ini").GetOn("discard_tiles", false);
         Debug.Log("[OriPort] old pictures read back: " + (on ? "no" : "yes"));
         if (!on) return;
         Camera.onPreCull += BeforeCamera;

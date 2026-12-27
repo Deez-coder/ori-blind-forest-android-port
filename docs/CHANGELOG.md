@@ -5,7 +5,12 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.3 (in work, 2026-12-16): heat, and the overlay's numbers. Runs on the S24 Ultra; no gain from the heat changes shown there, not released.** A player's log (Xiaomi 23116PN5BC, Snapdragon 8 Gen 3, **app 1.0.1**,
+- **1.0.3 (2026-12-27, code 29, built; not run on a phone in this final form): the joystick.** A player on 1.0.2 says it "flies around". Since 0.1.6 the ring stays put while a finger is down, but it appears wherever
+  each new touch lands, and a second touch on the left side took it over (both loops used the last stick finger). Changes in `TouchControlsView`: `stick_fixed` (Controls tab,
+  "Fixed joystick", off by default) keeps the ring at its place in the layout and steers from its middle, for touches within 1.7 ring radii; only one finger steers at a time; the
+  first finger down clears any lost ones. Checked on the PC by replaying touches against the real class (14 checks, both modes). Not tried on a phone.
+  Off by default in this version, because no gain was measured: `discard_tiles` and the power saving hint (now `power_saving = on` in graphics.ini). `screen_vote` stays on.
+- **1.0.3, the first part (2026-12-16): heat, and the overlay's numbers. Runs on the S24 Ultra; no gain from the heat changes shown there.** A player's log (Xiaomi 23116PN5BC, Snapdragon 8 Gen 3, **app 1.0.1**,
   100% resolution): battery 36.0 C at the start, 40.0 after 18 minutes, 40.6 after 30; Android never reported throttling; 57-59 fps, main thread 11-15 ms,
   render thread 5-10 ms. The screen stayed at 120 Hz although 60 was asked for. An older log (OnePlus CPH2767): 34.8 to 39.5 C in 25 minutes. Changes, each
   with a switch in graphics.ini for measuring:

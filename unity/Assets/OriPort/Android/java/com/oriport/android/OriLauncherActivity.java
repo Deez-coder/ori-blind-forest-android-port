@@ -409,6 +409,9 @@ public class OriLauncherActivity extends KitActivity {
         t.addView(slider(c, "touch_scale", "Size", 60, 160, 5, 100, "%", 0.01f, null));
         t.addView(toggle(c, "show_all", "Show every button", "on", "off", "off",
                 "Shows all the buttons from the start, also for abilities Ori doesn't have yet. Turn it on if a button you need is missing."));
+        t.addView(toggle(c, "stick_fixed", "Fixed joystick", "on", "off", "off",
+                "The joystick stays in one place, and you put your thumb on it. Off: it appears wherever your thumb lands on the left side. "
+                + "Move it with Edit touch layout."));
         t.addView(toggle(c, "touch_motion", "Buttons react to touch", "on", "off", "on",
                 "The stick follows the finger and pressed buttons light up. Off saves a little on slow phones; the controls work the same."));
         Button edit = button("Edit touch layout", ACCENT2);

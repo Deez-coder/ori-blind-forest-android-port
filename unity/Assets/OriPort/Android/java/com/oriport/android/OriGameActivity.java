@@ -131,7 +131,8 @@ public class OriGameActivity extends UnityPlayerActivity implements Choreographe
         touch.addTo(over);
         addContentView(over, new FrameLayout.LayoutParams(-1, -1));
         touch.postDelayed(() -> android.util.Log.i("OriPort", "touch controls painted by the " + (touch.isHardwareAccelerated() ? "graphics chip" : "processor")), 3000);
-        if (!"off".equalsIgnoreCase(new Ini(new File(config, "graphics.ini")).get("speed_hint", "on"))) hint = new SpeedHint();
+        Ini g = new Ini(new File(config, "graphics.ini"));
+        if (!"off".equalsIgnoreCase(g.get("speed_hint", "on"))) hint = new SpeedHint("on".equalsIgnoreCase(g.get("power_saving", "off")));
     }
 
     private long rateRead;

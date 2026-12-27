@@ -2,16 +2,19 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
-## 1.0.3 (not released yet)
+## 1.0.3 (2026-12-27)
 
-- Heat (being tested): the app asks for a 60 Hz screen in a second way, for phones that stayed at 120 Hz; the graphics chip no longer reads old pictures
-  back from memory; and while the game runs fast enough, the phone is told it may save power (Android 15 and later).
+- New: **Fixed joystick** (Controls tab, off by default). The joystick stays in one place instead of appearing wherever your thumb lands.
+- A second finger or your palm on the left side no longer makes the joystick jump.
+- The app asks for a 60 Hz screen in a second way, for phones that stayed at 120 Hz, which costs battery and heat. Not confirmed on such a phone yet.
 - Performance overlay: processor use was wrong (it could show any number). It now shows the share of the whole processor, 100% = all cores busy.
   Also corrected: the frame rate right after starting, "1% low" (now over the last 1000 frames), game code time (now an average), the slowest frame
   after coming back to the game. The temperature says that it is the battery's.
 - The log shows how much power the phone uses when it isn't charging.
 - The launcher now says that "Keep the speed" (Graphics tab, "When the phone can't keep 60 fps") only works at 30 fps or more. Below that the game
   still slows down.
+
+Just install it over the old version; no new setup needed.
 
 ## 1.0.2 (2026-12-15)
 
