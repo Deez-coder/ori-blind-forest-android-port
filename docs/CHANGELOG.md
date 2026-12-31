@@ -13,6 +13,7 @@
     A setup stopped halfway starts over instead of mixing both formats. Phones that were right keep their game.
   - `info.txt` in the exported logs names the graphics chip, its texture formats, and the format made and needed.
   - Checked on the PC: 17 cases against the real class. Not run on an Exynos phone by us, nor on the S24 Ultra.
+  - Built from the Gradle project Unity left from 1.0.3 (only Java changed): in the APK only `classes.dex` and the manifest's version differ from 1.0.3.
   - Not affected by this fault: chips that list no such name at all (most Mali); they got ETC2 already. A Galaxy S10 (Mali-G76) runs 1.0.3.
 - **1.0.3 (2026-12-27, code 29, released; not run on a phone in this final form): the joystick.** A player on 1.0.2 says it "flies around". Since 0.1.6 the ring stays put while a finger is down, but it appears wherever
   each new touch lands, and a second touch on the left side took it over (both loops used the last stick finger). Changes in `TouchControlsView`: `stick_fixed` (Controls tab,
