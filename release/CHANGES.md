@@ -2,6 +2,14 @@
 
 Every version given out has its own number, newest first. The number is at the top of the app.
 
+## 1.0.4 (2026-12-31)
+
+- Fixed: on Samsung phones with an Exynos chip and Xclipse graphics (for example Galaxy S22 Exynos, A55, A56, A57) the game closed at "Getting graphics ready", about 14%.
+  Setup gave them textures their graphics chip can't read, so the game ran out of memory. Found by a player, thank you!
+- **If your phone is affected, the app says so and asks you to set up the game once more**, from the same PC files. Your saves are kept. Everyone else: just
+  install it over the old version, no new setup needed.
+- Exported logs name the graphics chip, its texture formats and the format the game was set up with.
+
 ## 1.0.3 (2026-12-27)
 
 - New: **Fixed joystick** (Controls tab, off by default). The joystick stays in one place instead of appearing wherever your thumb lands.

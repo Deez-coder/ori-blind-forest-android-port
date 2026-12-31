@@ -16,12 +16,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.content.res.AssetManager;
-import android.opengl.EGL14;
-import android.opengl.EGLConfig;
-import android.opengl.EGLContext;
-import android.opengl.EGLDisplay;
-import android.opengl.EGLSurface;
-import android.opengl.GLES20;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
@@ -53,6 +47,9 @@ public class InstallService extends Service {
         try (BufferedReader r = new BufferedReader(new java.io.FileReader(new File(gameDir(c), "installed.txt")))) { return !FORMAT.equals(r.readLine()); }
         catch (java.io.IOException e) { return true; }
     }
+    /* The game's textures are in a format this phone's graphics chip can't read (GpuTextures). */
+    static boolean wrongTextures(Context c) { return installed(c) && GpuTextures.wrong(gameDir(c), GpuTextures.extensions()); }
+    static boolean needsSetup(Context c) { return outdated(c) || wrongTextures(c); }
     /* Fixes to the game's code need no new setup: the converter makes them in the code it patched before (CodeUpdate.cs, CodeVersion). */
     static final String CODE = "1";
     static boolean codeOutdated(Context c) {
@@ -90,7 +87,7 @@ public class InstallService extends Service {
             if (stopping) bad = null;
             error = bad; running = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
-            if ((installed(this) && !outdated(this)) || bad != null)
+            if ((installed(this) && !needsSetup(this)) || bad != null)
                 ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(2, base(bad == null ? "The game is ready to play" : "The game setup stopped").setAutoCancel(true).build());
             stopSelf();
         }, "install").start();
@@ -108,6 +105,10 @@ public class InstallService extends Service {
         GameFolder from = GameFolder.saved(this, new Ini(new File(new File(getExternalFilesDir(null), "config"), "install.ini")));
         if (from == null) return "the game folder can't be read any more: choose it again";
         File kit = new File(getFilesDir(), "kit"), out = gameDir(this), icons = new File(getExternalFilesDir(null), "icons");
+        String has = GpuTextures.extensions(), textures = GpuTextures.choose(out, has, unfinished(this));
+        /* What is there was made with textures this phone can't read: all of it again, or the two would be mixed. */
+        if (textures.equals(GpuTextures.ETC2) && GpuTextures.madeWith(out, has).equals(GpuTextures.DXT)) again = true;
+        android.util.Log.i("OriPort", "setup: textures as " + textures + "\n" + GpuTextures.report(out));
         KitActivity.deleteTree(kit);
         unpack(getAssets(), "kit", kit);
         out.mkdirs(); icons.mkdirs();
@@ -145,7 +146,7 @@ public class InstallService extends Service {
                 "install", source.getPath(), kit.getPath(), out.getPath(), "--icons", icons.getPath(), "--jobs", String.valueOf(jobs), "--files", list.getPath()));
         if (delete) cmd.add("--delete");
         if (again) cmd.add("--again");
-        if (!readsDxt()) cmd.add("--etc2");
+        if (textures.equals(GpuTextures.ETC2)) cmd.add("--etc2");
         ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
         pb.environment().put("TMPDIR", getCacheDir().getPath());
         pb.environment().put("HOME", getFilesDir().getPath());
@@ -163,7 +164,8 @@ public class InstallService extends Service {
                     done = Integer.parseInt(w[1]); total = Integer.parseInt(w[2]);
                     long now = System.currentTimeMillis();
                     if (now - shown > 1000) { shown = now; ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, notification()); }
-                } else if (line.startsWith("need ")) {
+                } else if (line.startsWith("start ")) GpuTextures.note(out, textures);          /* old data is cleared by now */
+                else if (line.startsWith("need ")) {
                     String n = line.substring(5);
                     copiers.execute(() -> {
                         String answer;
@@ -181,23 +183,6 @@ public class InstallService extends Service {
         int code = p.waitFor();
         if (code == 0) return null;
         return bad != null ? bad : "the converter stopped (" + code + "): " + last;
-    }
-
-    /* Whether this phone's GPU reads the PC's texture format. If not, the converter writes another one: Unity would unpack them, using far
-     * too much memory. True if it can't tell. */
-    private static boolean readsDxt() {
-        EGLDisplay d = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
-        int[] v = new int[2], n = new int[1];
-        EGLConfig[] c = new EGLConfig[1];
-        if (!EGL14.eglInitialize(d, v, 0, v, 1)) return true;
-        if (!EGL14.eglChooseConfig(d, new int[]{EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_PBUFFER_BIT, EGL14.EGL_NONE}, 0, c, 0, 1, n, 0) || n[0] == 0) return true;
-        EGLContext x = EGL14.eglCreateContext(d, c[0], EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
-        EGLSurface s = EGL14.eglCreatePbufferSurface(d, c[0], new int[]{EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE}, 0);
-        String has = EGL14.eglMakeCurrent(d, s, s, x) ? GLES20.glGetString(GLES20.GL_EXTENSIONS) : null;
-        EGL14.eglMakeCurrent(d, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
-        EGL14.eglDestroySurface(d, s);
-        EGL14.eglDestroyContext(d, x);
-        return has == null || has.contains("texture_compression_s3tc");
     }
 
     /* A folder of the APK's assets, as files: the converter is a separate program and can't read them in place. */

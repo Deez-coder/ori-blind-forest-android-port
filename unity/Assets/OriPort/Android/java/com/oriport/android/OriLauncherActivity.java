@@ -63,7 +63,7 @@ public class OriLauncherActivity extends KitActivity {
     Ini install() { return new Ini(new File(config, "install.ini")); }
 
     void gamePage() {
-        boolean busy = InstallService.running, have = InstallService.installed(this) && !busy, old = InstallService.outdated(this);
+        boolean busy = InstallService.running, have = InstallService.installed(this) && !busy, old = InstallService.needsSetup(this);
         LinearLayout card = card();
         card.addView(text("Ori and the Blind Forest", 20, TEXT, true));
         card.addView(text("Definitive Edition", 13, DIM, false));
@@ -120,12 +120,14 @@ public class OriLauncherActivity extends KitActivity {
 
     void setupCard() {
         LinearLayout c = card();
-        boolean unfinished = InstallService.unfinished(this), old = InstallService.outdated(this), again = InstallService.installed(this) && !old;
+        boolean unfinished = InstallService.unfinished(this), wrong = InstallService.wrongTextures(this), old = wrong || InstallService.outdated(this), again = InstallService.installed(this) && !old;
         c.addView(header(unfinished ? "Carry on setting up" : old || again ? "Set up the game again" : "Set up the game"));
         c.addView(text(again ? "Converts the game once more, from your PC copy of it on this phone. Only needed if something is wrong with it. Your saves are kept."
                 : "You need your own PC copy of Ori and the Blind Forest: Definitive Edition. Copy its folder to this phone, for example into "
                 + "Download, and choose it here. Nothing is sent anywhere.", 13, DIM, false));
-        if (old) { c.addView(space(6)); c.addView(warning("This version fixes how the game is converted, so it has to be set up once more, from the same PC files. "
+        if (wrong) { c.addView(space(6)); c.addView(warning("The game was set up with textures this phone's graphics chip can't read, so it runs out of memory and closes. "
+                + "Set it up once more, from the same PC files, to fix that. Your saves are kept.")); }
+        else if (old) { c.addView(space(6)); c.addView(warning("This version fixes how the game is converted, so it has to be set up once more, from the same PC files. "
                 + "Your saves are kept. You can still play without it.")); }
         if (InstallService.error != null) { c.addView(space(6)); c.addView(warning("It stopped: " + InstallService.error)); }
         c.addView(space(10));
@@ -528,7 +530,8 @@ public class OriLauncherActivity extends KitActivity {
                     + "phone " + Build.MANUFACTURER + " " + Build.MODEL + "\n"
                     + (Build.VERSION.SDK_INT >= 31 ? "chip " + Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL + "\n" : "")
                     + "abi " + String.join(" ", Build.SUPPORTED_ABIS) + "\n"
-                    + "game " + (InstallService.installed(this) ? "installed" + (InstallService.outdated(this) ? ", by an older version" : "") : InstallService.unfinished(this) ? "unfinished" : "missing") + "\n";
+                    + "game " + (InstallService.installed(this) ? "installed" + (InstallService.outdated(this) ? ", by an older version" : "") : InstallService.unfinished(this) ? "unfinished" : "missing") + "\n"
+                    + GpuTextures.report(data);
             z.putNextEntry(new ZipEntry("info.txt"));
             z.write(info.getBytes(StandardCharsets.UTF_8));
             z.closeEntry();

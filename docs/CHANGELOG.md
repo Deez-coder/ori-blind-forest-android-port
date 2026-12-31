@@ -5,7 +5,16 @@
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use
   the old names). The shared knowledge base's Unity and workflow guides were split the same way.
 
-- **1.0.3 (2026-12-27, code 29, built; not run on a phone in this final form): the joystick.** A player on 1.0.2 says it "flies around". Since 0.1.6 the ring stays put while a finger is down, but it appears wherever
+- **1.0.4 (2026-12-31, code 30): Samsung Exynos phones with Xclipse graphics were set up with DXT textures and ran out of memory.** GitHub issues 3, 6, 9 and 10 (S22 Exynos, A55, A56,
+  A57): killed for low memory at 14% of the shader warm-up; the A56's log says "no DXT: textures are unpacked". Cause, found by a player: `InstallService.readsDxt` looked for
+  "texture_compression_s3tc" anywhere in the extension list, and Xclipse (ANGLE) lists `GL_EXT_texture_compression_s3tc_srgb` without the plain name. Unity's library contains only the plain name.
+  The player's own patched app (always `--etc2`) runs on an S22. Fixed in the new `GpuTextures`: the whole name must match; if the chip can't be asked, ETC2.
+  - A game set up wrongly by an older version is recognised (`textures.txt` is written from now on; without it, the old rule is worked out again) and the launcher asks for a new setup.
+    A setup stopped halfway starts over instead of mixing both formats. Phones that were right keep their game.
+  - `info.txt` in the exported logs names the graphics chip, its texture formats, and the format made and needed.
+  - Checked on the PC: 17 cases against the real class. Not run on an Exynos phone by us, nor on the S24 Ultra.
+  - Not affected by this fault: chips that list no such name at all (most Mali); they got ETC2 already. A Galaxy S10 (Mali-G76) runs 1.0.3.
+- **1.0.3 (2026-12-27, code 29, released; not run on a phone in this final form): the joystick.** A player on 1.0.2 says it "flies around". Since 0.1.6 the ring stays put while a finger is down, but it appears wherever
   each new touch lands, and a second touch on the left side took it over (both loops used the last stick finger). Changes in `TouchControlsView`: `stick_fixed` (Controls tab,
   "Fixed joystick", off by default) keeps the ring at its place in the layout and steers from its middle, for touches within 1.7 ring radii; only one finger steers at a time; the
   first finger down clears any lost ones. Checked on the PC by replaying touches against the real class (14 checks, both modes). Not tried on a phone.

@@ -21,7 +21,7 @@ graphics options, good on low-end and high-end phones. **Players must be able to
 
 ## Resume here
 
-1. **1.0.0, 1.0.1 and 1.0.2 are out. 1.0.3 is built** (`release/`, code 29) and handed to the owner, who hasn't published it yet. The owner publishes GitHub releases; I prepare source, release notes and the APK
+1. **1.0.0 to 1.0.3 are out. 1.0.4 is built** (`release/`, code 30: the Exynos/Xclipse memory fix) and handed to the owner. **First to confirm:** a player with an Exynos phone (GitHub issues 3, 6, 9, 10) installs it over 1.0.3, is asked for a new setup, and gets past 14%. Other open issues: 1 SD card, 2 fast rhino, 4 PowerVR 10 fps, 5 Bash drops to 45 fps, 7 push blocks, 8 external screen. The owner publishes GitHub releases; I prepare source, release notes and the APK
    (names of old test builds are reused, version codes always go up; `release/release.sh`, `release/CHANGES.md` first, then tag `v<version>`).
    Source: https://github.com/Deez-coder/ori-blind-forest-android-port. Before any push: no private absolute paths (`<private workspace>`), no
    tester nicknames (tester A-D; device models are fine), no personal email (the repo's git identity is the GitHub no-reply address), no game content.
