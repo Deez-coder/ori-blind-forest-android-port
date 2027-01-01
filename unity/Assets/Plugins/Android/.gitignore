@@ -1,0 +1,2 @@
+# The Steam sync library is built by steam/build.sh, not kept in the repository.
+arm64-v8a/*.so

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-01
+
+- **Steam Cloud save sync (`steam/`).** The launcher's **Steam** tab signs in with the Steam app's QR code (no
+  password; the device's own key, encrypted with the Keystore, is kept on the phone) and syncs the saves with the
+  account's Steam Cloud — the same files the PC version's cloud holds (`saveFile<slot>.sav`, `_bkup` included).
+  Each file is compared by SHA-1 with what both sides had at the last sync: only one side changed, the other gets
+  the change; both changed, the choice in the Steam tab wins and the other version is kept on the phone as a
+  backup save. Sync runs when you come back to the launcher (between play sessions) and with "Sync now".
+  The game process never talks to Steam; achievements and leaderboards stay off, as before.
+  The Steam code (the CM transport, the QR sign-in, the cloud session) is based on **TboiDroid Duo** by espi0207
+  (GPL-3.0-only), which took it from erofey88's isaac-switch-native (GPL-3.0) — modified here (class names, log
+  lines, no achievements); the save-merge logic and the JNI glue for this port are new. Built with the Android
+  NDK (`steam/build.sh` → `unity/Assets/Plugins/Android/arm64-v8a/liboriportsteam.so`, not in the repository);
+  without it the app works and the Steam tab says the library is missing. The manifest's `INTERNET` permission is
+  no longer removed: only the sync uses the network. Not run on a phone yet.
+
 ## 2026-12-11
 
 - **Docs split by topic:** `KNOWLEDGE.md` and `PITFALLS.md` became `knowledge/`, one file per topic with its pitfalls (older entries below still use

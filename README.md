@@ -17,6 +17,8 @@ game content, and the app ships none.** You need to own the game (the Steam vers
 - A launcher: set up the game, performance options (presets, resolution from 100% down to 40%, particles, water reflections,
   motion blur), a performance overlay, controls, and an "export logs" button for bug reports.
 - Customisable touch controls that show the game's own buttons, plus game controller support.
+- Steam Cloud save sync (Steam tab): sign in with the Steam app's QR code — no password — and your saves follow
+  your account between the PC and the phone. See [steam/README.md](steam/README.md).
 - Aims at 60 fps, with frame pacing for 90 and 120 Hz screens (144 Hz untested); the game's logic always runs at its
   original 60 steps a second. Mid-range phones may stay below 60 in busy places: try the Low or Lowest preset. A 30 fps mode at full game speed
   is there as a last resort.
@@ -49,6 +51,7 @@ The logs contain your phone's model and the app's own messages, no personal data
 | --- | --- |
 | `unity/Assets/OriPort/` | The app's code: Android launcher and activities (Java), the platform layer, touch controls, the game glue, and compatibility stand-ins for removed Unity components. |
 | `converter/` | The converter: reads the game's Unity 5 files and writes Unity 2022 bundles, translates the game's Direct3D shaders to GLSL ES, patches the game's code for the new engine. Runs on the phone (.NET 8 NativeAOT) and on a PC. See `converter/README.md`. |
+| `steam/` | The Steam Cloud save sync: the native CM code (from TboiDroid Duo), the JNI glue and the build script. See `steam/README.md`. |
 | `builder/` | The PC pipeline used during development. |
 | `ui-kits/` | The launcher and touch-control UI kits this app's look is based on. |
 | `docs/` | Status, decisions, a changelog and what we learned about the game and the engine. Start at `docs/STATUS.md`. |
@@ -75,6 +78,10 @@ is on the list (`docs/BACKLOG.md`).
 - [HybridCLR](https://github.com/focus-creative-games/hybridclr) (MIT), used through Unity's package manager.
 - [AssetsTools.NET](https://github.com/nesrak1/AssetsTools.NET) (MIT) and [Mono.Cecil](https://github.com/jbevain/cecil) (MIT), NuGet packages of the converter.
 - The launcher and touch-control UI kits come from *SMO Android Port* (GPL-3.0-or-later).
+- The Steam Cloud sync is based on **TboiDroid Duo** by [espi0207](https://github.com/espi0207/tboidroid-duo)
+  (GPL-3.0-only), which took its Steam code from [erofey88's isaac-switch-native](https://github.com/erofey88/isaac-switch-native)
+  (GPL-3.0). Modified here for this port: class names, log lines, no achievements, and the save logic is new.
+  Attribution and the licence notes are in [steam/README.md](steam/README.md).
 - Built with Unity; Unity is a trademark of Unity Technologies.
 
 ## Legal

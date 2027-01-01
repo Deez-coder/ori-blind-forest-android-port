@@ -16,6 +16,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
+
+import com.oriport.android.steam.SteamAccount;
+import com.oriport.android.steam.SteamCloud;
+import com.oriport.android.steam.SteamSignInActivity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -45,15 +49,72 @@ public class OriLauncherActivity extends KitActivity {
 
     @Override protected String title() { return "Ori BF Port"; }
     @Override protected String subtitle() { return "Android port · " + appVersion() + " · built from your own copy of the game"; }
-    @Override protected String[] tabs() { return new String[]{"Game", "Graphics", "Controls", "Advanced", "Credits"}; }
+    @Override protected String[] tabs() { return new String[]{"Game", "Graphics", "Controls", "Advanced", "Steam", "Credits"}; }
     @Override protected void buildPage(int t) {
         switch (t) {
             case 0: gamePage(); break;
             case 1: graphicsPage(); break;
             case 2: controlsPage(); break;
             case 3: advancedPage(); break;
+            case 4: steamPage(); break;
             default: creditsPage(); break;
         }
+    }
+
+    /* ------------------------------------------------------------ Steam: the saves' way to the Steam Cloud */
+    Ini steam() { return new Ini(new File(config, "steam.ini")); }
+
+    void steamPage() {
+        boolean lib = SteamAccount.available(), in = lib && SteamAccount.in(this);
+        LinearLayout card = card();
+        card.addView(header("Steam Cloud"));
+        card.addView(statusLine("Account", !lib ? "this build has no sync library" : in ? "signed in as " + SteamAccount.name(this) : "not signed in",
+                !lib ? DIM : in ? OK : WARN));
+        if (!lib) {
+            card.addView(note("The sync library (liboriportsteam.so) is not in this build. Build it with steam/build.sh "
+                    + "and rebuild the app — see steam/README.md. Until then nothing here works, and nothing is lost."));
+        } else if (!in) {
+            card.addView(note("Sign in with the Steam app on this phone (a QR code it approves — no password comes here), "
+                    + "then turn on the switch below. The saves in the Game tab's folder sync with the Steam Cloud, "
+                    + "the same files the PC version puts there."));
+            Button sign = button("Sign in with Steam", ACCENT);
+            sign.setOnClickListener(v -> startActivity(new Intent(this, SteamSignInActivity.class)));
+            card.addView(sign, fullWidth(48));
+        } else {
+            Button sync = button("Sync now", ACCENT);
+            sync.setOnClickListener(v -> background("Syncing the saves…", () -> {
+                SteamCloud.Result r = SteamCloud.syncNow(this);
+                toast(r.line());
+            }, () -> show(tab)));
+            card.addView(sync, fullWidth(48));
+            Button out = button("Sign out", CARD2);
+            out.setOnClickListener(v -> confirm("Sign out? Steam is told to forget this device, and the key is thrown away.", "Sign out",
+                    () -> background("Signing out…", () -> {
+                        boolean told = SteamAccount.leave(this);
+                        toast(told ? "Signed out, and Steam forgot this device." : "Signed out here, but Steam may still list this device.");
+                    }, () -> show(tab))));
+            card.addView(out, fullWidth(48));
+        }
+        if (lib && in) {
+            card.addView(toggle(steam(), "steam_sync", "Sync saves with Steam Cloud", "on", "off", "off",
+                    "When on, the saves sync when you come back to this screen. Best between play sessions: "
+                    + "a sync while the game is writing skips those files for that round."));
+            card.addView(choice(steam(), "steam_conflict", "If both sides changed a save",
+                    new String[]{"local", "steam"}, new String[]{"Keep this phone's", "Keep Steam's"}, "local",
+                    "The other version is kept on the phone as a backup save, never thrown away."));
+            card.addView(space(8));
+            card.addView(note("A save deleted on the phone is not deleted in the cloud — it comes back on the next sync."));
+        }
+        content.addView(card);
+    }
+
+    /* The quiet round when you come back to the launcher: no dialog, a toast only if Steam needs something. */
+    @Override protected void onResume() {
+        super.onResume();
+        if (SteamCloud.on(this)) new Thread(() -> {
+            SteamCloud.Result r = SteamCloud.syncNow(this);
+            if (r.how != SteamCloud.OK || r.outcome == null || r.outcome.noRoom > 0) runOnUiThread(() -> toast(r.line()));
+        }).start();
     }
 
     Ini graphics() { return new Ini(new File(config, "graphics.ini")); }
