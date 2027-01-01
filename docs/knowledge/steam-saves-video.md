@@ -30,6 +30,12 @@
 - `Apps.IsSubscribedApp` result is never used (empty branch). `Steam.RestartAppIfNecessary` is only reached when
   Steam initialised. **The port needs no Steam stand-in**: with no native Steam library the game's own offline
   path runs. Nothing is faked or bypassed.
+- **Save sync (2027-01, `steam/`):** the *launcher* (not the game) talks to Steam's own CM servers over TLS from
+  Java sockets, with the CM code ported from TboiDroid Duo (app 387290, the game's own Steam id). Sign-in is the
+  Steam app's QR code; the device's key is kept encrypted in the Keystore. The cloud holds the same file names the
+  PC's cloud holds (`saveFile<slot>.sav`, `saveFile<slot>_bkup<n>.sav`); the sync compares SHA-1s against a notes
+  file and moves whole files, keeping both versions when both sides changed. Sync runs between play sessions;
+  the game process never touches Steam. Achievements and leaderboards stay off, as before.
 
 ## Video
 - `IVideoPlayer` (OnPlaybackFinished, Filename setter, IsPlaying, IsPaused, Play, Pause (toggle), Stop) with
